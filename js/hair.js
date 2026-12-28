@@ -1,7 +1,7 @@
 // Moteur de cheveux : ~400 mèches indépendantes, chacune avec sa longueur, sa boucle,
 // sa couleur, son humidité et sa mousse. Tous les soins du salon modifient ces valeurs.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, smooth, seeded, lin } from './util.js?v=13';
+import { clamp, lerp, smooth, seeded, lin } from './util.js?v=14';
 
 export const E = [1.06, 0.98, 1.0];      // demi-axes du crâne
 export const MAXL = 2.8;                 // longueur maximale
@@ -72,7 +72,7 @@ export class Hair {
     const f = (v = 0, k = 1) => new Float32Array(COUNT * k).fill(v);
     this.len = f(1); this.tLen = f(1); this.tGuard = new Int8Array(COUNT).fill(-1);
     this.curl = f(curl); this.coil = f(coil); this.wet = f(); this.foam = f(); this.dirt = f();
-    this.heat = f(); this.burn = f(); this.wind = f();
+    this.heat = f(); this.burn = f(); this.wind = f(); this.roule = f(); this.taille = f(); // roule : mèche enroulée sur un bigoudi
     this.dye = f(0, BINS); this.dyeT = f(0, BINS); this.dyeColor = null;
     this.comb = f(0, 3); this.fringe = new Uint8Array(COUNT); this.path = f(0, PS * 3);
     this.dirty = new Uint8Array(COUNT).fill(1);
@@ -121,7 +121,7 @@ export class Hair {
 
   touch(i) { this.dirty[i] = 1; this.any = true; }
   touchAll() { this.dirty.fill(1); this.any = true; }
-  shrink(i) { return 1 - .2 * this.curl[i] - .45 * this.coil[i]; }
+  shrink(i) { const s = 1 - .2 * this.curl[i] - .45 * this.coil[i], r = this.roule[i]; return r > 0 ? lerp(s, Math.min(s, .3 / Math.max(.3, this.len[i])), r) : s; }
 
   sim(i) {
     const R = ROOTS[i], [nx, ny, nz] = R.n, P = this.path, o = i * PS * 3, c = i * 3;

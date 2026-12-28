@@ -1,9 +1,11 @@
-// L'intérieur de la maison du joueur : une petite scène à part, avec ses meubles qui s'améliorent.
+// Les intérieurs à part : la maison du joueur, ses étages, et ceux du salon. Une seule petite scène,
+// qu'on rebâtit selon le niveau où l'on se trouve.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph } from './world.js?v=13';
-import { build } from './piece.js?v=13';
-import { MURS, SOLS, tile } from './meubles.js?v=13';
-import { clamp, couche, lerp, reduceMotion } from './util.js?v=13';
+import { mesh, rbox, cyl, sph } from './world.js?v=14';
+import { build } from './piece.js?v=14';
+import { MURS, SOLS, tile } from './meubles.js?v=14';
+import { ETAGES, colimacon } from './etages.js?v=14';
+import { clamp, couche, lerp, reduceMotion } from './util.js?v=14';
 
 export const MAISON0 = () => ({ n: 1, lit: 1, feu: 1, cuisine: 1, biblio: 0, bain: 0, mur: 'creme', sol: 'clair' });
 // Ce qui s'améliore : prix pour passer au niveau suivant (à partir du niveau 0 ou 1).
@@ -15,7 +17,7 @@ export const TRAVAUX = [
   { k: 'biblio', de: 0, prix: [50, 80, 130], nom: ['Bibliothèque', 'Étagère à livres', 'Bibliothèque', 'Grande bibliothèque'], effet: 'De bons conseils à lire le soir.' },
   { k: 'bain', de: 0, prix: [90, 110, 180], nom: ['Baignoire', 'Baquet en bois', 'Baignoire', 'Bain à pattes dorées'], effet: 'Un bain moussant : clients plus patients, +5 % par niveau.' },
 ];
-const LARG = [3.9, 4.7, 5.5], OR = '#ffd166', BOIS = '#b98757';
+const LARG = [3.9, 4.7, 5.5], BORDS = ['#7e9f57', '#c9657a', '#5a7fc0'], OR = '#ffd166', BOIS = '#b98757';
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 
 function lit(g, n) {
@@ -58,12 +60,22 @@ export class Maison {
   constructor(save, SC) {
     this.save = save; this.SC = SC; const S = this.scene = new THREE.Scene(); S.background = new THREE.Color(); this.cam = new THREE.PerspectiveCamera(26, 1, .1, 90);
     this.hemi = new THREE.HemisphereLight('#fff1dc', '#d0ab86', 2); const L = this.sun = new THREE.DirectionalLight('#fff0d6', 2); L.position.set(-3.5, 8, 7); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -8, right: 8, top: 7, bottom: -6, near: 1, far: 22 }); L.shadow.bias = -.0006; L.shadow.normalBias = .03; L.shadow.radius = 5;
-    this.feu = new THREE.PointLight('#ffb067', 5, 8, 1.2); S.add(this.hemi, L, L.target, this.feu); this.g = new THREE.Group(); S.add(this.g); this.look = new THREE.Vector3(0, 1, 0); this.dist = 0; this.noir = 0; this.nuit = 0; this.vitre = glow('#c8effa'); this.jourC = new THREE.Color('#c8effa'); this.nuitC = new THREE.Color('#31487f'); this.fonds = [new THREE.Color('#f3dcc0'), new THREE.Color('#2a2440')]; this.fait = '';
+    this.feu = new THREE.PointLight('#ffb067', 5, 8, 1.2); S.add(this.hemi, L, L.target, this.feu); this.g = new THREE.Group(); S.add(this.g); this.look = new THREE.Vector3(0, 1, 0); this.dist = 0; this.noir = 0; this.nuit = 0; this.vitre = glow('#c8effa'); this.jourC = new THREE.Color('#c8effa'); this.nuitC = new THREE.Color('#31487f'); this.fonds = [new THREE.Color('#f3dcc0'), new THREE.Color('#2a2440')]; this.fait = ''; this.niv = 'rdc'; this.P = {}; this.hx = LARG[0];
   }
   get m() { return this.save.maison ||= MAISON0(); }
+  get E() { return ETAGES[this.niv]; }
+  a(k) { return !!this.save.etages?.[k]; }
+  // On change d'étage : la caméra repart de zéro.
+  aller(niv) { this.niv = niv; this.dist = 0; this.look.set(0, 1, 0); this.batir(); }
+  // Papier peint et sol de la pièce où l'on est.
+  get look0() { const E = this.E; return E ? { mur: E.mur, sol: E.sol, ...this.save.murs?.[this.niv] } : this.m; }
+  peindre(k, id) { if (this.E) ((this.save.murs ||= {})[this.niv] ||= {})[k] = id; else this.m[k] = id; }
+  escalier() { return { x: this.hx - .72, z: -.95, b: [.5, .5], ou: [this.hx - 1.6, -.32], f: g => colimacon(g, this.E?.lieu === 'salon' ? '#a585d8' : BOIS), n: 1 }; }
   // Place de chaque meuble : position, orientation, encombrement (demi-largeurs), et où l'on se tient.
   plan() {
-    const m = this.m, hx = LARG[m.n - 1]; return {
+    const m = this.m, hx = this.hx = this.E?.hx || LARG[m.n - 1]; if (this.E) { const P = { ...this.E.plan(this, hx), escalier: this.escalier() }; for (const k in P) P[k].n ??= 1; return P; }
+    const etages = Object.keys(ETAGES).some(k => ETAGES[k].lieu === 'maison' && this.a(k)); return {
+      ...(etages ? { escalier: this.escalier() } : {}),
       lit: { x: -hx + 1.05, z: -1.65, b: [.95, 1.3], ou: [-hx + 2.35, -1.1], f: lit, n: m.lit }, foyer: { x: 0, z: -2.72, b: [m.feu > 1 ? 1.25 : .55, .6], ou: [0, -1.5], f: foyer, n: m.feu }, fauteuil: { x: 1.55, z: -1.35, r: -.75, b: [.55, .55], ou: [.95, -.45], f: fauteuil, n: m.feu },
       cuisine: { x: hx - (m.cuisine > 2 ? 1.75 : 1.05), z: -2.55, b: [m.cuisine > 2 ? 1.1 : .95, .5], ou: [hx - 1.5, -1.65], f: cuisine, n: m.cuisine }, biblio: { x: -hx + .3, z: 1.2, r: Math.PI / 2, b: [.35, 1], ou: [-hx + 1.1, 1.2], f: biblio, n: m.biblio }, bain: { x: hx - .85, z: 1.25, b: [.65, 1.05], ou: [hx - 1.85, 1.25], f: bain, n: m.bain }, vase: { x: -hx + 2.2, z: -2.62, b: [.35, .35], ou: [-hx + 2.35, -1.75], f: (g) => this.vase(g), n: 1 },
     };
@@ -71,21 +83,28 @@ export class Maison {
   // Sur la petite table : les fleurs cueillies aujourd'hui.
   vase(g) { mesh(cyl(.34, .3, .08, 24), BOIS, 0, .66, 0, g); mesh(cyl(.05, .05, .64, 10), BOIS, 0, .33, 0, g); mesh(cyl(.2, .24, .05, 18), BOIS, 0, .03, 0, g); mesh(cyl(.1, .13, .28, 16), '#6fc3df', 0, .84, 0, g); const n = 1 + (this.save.fleurs || 0); for (let i = 0; i < n; i++) { const a = i * 2.4, d = i ? .13 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 1.25 - d; mesh(cyl(.014, .014, .34, 6), '#5cab4a', x * .7, y - .16, z * .7, g); for (let k = 0; k < 5; k++) mesh(sph(.055, 8), ['#ff8fa3', '#b48bf0', '#fff', '#ffb45c'][i % 4], x + Math.cos(k * 1.257) * .065, y, z + Math.sin(k * 1.257) * .065, g); mesh(sph(.045, 8), '#ffd84f', x, y + .03, z, g); } }
   batir() {
-    const m = this.m, sig = JSON.stringify([m, this.save.fleurs]); if (sig === this.fait) return; this.fait = sig; this.g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } else if (o.material.vertexColors) o.material.dispose(); }); this.g.clear();
-    const hx = this.hx = LARG[m.n - 1], w = hx * 2, G = this.g, papier = MURS.find(p => p.id === m.mur) || MURS[0], sol = SOLS.find(p => p.id === m.sol) || SOLS[0];
+    const m = this.m, E = this.E, s0 = this.save, sig = JSON.stringify([this.niv, m, s0.fleurs, s0.etages, s0.murs?.[this.niv], s0.toiles, s0.graine?.n, s0.bricole, this.niv === 'prive' && s0.album[0]?.jour]); if (sig === this.fait) return; this.fait = sig; this.g.traverse(o => { if (!o.isMesh && !o.isPoints) return; o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } else if (o.material.vertexColors || o.isPoints || o.material.transparent) o.material.dispose(); }); this.g.clear();
+    const P = this.P = this.plan(), hx = this.hx, w = hx * 2, G = this.g, L0 = this.look0, papier = MURS.find(p => p.id === L0.mur) || MURS[0], sol = SOLS.find(p => p.id === L0.sol) || SOLS[0], bord = E ? E.bord : BORDS[m.n - 1], ouvert = E?.dehors;
     const plan = (a, b, p) => { const t = new THREE.CanvasTexture(tile(p)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(a * p.n, b * p.n); t.anisotropy = 8; return mesh(new THREE.PlaneGeometry(a, b), new THREE.MeshLambertMaterial({ map: t }), 0, 0, 0, G, false); };
-    const s = plan(w, 6.2, sol); s.rotation.x = -Math.PI / 2; s.position.set(0, .005, 0); plan(w, 3.2, papier).position.set(0, 1.6, -3.1); for (const k of [-1, 1]) { const c = plan(6.2, 3.2, papier); c.position.set(k * hx, 1.6, 0); c.rotation.y = -k * Math.PI / 2; }
+    const s = plan(w, 6.2, sol); s.rotation.x = -Math.PI / 2; s.position.set(0, .005, 0); if (!ouvert) plan(w, 3.2, papier).position.set(0, 1.6, -3.1); if (!ouvert) for (const k of [-1, 1]) { const c = plan(6.2, 3.2, papier); c.position.set(k * hx, 1.6, 0); c.rotation.y = -k * Math.PI / 2; }
     G.add(build({ build: g => {
-      mesh(rbox(w + .6, .3, 6.8, .12), '#c9895a', 0, -.16, 0, g); mesh(rbox(w + .5, 3.3, .3, .08), '#fff1dc', 0, 1.6, -3.27, g); for (const k of [-1, 1]) { mesh(rbox(.3, 3.3, 6.4, .08), '#fff1dc', k * (hx + .17), 1.6, 0, g); mesh(rbox(.06, .22, 6.2, .02), '#fff7ea', k * (hx - .03), .12, 0, g); mesh(rbox(.5, .22, 6.7, .1), ['#7e9f57', '#c9657a', '#5a7fc0'][m.n - 1], k * (hx + .17), 3.35, 0, g); } mesh(rbox(w, .22, .06, .02), '#fff7ea', 0, .12, -3.07, g); mesh(rbox(w + .8, .22, .5, .1), ['#7e9f57', '#c9657a', '#5a7fc0'][m.n - 1], 0, 3.35, -3.27, g);
-      for (const x of m.n > 1 ? [-hx + 1.05, hx - 1.05 - (m.cuisine > 2 ? .7 : 0)].slice(0, m.cuisine > 1 ? 1 : 1) : [-hx + 1.05]) { mesh(rbox(1.4, 1.1, .1, .12), '#fff7ea', x, 2.3, -3.05, g); mesh(rbox(1.2, .9, .06, .08), this.vitre, x, 2.3, -3.01, g, false); mesh(rbox(.06, .9, .05, .02), '#fff7ea', x, 2.3, -2.97, g); mesh(rbox(1.2, .06, .05, .02), '#fff7ea', x, 2.3, -2.97, g); for (const s of [-1, 1]) mesh(rbox(.3, 1.3, .1, .05), '#ef9aa6', x + s * .72, 2.28, -2.95, g); mesh(rbox(1.9, .08, .1, .03), BOIS, x, 2.95, -2.94, g); }
-      mesh(cyl(1.35, 1.35, .02, 40), '#ef9aa6', 0, .015, .75, g, false); mesh(cyl(1.15, 1.15, .02, 40), '#fff7ea', 0, .02, .75, g, false); mesh(cyl(.95, .95, .02, 40), '#f7c1c8', 0, .025, .75, g, false); mesh(rbox(1.3, .05, .6, .03), '#7fc7c0', 0, .02, 2.75, g, false);
+      mesh(rbox(w + .6, .3, 6.8, .12), '#c9895a', 0, -.16, 0, g); E?.decor?.(g, this);
+      if (ouvert) { // sur le toit : une balustrade à la place des murs
+        for (let i = 0; i <= w / .45; i++) mesh(cyl(.045, .06, .75, 8), '#fff7ea', -hx + .05 + i * .45, .4, -3.1, g); mesh(rbox(w + .3, .1, .2, .04), bord, 0, .82, -3.1, g); for (const k of [-1, 1]) { for (let i = 0; i < 14; i++) mesh(cyl(.045, .06, .75, 8), '#fff7ea', k * hx, .4, -3.05 + i * .45, g); mesh(rbox(.2, .1, 6.3, .04), bord, k * hx, .82, 0, g); for (const z of [-3.1, 3.05]) mesh(sph(.14, 14), OR, k * hx, .98, z, g); } return;
+      }
+      mesh(rbox(w + .5, 3.3, .3, .08), '#fff1dc', 0, 1.6, -3.27, g); for (const k of [-1, 1]) { mesh(rbox(.3, 3.3, 6.4, .08), '#fff1dc', k * (hx + .17), 1.6, 0, g); mesh(rbox(.06, .22, 6.2, .02), '#fff7ea', k * (hx - .03), .12, 0, g); mesh(rbox(.5, .22, 6.7, .1), bord, k * (hx + .17), 3.35, 0, g); } mesh(rbox(w, .22, .06, .02), '#fff7ea', 0, .12, -3.07, g); mesh(rbox(w + .8, .22, .5, .1), bord, 0, 3.35, -3.27, g); const cave = E?.rang < 0;
+      for (const x of cave ? [] : [E ? hx - 1.15 : -hx + 1.05]) { mesh(rbox(1.4, 1.1, .1, .12), '#fff7ea', x, 2.3, -3.05, g); mesh(rbox(1.2, .9, .06, .08), this.vitre, x, 2.3, -3.01, g, false); mesh(rbox(.06, .9, .05, .02), '#fff7ea', x, 2.3, -2.97, g); mesh(rbox(1.2, .06, .05, .02), '#fff7ea', x, 2.3, -2.97, g); for (const s of [-1, 1]) mesh(rbox(.3, 1.3, .1, .05), '#ef9aa6', x + s * .72, 2.28, -2.95, g); mesh(rbox(1.9, .08, .1, .03), BOIS, x, 2.95, -2.94, g); }
+      if (cave && E.lieu === 'maison') return;
+      mesh(cyl(1.35, 1.35, .02, 40), E ? bord : '#ef9aa6', 0, .015, .75, g, false); mesh(cyl(1.15, 1.15, .02, 40), '#fff7ea', 0, .02, .75, g, false); mesh(cyl(.95, .95, .02, 40), E ? bord : '#f7c1c8', 0, .025, .75, g, false); if (!E) mesh(rbox(1.3, .05, .6, .03), '#7fc7c0', 0, .02, 2.75, g, false);
     } })); this.vitres = [];
-    this.meubles = {}; this.murs = []; const P = this.plan(); for (const k in P) { const p = P[k]; if (!p.n) continue; const o = build({ build: g => p.f(g, p.n) }); o.position.set(p.x, 0, p.z); o.rotation.y = p.r || 0; o.traverse(q => { q.userData.k = k; }); G.add(o); this.meubles[k] = o; this.murs.push([p.x - p.b[0], p.z - p.b[1], p.x + p.b[0], p.z + p.b[1]]); }
+    this.meubles = {}; this.murs = []; for (const k in P) { const p = P[k]; if (!p.n && !p.zero) continue; const o = build({ build: g => p.f(g, p.n) }); o.position.set(p.x, 0, p.z); o.rotation.y = p.r || 0; o.traverse(q => { q.userData.k = k; }); G.add(o); this.meubles[k] = o; if (!p.plat) this.murs.push([p.x - p.b[0], p.z - p.b[1], p.x + p.b[0], p.z + p.b[1]]); }
+    this.anime = E?.vivant?.(G, this) || null; this.flammes = []; this.feu.color.set(E?.lum[0] || '#ffb067'); this.fonds[0].set(E?.fond?.[0] || (ouvert ? '#a9e0ee' : E?.rang < 0 ? '#b9a08c' : '#f3dcc0')); this.fonds[1].set(E?.fond?.[1] || (ouvert ? '#1d2c57' : '#2a2440')); if (E) return this.feu.position.set(...E.lum[2]);
     // Les flammes dansent dans le foyer.
     this.flammes = [['#ff8a3c', .2, 0], ['#ffb84d', .14, .03], ['#fff0a8', .08, .06]].map(([c, r, z], i) => { const f = mesh(new THREE.ConeGeometry(r, r * 2.6, 12), glow(c), 0, (m.feu > 1 ? .42 : .6) - i * .03, -2.72 + (m.feu > 1 ? .2 : .6) + z, G, false); if (m.feu < 2) f.scale.setScalar(.6); return f; });
     if (m.feu > 1) for (const s of [-1, 1]) mesh(cyl(.08, .08, .7, 10), '#7a4b2c', 0, .16, -2.5, G).rotation.set(0, s * .3, Math.PI / 2);
     this.feu.position.set(0, 1, -1.5);
   }
+  // Au sous-sol ou sur le toit, la lumière n'est pas la même.
   libre(x, z) { return Math.abs(x) < this.hx - .3 && z > -2.8 && z < 2.9 && !this.murs.some(r => x > r[0] - .2 && x < r[2] + .2 && z > r[1] - .2 && z < r[3] + .2); }
   direct(a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .1); for (let k = 1; k < n; k++) if (!this.libre(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return false; return true; }
   pres(x, z) { x = clamp(x, .35 - this.hx, this.hx - .35); z = clamp(z, -2.75, 2.85); for (let r = 0; r < 3; r += .15) for (let a = 0; a < 12; a++) { const u = x + Math.cos(a * .5236) * r, v = z + Math.sin(a * .5236) * r; if (this.libre(u, v)) return [u, v]; } return [0, 1.5]; }
@@ -96,7 +115,7 @@ export class Maison {
     let z = clamp(large / 2 / Math.tan(13 * Math.PI / 180) / a, couche() ? 14 : 15.5, tall ? 25 : 30); if (proche) z *= tall ? .62 : .6; this.dist = this.dist ? lerp(this.dist, z, k) : z;
     const demi = this.dist * Math.tan(13 * Math.PI / 180) * a, mx = Math.max(0, this.hx + .5 - demi); this.look.x = lerp(this.look.x, proche ? 1 : clamp(qui.x, -mx, mx), k * 1.4 > 1 ? 1 : k * 1.4); this.look.y = lerp(this.look.y, tall && !proche ? .7 : .95, k); this.look.z = lerp(this.look.z, proche ? -1.6 : qui.z * (couche() ? .3 : .12), k);
     cam.aspect = a; cam.position.set(this.look.x, this.look.y + Math.sin(.46) * this.dist, this.look.z + Math.cos(.46) * this.dist); cam.lookAt(this.look); cam.updateProjectionMatrix();
-    const v = .85 + Math.sin(t * 11) * .08 + Math.sin(t * 17.3) * .07; this.feu.intensity = (3 + 7 * n) * v * (1 - this.noir * .5); this.hemi.intensity = lerp(2.15, 1.45, n) * o; this.sun.intensity = lerp(1.9, .95, n) * o; this.hemi.color.set(n > .5 ? '#e6d6ff' : '#fff1dc'); this.vitre.color.copy(this.jourC).lerp(this.nuitC, n); this.scene.background.copy(this.fonds[0]).lerp(this.fonds[1], Math.max(n, this.noir));
+    const v = .85 + Math.sin(t * 11) * .08 + Math.sin(t * 17.3) * .07; const E = this.E, bas = E?.rang < 0, h = bas ? .35 : n, cave = 1 - (E?.sombre || 0); this.anime?.(t, dt, n); this.feu.intensity = E ? (bas ? E.lum[1] : E.lum[1] * (.4 + 2 * n)) * (1 + Math.sin(t * 2.1) * .05) : (3 + 7 * n) * v * (1 - this.noir * .5); this.hemi.intensity = lerp(2.15, 1.45, h) * o * cave; this.sun.intensity = lerp(1.9, .95, h) * o * cave; this.hemi.color.set(this.niv === 'grotte' ? '#d9ccff' : !bas && n > .5 ? '#e6d6ff' : '#fff1dc'); this.vitre.color.copy(this.jourC).lerp(this.nuitC, n); this.scene.background.copy(this.fonds[0]).lerp(this.fonds[1], bas ? 0 : Math.max(n, this.noir));
     this.flammes.forEach((f, i) => { const s = (this.m.feu > 1 ? 1 : .6); f.scale.set(s * (1 + Math.sin(t * 9 + i * 2) * .12), s * (1 + Math.sin(t * 13 + i) * .2), s); f.rotation.z = Math.sin(t * 7 + i) * .12; });
   }
 }

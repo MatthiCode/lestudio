@@ -1,8 +1,8 @@
 // Catalogue de décoration : meubles, tapis, objets muraux, papiers peints, sols, couleurs.
 // Chaque meuble est dessiné autour de son centre, face vers +z ; w et d = place occupée au sol.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=13';
-import { seeded } from './util.js?v=13';
+import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=14';
+import { seeded } from './util.js?v=14';
 
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 const PASTEL = ['#ef7d8e', '#6fc3df', '#ffc46b', '#8fcf63', '#b48bf0', '#fff1dc', '#5b6785'];
@@ -76,7 +76,13 @@ const CADRE = ['#ef7d8e', '#ffd166', '#6fc3df'];
 function pot(g, c, s = 1) { mesh(cyl(.3 * s, .22 * s, .42 * s), c, 0, .21 * s, 0, g); mesh(cyl(.27 * s, .27 * s, .04), '#6b4a34', 0, .42 * s, 0, g); }
 const POSTE = { cat: 'poste', w: 1.8, d: 2.1, cols: PASTEL, build: poste, seats: [[0, .2, .35, Math.PI]], spots: [[1.25, .5], [-1.25, .5], [0, 1.4]] };
 
+// Escalier en colimaçon : il mène aux étages et aux sous-sols.
+export function colimacon(g, c) {
+  mesh(cyl(.07, .08, 3.3, 12), OR, 0, 1.65, 0, g); mesh(sph(.13, 14), OR, 0, 3.34, 0, g); mesh(cyl(.78, .82, .08, 32), shade(c, .9), 0, .04, 0, g);
+  for (let i = 0; i < 13; i++) { const a = i * .5 + .6, y = .24 + i * .24, m = mesh(rbox(.68, .07, .36, .03), i % 2 ? c : shade(c, 1.1), Math.sin(a) * .38, y, Math.cos(a) * .38, g); m.rotation.y = a - Math.PI / 2; mesh(cyl(.018, .018, .62, 6), OR, Math.sin(a) * .7, y + .33, Math.cos(a) * .7, g); mesh(sph(.045, 8), OR, Math.sin(a) * .7, y + .66, Math.cos(a) * .7, g); }
+}
 export const MEUBLES = [
+  { id: 'escalier', name: 'Escalier en colimaçon', cat: 'poste', w: 1.5, d: 1.5, cols: ['#c98b58', ...PASTEL], build(g, c) { colimacon(g, c); } },
   { id: 'bac', name: 'Bac à shampoing', cat: 'poste', w: 1.3, d: 2.1, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')], seats: [[0, .12, .18, 0]], spots: [[1.05, .4], [-1.05, .4], [0, 1.4]], build(g, c, niv = 1) {
     if (niv > 1) { mesh(rbox(.8, .5, .16, .08), '#fff7ea', 0, .86, -.06, g); for (const s of [-1, 1]) mesh(rbox(.14, .14, .9, .06), shade(c, 1.12), s * .54, .66, .3, g); mesh(new THREE.TorusGeometry(.53, .03, 8, 28), OR, 0, 1.25, -.62, g).rotation.x = Math.PI / 2; mesh(sph(.08, 12), OR, 0, 1.7, -1.0, g); }
     if (niv > 2) { mesh(rbox(1.3, .07, .26, .03), OR, 0, 1.98, -.9, g); for (const s of [-1, 1]) mesh(cyl(.035, .035, 1.0, 8), '#d8dee3', s * .58, 1.48, -.95, g); CADRE.concat('#8fcf63').forEach((k, i) => { mesh(cyl(.08, .09, .26, 14), k, -.42 + i * .28, 2.14, -.9, g); mesh(cyl(.04, .04, .08, 10), '#fff7ea', -.42 + i * .28, 2.3, -.9, g); }); for (const [x, y, r] of [[-.2, 1.42, .13], [.12, 1.45, .16], [.3, 1.38, .1]]) mesh(sph(r, 12), '#ffffff', x, y, -.55, g); mesh(rbox(.9, .22, .5, .1), c, 0, .3, 1.02, g); }
@@ -105,6 +111,7 @@ export const MEUBLES = [
   { id: 'teintes', name: 'Bar à couleurs', cat: 'meuble', price: 45, w: 1.6, d: .7, cols: BOIS, build(g, c) {
     mesh(rbox(1.5, 1.0, .6, .1), c, 0, .5, 0, g); mesh(rbox(1.6, .1, .7, .04), '#fff7ea', 0, 1.03, 0, g); for (const [k, x] of [['#d3283a', -.4], ['#f3b32c', 0], ['#2f55cf', .4]]) { mesh(cyl(.16, .1, .14, 18), '#fff', x, 1.14, .08, g); mesh(cyl(.13, .13, .03, 18), k, x, 1.21, .08, g); } for (const s of [-1, 1]) mesh(sph(.05, 10), '#ffd166', s * .3, .6, .32, g);
   } },
+  { id: 'cristal', name: 'Lampe de cristal', cat: 'meuble', price: 110, w: .8, d: .8, cols: ['#8fe6ff', '#ff9fd6', '#b9a4ff', '#a9ffe0'], build(g, c) { mesh(cyl(.32, .36, .14, 20), '#8a5a3c', 0, .07, 0, g); for (const [x, z, h, r] of [[0, 0, 1.1, 0], [-.17, .08, .7, .3], [.18, .06, .78, -.3], [.02, .2, .5, .05]]) { const q = new THREE.Group(); q.position.set(x, .12, z); q.rotation.z = r; g.add(q); mesh(new THREE.CylinderGeometry(h * .16, h * .13, h * .7, 6), glow(c), 0, h * .35, 0, q); mesh(new THREE.CylinderGeometry(.001, h * .16, h * .3, 6), glow(shade(c, 1.1)), 0, h * .85, 0, q); } } },
   { id: 'plante', name: 'Plante en pot', cat: 'meuble', price: 20, w: .7, d: .7, cols: ['#e98b5b', ...PASTEL], build(g, c) { pot(g, c); for (let i = 0; i < 9; i++) { const a = i * 2.4, l = mesh(sph(.3, 12), i % 2 ? '#4fae6a' : '#67c07a', Math.cos(a) * .26, .75 + (i % 3) * .24, Math.sin(a) * .26, g); l.scale.set(.42, 1.25, .2); l.rotation.set(Math.sin(a) * .6, -a + Math.PI / 2, 0); l.rotateX(.6); } } },
   { id: 'palmier', name: 'Grand palmier', cat: 'meuble', price: 45, w: .9, d: .9, cols: ['#fff1dc', ...PASTEL.filter(c => c !== '#fff1dc')], build(g, c) { pot(g, c, 1.25); for (let i = 0; i < 5; i++) mesh(cyl(.09 - i * .008, .11 - i * .008, .32, 10), i % 2 ? '#a9784c' : '#b98757', Math.sin(i * .5) * .06, .65 + i * .28, 0, g); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, p = new THREE.Group(); p.position.set(.05, 1.98, 0); p.rotation.y = a; g.add(p); for (let k = 0; k < 3; k++) { const l = mesh(sph(.24, 10), i % 2 ? '#57b566' : '#6cc777', 0, .1 - k * k * .09, .2 + k * .24, p); l.scale.set(.62 - k * .1, .2, 1); l.rotation.x = .15 + k * .4; } } } },
   { id: 'bouquet', name: 'Seau de fleurs', cat: 'meuble', price: 25, w: .7, d: .7, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')], build(g, c) { mesh(cyl(.27, .2, .5), c, 0, .25, 0, g); mesh(new THREE.TorusGeometry(.27, .03, 8, 24), '#fff7ea', 0, .5, 0, g).rotation.x = Math.PI / 2; for (let i = 0; i < 11; i++) { const a = i * 2.4, r = .07 + (i % 4) * .075, y = .95 - r * .7, x = Math.cos(a) * r * 1.3, z = Math.sin(a) * r * 1.3; mesh(cyl(.02, .02, .5, 6), '#5cab4a', x * .8, y - .24, z * .8, g); mesh(sph(.12, 12), ['#ff8fa3', '#ffd84f', '#fff', '#b48bf0'][i % 4], x, y, z, g).scale.y = .75; mesh(sph(.05, 8), '#ffb03a', x, y + .08, z, g); } } },
@@ -188,6 +195,7 @@ export const SOLS = [ // les identifiants ne doivent pas se retrouver dans MURS
   { id: 'terrazzo', name: 'Terrazzo', price: 60, ...paper('#f7f1ea', c => { const k = ['#ef9aa5', '#8fcfc4', '#f5c66b', '#9db4dc']; for (let i = 0; i < 20; i++) { c.fillStyle = k[i % 4]; c.save(); c.translate(8 + (i * 47) % 112, 8 + (i * 71) % 112); c.rotate(i); c.beginPath(); c.roundRect(-5, -3, 7 + i % 5, 7, 2); c.fill(); c.restore(); } }, .4) },
   { id: 'moquette', name: 'Moquette lilas', price: 40, ...paper('#cdb8ec', c => { for (let i = 0; i < 90; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(120,90,180,.15)'; dot(c, (i * 37) % 128, (i * 53) % 128, 2.500); } }, .5) },
   { id: 'azulejos', name: 'Carreaux bleus', price: 70, ...paper('#fdfaf3', c => { c.strokeStyle = '#d8d2c6'; c.lineWidth = 3; c.strokeRect(0, 0, 128, 128); c.fillStyle = '#5b9bd0'; for (let i = 0; i < 4; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.ellipse(0, -28, 11, 26, 0, 0, 7); c.fill(); c.restore(); } for (const x of [0, 128]) for (const y of [0, 128]) dot(c, x, y, 26); c.fillStyle = '#ffcf5c'; dot(c, 64, 64, 9); }, .8) },
+  { id: 'galetsol', name: 'Galets doux', price: 80, ...dalle(.5, '#cfc5b8', c => pierres(c, 6, ['#b9c4c9', '#d9cfc6', '#a9b7b5', '#cbbdb6', '#e9e4dc'], 29, 9, 40)) },
   { id: 'gazon', name: 'Gazon', price: 50, ...paper('#8fcf63', c => { for (let i = 0; i < 26; i++) { c.fillStyle = i % 2 ? 'rgba(165,225,115,.8)' : 'rgba(105,180,75,.5)'; const x = (i * 43) % 128, y = (i * 59) % 128; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 6, y + 4); c.lineTo(x - 6, y + 4); c.fill(); } }, .5) },
 ];
 function planks(c, cols, line) { for (let i = 0; i < 4; i++) for (let j = -1; j < 2; j++) { c.fillStyle = cols[(i * 3 + j * 2 + 4) % 4]; c.fillRect(j * 128 + (i % 2) * 64, i * 64, 128, 64); c.fillStyle = line; c.fillRect(j * 128 + (i % 2) * 64, i * 64, 3, 64); c.fillRect(j * 128 + (i % 2) * 64, i * 64, 128, 3); } }

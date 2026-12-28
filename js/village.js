@@ -1,12 +1,12 @@
 // Dehors : la rue du village, ses boutiques, ses passants et ses fleurs à cueillir.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=13';
-import { build } from './piece.js?v=13';
-import { M, MEUBLES } from './meubles.js?v=13';
-import { CLIENTS } from './data.js?v=13';
-import { Character } from './character.js?v=13';
-import { creer } from './perso.js?v=13';
-import { seeded, rand, pick, shuffle } from './util.js?v=13';
+import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=14';
+import { build } from './piece.js?v=14';
+import { M, MEUBLES } from './meubles.js?v=14';
+import { CLIENTS } from './data.js?v=14';
+import { Character } from './character.js?v=14';
+import { creer } from './perso.js?v=14';
+import { seeded, rand, pick, shuffle } from './util.js?v=14';
 
 export const SEUIL = [2.6, 5], OUEST = -30, EST = 41, MAISON = 34.5;
 const KIOSQUE = -24, FONTAINE = 24.5, BANCS = [-20.8, 20.8, 29.6], BACS = [[-13.6, '#ff8fa3'], [-20.2, '#ffd84f'], [12.9, '#b48bf0'], [19.6, '#ff8fa3']];
@@ -45,7 +45,7 @@ function decor(g) {
   for (let i = 0; i < 16; i++) { const x = 38 + (i % 8) * 3 + r() * 2, z = i < 8 ? -2 - r() * 3 : -10 - r() * 14, k = 1.2 + r() * .7, c = pick2(r); mesh(cyl(.16 * k, .25 * k, 1.2 * k, 8), '#9a6a44', x, .6 * k, z, g); mesh(sph(.95 * k, 12), c[0], x, 1.8 * k, z, g); mesh(sph(.68 * k, 10), c[1], x - .5 * k, 1.6 * k, z + .3 * k, g); }
 }
 // La maison du joueur, vue de la rue : cabane, cottage, puis grande maison.
-function facade(g, n, vitre) {
+function facade(g, n, vitre, e = {}) {
   const z = 1.4, f = 3.1, w = [3.8, 4.8, 5.6][n - 1], h = [2.5, 2.8, 4.7][n - 1], mur = ['#ffe9c7', '#fff1dc', '#fdf3e4'][n - 1], toit = ['#7e9f57', '#c9657a', '#5a7fc0'][n - 1];
   mesh(rbox(w, h, 3.4, .2), mur, 0, h / 2, z, g); mesh(rbox(w + .5, .34, 3.9, .16), toit, 0, h + .05, z, g); mesh(new THREE.ConeGeometry(w * .68, n > 2 ? 1.7 : 1.5, 4).rotateY(Math.PI / 4).scale(1, 1, .8), toit, 0, h + .95, z, g);
   mesh(rbox(1.15, 2, .14, .12), '#fff7ea', 0, 1, f, g); mesh(rbox(.95, 1.85, .14, .1), ['#a56b45', '#4fb6a8', '#d9566c'][n - 1], 0, .95, f + .04, g); mesh(sph(.06, 10), '#ffd166', .32, .95, f + .15, g); mesh(rbox(1.5, .12, .8, .05), '#d9c3a0', 0, .03, f + .45, g);
@@ -54,6 +54,11 @@ function facade(g, n, vitre) {
   if (n > 1) { mesh(rbox(.6, 1.5, .6, .08), '#d99a7a', -w * .28, h + 1.1, z - .3, g); mesh(rbox(.74, .16, .74, .05), '#fff1dc', -w * .28, h + 1.85, z - .3, g); for (let i = 0; i < 5; i++) { const s = mesh(rbox(.34, .07, .8, .03), i % 2 ? '#fff7ea' : toit, -.68 + i * .34, 2.3, f + .4, g); s.rotation.x = .35; } }
   mesh(cyl(.05, .05, .9, 8), '#8a5a3c', -w / 2 - .5, .45, 4.3, g); mesh(rbox(.34, .3, .5, .1), '#d9566c', -w / 2 - .5, 1, 4.3, g);
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const x = s * (w / 2 - .3 + i * .5); if (s < 0 && i === 1) continue; mesh(sph(.34, 10), i % 2 ? '#7dc962' : '#69b954', x, .3, 3.6, g); if (n > 1) mesh(sph(.1, 8), ['#ff8fa3', '#fff7ea', '#ffd84f'][i], x, .62, 3.75, g); }
+  // Les étages achetés se voient de la rue.
+  if (e.atelier) { mesh(rbox(1.5, 1.25, 1.2, .1), mur, w * .16, h + .72, z + 1.35, g); mesh(rbox(1.75, .16, 1.5, .06), toit, w * .16, h + 1.4, z + 1.4, g); mesh(rbox(1, .85, .1, .08), '#fff7ea', w * .16, h + .78, z + 1.96, g); mesh(rbox(.82, .67, .08, .06), vitre, w * .16, h + .78, z + 2.0, g, false); }
+  if (e.observatoire) { const y = h + (n > 2 ? 1.75 : 1.65); mesh(rbox(1.9, .14, 1.7, .05), '#c98b58', 0, y, z, g); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) mesh(cyl(.04, .04, .5, 6), '#fff7ea', -.85 + i * .34, y + .3, z + s * .78, g); for (const s of [-1, 1]) mesh(rbox(1.9, .07, .09, .03), toit, 0, y + .56, z + s * .78, g); const t = mesh(cyl(.13, .15, .95, 14), '#5a7fc0', .1, y + .95, z, g); t.rotation.z = -.7; const b = mesh(cyl(.17, .17, .12, 14), '#ffd166', .43, y + 1.33, z, g); b.rotation.z = -.7; mesh(cyl(.05, .07, .7, 8), '#8a5a3c', 0, y + .4, z, g); }
+  if (e.cave) { const x = w / 2 + 1.05; mesh(rbox(1.3, .5, 1.3, .08), '#cdbfae', x, .2, 2.9, g); const p = mesh(rbox(1.1, .1, 1.15, .04), '#8a5a3c', x, .52, 2.95, g); p.rotation.x = .22; for (const s of [-1, 1]) mesh(sph(.045, 8), '#ffd166', x + s * .12, .52, 3.35, g); }
+  if (e.grotte) [[1.95, 3.5, .5, '#8fe6ff'], [2.15, 3.2, .75, '#b9a4ff'], [2.4, 3.55, .4, '#ff9fd6']].forEach(([x, q, k, c]) => mesh(new THREE.ConeGeometry(k * .22, k, 6), c, w / 2 + x, k / 2, q, g));
   if (n > 2) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) mesh(rbox(.13, .75, .13, .05), '#fff7ea', s * (3.3 + i * .55), .34, 5.2, g);
 }
 const pick2 = r => [['#69b954', '#7dc962'], ['#f7b3c6', '#fbcad7'], ['#5cab6a', '#6fbb78']][r() * 3 | 0];
@@ -69,7 +74,7 @@ export class Village {
   pancarter() { this.pancartes.clear(); enseigne(this.pancartes, 'Boulangerie', '#e4574c', -17, 3.4, 3.62, 3.6); enseigne(this.pancartes, 'Brocante', '#3f8f86', 16.3, 3.4, 3.62, 3.2); }
   // Zone où l'on marche : la rue, et la pelouse devant le salon.
   libre(x, z) { return x > OUEST && x < EST && z < 11.3 && (z >= 6.15 || (z > 4.5 && Math.abs(x) < 6.2) || (z > 4.45 && BACS.some(b => Math.abs(b[0] - x) < .75))); }
-  maison(n) { this.maisonG?.traverse(o => o.geometry?.dispose()); this.maisonG?.removeFromParent(); this.maisonG = build({ build: g => facade(g, n, this.vitre) }); this.maisonG.position.x = MAISON; this.scene.add(this.maisonG); }
+  maison(n, etages) { this.maisonG?.traverse(o => o.geometry?.dispose()); this.maisonG?.removeFromParent(); this.maisonG = build({ build: g => facade(g, n, this.vitre, etages) }); this.maisonG.position.x = MAISON; this.scene.add(this.maisonG); }
   rue(x0, z0, x1, z1) { return Math.abs(x1 - x0) > 1.5 && (z0 < 6.4 || z1 < 6.4 || Math.abs(x1 - x0) > 12) ? [[x0 + (x1 > x0 ? .8 : -.8), 7], [x1, 7], [x1, z1]] : [[x1, z1]]; }
 
   // Nouvelle journée : d'autres passants, d'autres fleurs, une autre affaire à la brocante.

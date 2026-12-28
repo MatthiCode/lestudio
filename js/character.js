@@ -1,7 +1,7 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=13';
-import { lerp } from './util.js?v=13';
+import { Hair, E } from './hair.js?v=14';
+import { lerp } from './util.js?v=14';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -196,6 +196,9 @@ export class Character {
     else if (g.k === 'danser') { const s = Math.sin(t * 8), c = Math.sin(t * 4); B.position.y += Math.abs(s) * .16 * e; B.rotation.y = c * .45 * e; H.rotation.z = c * .14 * e; bras(0, -.3, 1.2 + s); bras(1, -.3, 1.2 - s); l0.rotation.x = s * .35 * e; l1.rotation.x = -s * .35 * e; }
     else if (g.k === 'admirer') { bras(1, -.7, 1.7); bras(0, 0, .8); H.rotation.z = Math.sin(t * 2.4) * .16 * e; }
     else if (g.k === 'cuire') { bras(1, -1.2 + Math.sin(t * 7) * .15, .1 + Math.cos(t * 7) * .15); bras(0, -.7, .3); H.rotation.x = .12 * e; }
+    else if (g.k === 'piano') { bras(0, -1.15 + Math.sin(t * 13) * .16, .05); bras(1, -1.15 + Math.sin(t * 11 + 2) * .16, .05); H.rotation.z = Math.sin(t * 3) * .1 * e; B.rotation.z = Math.sin(t * 3) * .04 * e; }
+    else if (g.k === 'pecher') { bras(0, -1.0, .1); bras(1, -1.15 + Math.sin(t * 2) * .12, .05); B.rotation.x = .06 * Math.sin(t * 2) * e; H.rotation.x = .16 * e; }
+    else if (g.k === 'piocher') { const r = Math.pow(Math.max(0, Math.sin(t * 6.28 * 2 / 2)), 2); bras(0, -2.5 + r * 1.9, .1); bras(1, -2.5 + r * 1.9, .1); B.rotation.x = r * .4 * e; }
     if (g.fin && g.k !== 'danser') H.rotation.y *= e; if (g.k === 'danser' && g.fin) B.rotation.y *= e;
   }
   dispose() {

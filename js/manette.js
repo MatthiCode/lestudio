@@ -1,6 +1,6 @@
 // Le joystick, pour jouer au doigt. Il attend en bas à gauche, et on peut aussi glisser le
 // doigt n'importe où sur le jeu : il vient alors se placer dessous.
-import { clamp } from './util.js?v=13';
+import { clamp } from './util.js?v=14';
 
 const R = 44, MORT = .17; // course du pouce en pixels, et zone centrale où rien ne bouge
 

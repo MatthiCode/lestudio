@@ -1,25 +1,25 @@
 // Le personnel : qui on peut recruter, et comment chacun travaille dans le salon.
-import { eclaircir, mixColor } from './data.js?v=13';
-import { creer } from './perso.js?v=13';
-import { rand } from './util.js?v=13';
+import { eclaircir, mixColor, PERMS } from './data.js?v=14';
+import { creer } from './perso.js?v=14';
+import { rand } from './util.js?v=14';
 
 export const EQUIPE = [
   { id: 'sacha', nom: 'Sacha', role: 'Shampoings', desc: 'Lave, rince et sèche.', fait: ['shampoing'], prix: 150, paie: 10, coin: [-2.6, -.4],
     look: { peau: '#e8b48e', coupe: 'pixie', texture: 'ondule', cheveux: '#3fa08f', cHaut: '#ffce54', tablier: '#6fc3df', cBas: '#46607d', cPieds: '#fff7ea', yeux: '#3a2418', oeil: 'amande', bouche: 'coin' } },
   { id: 'lena', nom: 'Léna', role: 'Coupes', desc: 'Coupe aux ciseaux et à la tondeuse.', fait: ['coupe'], prix: 260, paie: 18, coin: [.6, .2],
     look: { peau: '#7d4c30', coupe: 'afro', texture: 'crepu', cheveux: '#17141a', cHaut: '#ef7d8e', tablier: '#fff7ea', cBas: '#8d6bc4', bas: 'jupe', cPieds: '#e4574c', yeux: '#3a2418', oeil: 'grand', bouche: 'dents', boucles: 1 } },
-  { id: 'kofi', nom: 'Kofi', role: 'Couleurs et coiffage', desc: 'Couleurs, balayages, lissages et boucles.', fait: ['couleur', 'balayage', 'lissage', 'boucles'], prix: 260, paie: 18, coin: [3.2, -.6],
+  { id: 'kofi', nom: 'Kofi', role: 'Couleurs et coiffage', desc: 'Couleurs, balayages, lissages, boucles et permanentes.', fait: ['couleur', 'balayage', 'lissage', 'boucles', 'permanente'], prix: 260, paie: 18, coin: [3.2, -.6],
     look: { peau: '#5f3823', coupe: 'taper', texture: 'crepu', cheveux: '#e3c07a', cHaut: '#8d6bc4', tablier: '#3b3b46', cBas: '#7a5a43', cPieds: '#ffce54', yeux: '#7a4a24', cils: 0, sourcil: 1.6, barbe: 'barbe' } },
   { id: 'nadia', nom: 'Nadia', role: 'Accueil et caisse', desc: 'Installe les clients et encaisse.', fait: [], accueil: 1, prix: 180, paie: 12, coin: [-3, 1.9],
     look: { peau: '#d69c70', coupe: 'longfrange', texture: 'lisse', cheveux: '#4a2c1c', cHaut: '#4fb6a8', tablier: null, bas: 'robe', cBas: '#4fb6a8', cPieds: '#3b3b46', yeux: '#5b8a4a', lunettes: 'rondes', cLunettes: '#e4574c', tete: 'bandeau', cTete: '#ffce54' } },
 ];
-const DUREE = { shampoing: 14, coupe: 19, couleur: 18, balayage: 20, lissage: 14, boucles: 14 };
+const DUREE = { shampoing: 14, coupe: 19, couleur: 18, balayage: 20, lissage: 14, boucles: 14, permanente: 22 };
 export const places = taille => 2 + taille;
 
 // Le résultat du soin sur les vrais cheveux du client.
 function coiffer(c, k) {
   const H = c.actor.hair; if (k === 'shampoing') { H.dirt.fill(0); H.wet.fill(0); } else if (k === 'coupe') H.finishCut();
-  else if (k === 'couleur' || k === 'balayage') { H.dyeColor = k === 'balayage' ? eclaircir(H.base, c.o.shade.ton) : mixColor(c.o.shade.mix); H.setDyeTarget(k === 'balayage' ? k : c.o.dye); H.dye.set(H.dyeT); } else if (k === 'lissage') { H.curl.fill(0); H.coil.fill(0); } else H.curl.fill(.95);
+  else if (k === 'couleur' || k === 'balayage') { H.dyeColor = k === 'balayage' ? eclaircir(H.base, c.o.shade.ton) : mixColor(c.o.shade.mix); H.setDyeTarget(k === 'balayage' ? k : c.o.dye); H.dye.set(H.dyeT); } else if (k === 'lissage') { H.curl.fill(0); H.coil.fill(0); } else if (k === 'permanente') { const p = PERMS[c.o.perm] || PERMS.volume; H.curl.fill(p.curl); H.coil.fill(p.coil); } else H.curl.fill(.95);
   H.touchAll();
 }
 
@@ -35,7 +35,7 @@ class Employe {
   lacher() { if (this.tache?.pris === this) this.tache.pris = null; this.tache = null; this.t = -1; this.vers(this.maison()); }
   // Après un changement de décoration.
   replacer() { const g = this.actor.group.position, r = this.ctx.room; if (!r.free(g.x, g.z)) { const q = r.path(g.x, g.z, g.x, g.z).at(-1); g.set(q[0], 0, q[1]); } if (this.tache) this.vers(this.point(), () => { this.t = Math.max(0, this.t); }); else this.vers(this.maison()); }
-  duree() { const c = this.tache; return this.d.accueil ? 1.2 : DUREE[c.o.services[c.step]] / (1 + .15 * (this.ctx.room.niveau(c.station) - 1)); }
+  duree() { const c = this.tache; return this.d.accueil ? 1.2 : DUREE[c.o.services[c.step]] / (1 + .15 * (this.ctx.room.niveau(c.station) - 1)) / (this.ctx.vitesse?.() || 1); }
   update(dt) {
     const { room, save } = this.ctx, a = this.actor, g = a.group; a.update(dt); a.walk = 0;
     if (this.route?.length) {

@@ -1,7 +1,7 @@
 // Le salon en « maison de poupée », posé dans un petit village.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { seeded, rand } from './util.js?v=13';
+import { seeded, rand } from './util.js?v=14';
 
 // Le monde s'enroule doucement vers l'horizon.
 THREE.ShaderChunk.project_vertex += `
@@ -96,7 +96,17 @@ export function buildWorld(scene) {
     const win = (x, y, z, ry) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; S.add(g); mesh(rbox(1.7, 1.5, .1, .2), '#fff7ea', 0, 0, 0, g); mesh(rbox(1.45, 1.25, .06, .14), vitre, 0, 0, .04, g, false); mesh(rbox(.07, 1.3, .06, .02), '#fff7ea', 0, 0, .08, g); mesh(rbox(1.5, .07, .06, .02), '#fff7ea', 0, 0, .08, g); mesh(rbox(1.8, .1, .3, .04), '#f0c892', 0, -.78, .12, g); };
     win(-hx + .06, 2.1, .6, Math.PI / 2); win(hx - .06, 2.2, .9, -Math.PI / 2);
     mesh(rbox(1.9, .06, .8, .03), '#7fc7c0', 2.6, .02, 3.55, S, false); mesh(rbox(1.6, .02, .55, .01), '#a6dcd6', 2.6, .055, 3.55, S, false);
+    W.setEtages();
     arbres.forEach(a => { const { x, z } = a.position; a.visible = !(Math.abs(x) < hx + 1.7 && z > -5 && z < 5.6 && hx > 6); }); // on fait de la place
+  };
+
+  // Les étages du salon : une façade derrière l'enseigne, un toit-terrasse, des cheminées pour les sous-sols.
+  let hautG = null, ouverts = {}; W.setEtages = e => {
+    if (e) ouverts = e; hautG?.traverse(o => o.geometry?.dispose()); hautG?.removeFromParent(); if (!coque) return; const S = hautG = new THREE.Group(), w = larg * .86, z = -5; coque.add(S);
+    if (ouverts.prive) { mesh(rbox(w, 2.7, 2.1, .12), '#fff1dc', 0, 4.9, z, S); mesh(rbox(w + .5, .28, 2.5, .12), roofM, 0, 6.3, z, S); const n = Math.floor((w - 4.6) / 2 / 1.5); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const x = s * (w / 2 - .95 - i * 1.5); mesh(rbox(1.1, 1.4, .1, .3), '#fff7ea', x, 5.0, z + 1.06, S); mesh(rbox(.88, 1.18, .08, .24), vitre, x, 5.0, z + 1.1, S, false); mesh(rbox(.05, 1.18, .05, .02), '#fff7ea', x, 5, z + 1.15, S); mesh(rbox(1.2, .16, .3, .05), signM, x, 4.25, z + 1.2, S); for (let k = 0; k < 4; k++) mesh(sph(.1, 8), ['#ff8fa3', '#ffd84f', '#b48bf0'][k % 3], x - .4 + k * .27, 4.4, z + 1.25, S); } }
+    if (ouverts.terrasse) { for (let i = 0; i <= w / .6; i++) mesh(cyl(.045, .055, .6, 6), '#fff7ea', -w / 2 + .1 + i * .6, 6.7, z + 1, S); mesh(rbox(w + .2, .1, .16, .04), signM, 0, 7.02, z + 1, S); mesh(cyl(.05, .05, 1.8, 8), '#fff7ea', -w * .3, 7.2, z, S); mesh(new THREE.ConeGeometry(1.1, .5, 8), '#ffd166', -w * .3, 8.1, z, S); for (let i = 0; i < 5; i++) mesh(sph(.42, 10), i % 2 ? '#7dc962' : '#69b954', w * .16 + i * .6, 6.75, z, S); for (let i = 0; i < 6; i++) mesh(sph(.09, 8), '#b48bf0', w * .14 + i * .55, 7.15, z + .3, S); }
+    if (ouverts.spa) { mesh(cyl(.26, .3, 1.5, 16), '#4fb6a8', larg / 2 - .7, 4.4, z + .4, S); mesh(cyl(.34, .34, .16, 16), '#fff7ea', larg / 2 - .7, 5.2, z + .4, S); for (let i = 0; i < 3; i++) mesh(sph(.22 + i * .08, 10), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .55 - i * .13 }), larg / 2 - .7 + i * .12, 5.6 + i * .42, z + .4, S, false); }
+    if (ouverts.labo) { const x = -larg / 2 + .7; mesh(cyl(.12, .12, 1.5, 12), '#9fb0bd', x, 4.4, z + .4, S); mesh(sph(.42, 16), '#8ff0d2', x, 5.4, z + .4, S); mesh(cyl(.12, .15, .45, 12), '#d6f7ee', x, 5.9, z + .4, S); }
   };
 
   // Papier peint, sol, boiseries, toit et enseigne choisis par le joueur.

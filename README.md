@@ -5,9 +5,10 @@ Un jeu de salon de coiffure en 3D, tout rond et tout doux, jouable dans le navig
 On accueille des clients, on écoute leur demande et on les coiffe **mèche par mèche** :
 
 - **Shampoing** : mousser, rincer, sécher.
-- **Coupe** : ciseaux pour les lignes, tondeuse et sabots pour les dégradés. 14 coupes : carré, plongeant, frange, long, bol, dégradé américain, pixie, brosse, rase, mulet, texturé décoiffé, afro…
+- **Coupe** : ciseaux pour les lignes, tondeuse et sabots pour les dégradés. 16 coupes : carré, plongeant, frange, long, bol, dégradé américain, pixie, brosse, rase, mulet, texturé décoiffé, afro…
 - **Couleur** : mélanger les pigments pour retrouver la teinte, puis l'appliquer en entier ou sur les pointes.
 - **Balayage** : poser le décolorant sur une mèche sur deux, regarder la couleur monter (rouge, orange, jaune, blanc), rincer au ton voulu par la cliente, puis fondre le haut au peigne.
+- **Permanente** : choisir le bigoudi (souple, volume, serrée), enrouler, verser la lotion, arrêter la pose quand la boucle est bonne, rincer, puis dérouler. Deux coupes sont faites pour elle : dessus long côtés courts, et crinière en étages.
 - **Lissage et boucles** : passer le fer sans brûler les cheveux.
 
 Quand c'est fini, le client va **payer à la caisse**. La journée avance avec les clients : matin, fin d'après-midi dorée, puis la **nuit**.
@@ -22,9 +23,20 @@ Le jeu s'**installe** comme une application (bouton « Installer le jeu » sur l
 
 Pendant un soin, on tourne autour de la tête avec les boutons, les flèches du clavier ou deux doigts, et on se rapproche avec la loupe, la molette ou en écartant deux doigts.
 
+## Les étages du salon
+
+Ils s'achètent dans la boutique, et un escalier en colimaçon apparaît (déplaçable en mode déco). Pendant qu'on y est, la journée attend.
+
+- **Salon privé** : chaque jour, une personne réserve tous ses soins, payés 30 % de plus.
+- **Toit-terrasse** : pourboires un peu plus généreux, du miel et de la lavande chaque jour.
+- **Spa**, au sous-sol : shampoings payés 20 % de plus, bassin chaud, hammam et gong.
+- **Laboratoire**, encore dessous : dix lotions à découvrir en mélangeant deux ingrédients, une par jour.
+
 ## La maison
 
 Au bout de la rue, à droite, le personnage a sa **maison**. Le soir, on y rentre pour se recueillir au coin du feu, cuisiner, lire, prendre un bain et dormir. On l'agrandit et on l'améliore : ces petits moments donnent un coup de pouce le lendemain (pourboires, patience des clients).
+
+Quatre niveaux s'ajoutent : l'**atelier d'artiste** (piano, une toile par jour à accrocher, coiffeuse), la **terrasse aux étoiles** (huit constellations, hamac, graine mystère), la **cave en fête** (établi pour fabriquer des meubles, piste de danse, coffre) et la **grotte aux cristaux** (source chaude, cristaux, pêche). Chaque étage a son papier peint et son sol.
 
 ## Au clavier
 

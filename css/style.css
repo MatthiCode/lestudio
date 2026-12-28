@@ -214,3 +214,9 @@ body:has(#bulle:not([hidden])) #manette,body:has(#bulle:not([hidden])) #b-courir
   .nommer{gap:8px}.nommer input{height:46px}body:has(#atelier:not([hidden])) #toasts{top:auto;bottom:16px}#deco-cartes .teintes{flex-wrap:wrap}
 }
 @media(max-height:520px) and (min-aspect-ratio:13/10) and (max-width:700px){.pilule.note{display:none}.pilule{padding:0 10px}#h-salon{max-width:130px}}
+.boucle-t svg{display:block;width:52px;height:74px;margin:0 auto 2px;padding:5px;border-radius:18px;background:#fff;box-shadow:0 0 0 3px #e4cda9}.boucle-t span{font-size:14px}
+@media(max-height:520px) and (min-aspect-ratio:13/10){.boucle-t svg{width:40px;height:52px}}
+#plateau:not(:has(>:nth-child(4))) .outil-btn{min-width:66px}
+.labo{display:grid;gap:14px;justify-items:center;text-align:center}.ingredients{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.pigment-l{width:84px;padding:10px 4px 8px;border-radius:20px;background:#f8ead2;display:grid;justify-items:center;gap:4px;font-size:14px}.pigment-l i{width:46px;height:46px;border-radius:50% 50% 46% 46%;background:var(--c);box-shadow:inset 0 0 0 4px rgba(255,255,255,.55),0 3px 0 rgba(90,61,53,.25)}.pigment-l[aria-pressed=true]{background:#5a3d35;color:#fff;translate:0 -4px}.labo p{min-height:2.6em}
+.carte-ciel{display:grid;gap:8px;justify-items:center;text-align:center}.carte-ciel svg{width:min(420px,100%);max-height:46dvh;border-radius:22px}.carte-ciel small{color:#80604f}
+.boutique li.secret{opacity:.7}.boutique li>.ico{flex:none;width:36px;height:36px;padding:7px;border-radius:50%;background:#f3e3c8;color:#80604f}

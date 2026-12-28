@@ -1,12 +1,13 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=13';
-import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=13';
-import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=13';
-import { Techniques } from './techniques.js?v=13';
-import { $, el, icon, toast, wait } from './ui.js?v=13';
-import { toolSvg } from './icons.js?v=13';
-import { play, loop, stopLoops } from './audio.js?v=13';
+import { BINS, GUARDS, MAXL } from './hair.js?v=14';
+import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=14';
+import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=14';
+import { Techniques } from './techniques.js?v=14';
+import { $, el, icon, toast, wait } from './ui.js?v=14';
+import { toolSvg } from './icons.js?v=14';
+import { play, loop, stopLoops } from './audio.js?v=14';
+import { permanente } from './permanente.js?v=14';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -78,7 +79,7 @@ export class Atelier {
     $('aide').onclick = () => { this.hair.guide = !this.hair.guide; $('aide').setAttribute('aria-pressed', this.hair.guide); this.hair.touchAll(); play('tap'); };
   }
   // Retour en arrière : on photographie l'état des cheveux avant chaque geste.
-  retenir() { const H = this.hair, u = {}; for (const k of ['len', 'dye', 'curl', 'coil', 'foam', 'wet', 'dirt', 'heat', 'burn']) u[k] = new Float32Array(H[k]); this.undo.push(u); if (this.undo.length > 30) this.undo.shift(); }
+  retenir() { const H = this.hair, u = {}; for (const k of ['len', 'dye', 'curl', 'coil', 'foam', 'wet', 'dirt', 'heat', 'burn', 'roule', 'taille']) u[k] = new Float32Array(H[k]); this.undo.push(u); if (this.undo.length > 30) this.undo.shift(); }
   revenir(u) { for (const k in u) this.hair[k].set(u[k]); this.hair.touchAll(); if (this.tech.actif) this.tech.bilan(true); }
   // Le papier peint choisi se retrouve derrière les clients.
   setDecor(motif, n, nuit) { this.wall.material.map.dispose(); this.wall.material.map = decor(motif, n, nuit); }
@@ -217,7 +218,7 @@ export class Atelier {
   }
   drawFoam() {
     const H = this.hair, p = [0, 0, 0]; if (!this.foam) return;
-    for (let i = 0; i < H.n; i++) for (let k = 0; k < 2; k++) { const R = H.root(i), f = H.foam[i]; H.at(i, k ? .3 + R.r3 * .9 * Math.min(1, H.len[i]) : .06, p); const s = f * (k ? .1 + R.r1 * .09 : .13 + R.r2 * .13), l = Math.hypot(...p) || 1, o = 1 + .1 * f / l; M4.makeScale(s, s, s).setPosition(p[0] * o, p[1] * o, p[2] * o); this.foam.setMatrixAt(i * 2 + k, M4); }
+    for (let i = 0; i < H.n; i++) for (let k = 0; k < 2; k++) { const R = H.root(i), f = H.foam[i]; H.at(i, k ? (H.roule[i] > .1 ? .28 : .3 + R.r3 * .9 * Math.min(1, H.len[i])) : .06, p); const s = f * (k ? .1 + R.r1 * .09 : .13 + R.r2 * .13), l = Math.hypot(...p) || 1, o = 1 + .1 * f / l; M4.makeScale(s, s, s).setPosition(p[0] * o, p[1] * o, p[2] * o); this.foam.setMatrixAt(i * 2 + k, M4); }
     this.foam.instanceMatrix.needsUpdate = true;
   }
 
@@ -400,9 +401,11 @@ export class Atelier {
       } this.tech.update(dt); this.guider(); this.pret(this.progress() >= (this.phase.atEnd ?? 9)); }
     for (let i = 0; i < H.n; i++) { if (H.wind[i] > .01) { H.wind[i] *= Math.exp(-dt * 3); if (H.wind[i] < .02) H.wind[i] = 0; H.touch(i); } if (H.heat[i] > 0) H.heat[i] = Math.max(0, H.heat[i] - dt * .45); }
     if (this.foam) { this.foam.visible = H.avg('foam') > .001; if (this.foam.visible) this.drawFoam(); }
+    if (this.rouleaux?.visible) this.drawRouleaux(dt);
     if (this.party && Math.random() < dt * 30) this.bits.add({ x: rand(-3, 3), y: 2.8, z: rand(-1, 2), c: [[1, .3, .4], [1, .75, .2], [.25, .7, .9], [.4, .8, .35]][Math.random() * 4 | 0], g: 1.3, vy: -.6, s: .55, sz: .3, life: 3.5 });
     if (this.wide) a.update(dt); else { const t = a.t += dt, b = t % 3.7 < .13; if (b !== !!a.blinking || a.mouth) { a.blinking = b; a.mouth = 0; a.redraw(); } H.update(dt); a.arms.forEach(x => x.rotation.x = 0); }
     this.bits.update(dt); this.drops.update(dt);
     this.renderer.render(this.scene, this.cam);
   }
 }
+Object.assign(Atelier.prototype, permanente);
