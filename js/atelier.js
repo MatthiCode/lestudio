@@ -1,11 +1,11 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=3';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=3';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=3';
-import { $, el, icon, toast, wait } from './ui.js?v=3';
-import { toolSvg } from './icons.js?v=3';
-import { play, loop, stopLoops } from './audio.js?v=3';
+import { BINS, GUARDS, MAXL } from './hair.js?v=4';
+import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=4';
+import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=4';
+import { $, el, icon, toast, wait } from './ui.js?v=4';
+import { toolSvg } from './icons.js?v=4';
+import { play, loop, stopLoops } from './audio.js?v=4';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -121,13 +121,19 @@ export class Atelier {
   }
   progress() { const v = clamp(this.phase?.value() ?? 0); $('jauge').style.setProperty('--p', v); $('jauge').setAttribute('aria-valuenow', Math.round(v * 100)); return v; }
 
-  // Lance une étape et attend qu'elle soit finie (automatiquement ou au bouton).
+  // Objectif atteint : on le signale sans rien arrêter, pour laisser faire les finitions.
+  pret(oui) {
+    const f = this.phase; if (!!f.pret === oui) return; f.pret = oui; $('at-fin').classList.toggle('pret', oui);
+    if (oui) { f.conseil ??= $('at-conseil').textContent; $('at-conseil').textContent = 'C\'est réussi ! Fais tes finitions, puis touche «\u00a0Terminer\u00a0».'; if (!f.sonne) { f.sonne = true; play('etape'); } } else $('at-conseil').textContent = f.conseil;
+  }
+
+  // Lance une étape et attend que le joueur touche « Terminer ».
   run(phase) {
     this.phase = phase; this.locked = false; this.undo = []; let finished = false; if (phase.tool) this.setTool(phase.tool, phase.vars);
     return new Promise(done => {
-      const end = async () => { if (finished) return; finished = true; const v = this.progress(); this.locked = true; this.ptr.down = false; stopLoops(); $('outil').hidden = true; $('at-fin').disabled = true; phase.end?.(); play('etape'); await wait(reduceMotion ? 100 : 450); this.phase = null; done(v); };
+      const end = async () => { if (finished) return; finished = true; const v = this.progress(); this.locked = true; this.ptr.down = false; stopLoops(); $('outil').hidden = true; $('at-fin').disabled = true; $('at-fin').classList.remove('pret'); phase.end?.(); play('etape'); await wait(reduceMotion ? 100 : 450); this.phase = null; done(v); };
       const born = performance.now(); // évite qu'un double appui saute l'étape suivante
-      phase.auto = end; $('at-fin').onclick = () => { if (performance.now() - born < 700) return; play('tap'); end(); };
+      $('at-fin').classList.remove('pret'); $('at-fin').onclick = () => { if (performance.now() - born < 700) return; play('tap'); end(); };
     });
   }
 
@@ -271,7 +277,7 @@ export class Atelier {
         const P = this.ptr, x = P.x, y = P.y, lx = P.lx ?? x, ly = P.ly ?? y, n = clamp(Math.ceil(Math.hypot(x - lx, y - ly) / (this.unit * .22)), 1, 8);
         for (let k = 1; k <= n; k++) { P.x = lerp(lx, x, k / n); P.y = lerp(ly, y, k / n); this.phase.tick(dt * Math.min(1, 2 / n)); }
         P.lx = P.x = x; P.ly = P.y = y;
-      } if (this.progress() >= (this.phase.atEnd ?? 9) && !this.ending) this.phase.auto(); }
+      } this.pret(this.progress() >= (this.phase.atEnd ?? 9)); }
     for (let i = 0; i < H.n; i++) { if (H.wind[i] > .01) { H.wind[i] *= Math.exp(-dt * 3); if (H.wind[i] < .02) H.wind[i] = 0; H.touch(i); } if (H.heat[i] > 0) H.heat[i] = Math.max(0, H.heat[i] - dt * .45); }
     if (this.foam) { this.foam.visible = H.avg('foam') > .001; if (this.foam.visible) this.drawFoam(); }
     if (this.party && Math.random() < dt * 30) this.bits.add({ x: rand(-3, 3), y: 2.8, z: rand(-1, 2), c: [[1, .3, .4], [1, .75, .2], [.25, .7, .9], [.4, .8, .35]][Math.random() * 4 | 0], g: 1.3, vy: -.6, s: .55, sz: .3, life: 3.5 });

@@ -1,17 +1,17 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=3';
-import { buildWorld } from './world.js?v=3';
-import { Room, PORTE } from './piece.js?v=3';
-import { DecoMode } from './deco.js?v=3';
-import { Createur, creer } from './perso.js?v=3';
-import { DEPART, M, tile } from './meubles.js?v=3';
-import { Atelier } from './atelier.js?v=3';
-import { CUTS, SERVICES, SHOP, makeDay, wish, reaction, verdict } from './data.js?v=3';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=3';
-import { ICON } from './icons.js?v=3';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=3';
-import { clamp, lerp, rand, reduceMotion } from './util.js?v=3';
+import { Character } from './character.js?v=4';
+import { buildWorld } from './world.js?v=4';
+import { Room, PORTE } from './piece.js?v=4';
+import { DecoMode } from './deco.js?v=4';
+import { Createur, creer } from './perso.js?v=4';
+import { DEPART, M, tile } from './meubles.js?v=4';
+import { Atelier } from './atelier.js?v=4';
+import { CUTS, SERVICES, SHOP, makeDay, wish, reaction, verdict } from './data.js?v=4';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=4';
+import { ICON } from './icons.js?v=4';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=4';
+import { clamp, lerp, rand, reduceMotion } from './util.js?v=4';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { try { save.album.length = Math.min(4, save.album.length); localStorage.setItem(KEY, JSON.stringify(save)); } catch {} } };

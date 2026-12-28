@@ -1,7 +1,7 @@
 // Le salon en « maison de poupée », posé dans un petit village.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { seeded, rand } from './util.js?v=3';
+import { seeded, rand } from './util.js?v=4';
 
 // Le monde s'enroule doucement vers l'horizon.
 THREE.ShaderChunk.project_vertex += `
