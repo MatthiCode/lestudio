@@ -1,13 +1,13 @@
 // Mode décoration : poser, déplacer, tourner, recolorer ; murs, sols et enseigne.
 import * as THREE from '../vendor/three.module.min.js';
-import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=8';
-import { build } from './piece.js?v=8';
-import { $, el, icon, toast } from './ui.js?v=8';
-import { ICON } from './icons.js?v=8';
-import { play } from './audio.js?v=8';
-import { clamp } from './util.js?v=8';
+import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=9';
+import { build } from './piece.js?v=9';
+import { $, el, icon, toast } from './ui.js?v=9';
+import { ICON } from './icons.js?v=9';
+import { play } from './audio.js?v=9';
+import { clamp } from './util.js?v=9';
 
-const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Papier peint'], ['sol', 'Sol'], ['enseigne', 'Façade']];
+const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Murs'], ['sol', 'Sol'], ['enseigne', 'Façade']];
 export class DecoMode {
   constructor({ renderer, canvas, cam, room, save, store, resize, occupe }) {
     Object.assign(this, { renderer, canvas, cam, room, save, store, resize, occupe }); this.panX = 0; this.active = false; this.tab = 'meuble'; this.sel = null; this.thumbs = {}; this.ray = new THREE.Raycaster(); this.t = 0;

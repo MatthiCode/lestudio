@@ -1,20 +1,20 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=8';
-import { buildWorld } from './world.js?v=8';
-import { Room, PORTE } from './piece.js?v=8';
-import { DecoMode } from './deco.js?v=8';
-import { Createur, creer } from './perso.js?v=8';
-import { installation } from './installer.js?v=8';
-import { EQUIPE, Equipe, places } from './equipe.js?v=8';
-import { AMELIO, DEPART, M, tile } from './meubles.js?v=8';
-import { Atelier } from './atelier.js?v=8';
-import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, makeDay, verdict } from './data.js?v=8';
-import * as T from './textes.js?v=8';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=8';
-import { ICON } from './icons.js?v=8';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=8';
-import { clamp, lerp, rand, reduceMotion } from './util.js?v=8';
+import { Character } from './character.js?v=9';
+import { buildWorld } from './world.js?v=9';
+import { Room, PORTE } from './piece.js?v=9';
+import { DecoMode } from './deco.js?v=9';
+import { Createur, creer } from './perso.js?v=9';
+import { installation } from './installer.js?v=9';
+import { EQUIPE, Equipe, places } from './equipe.js?v=9';
+import { AMELIO, DEPART, M, tile } from './meubles.js?v=9';
+import { Atelier } from './atelier.js?v=9';
+import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, makeDay, verdict } from './data.js?v=9';
+import * as T from './textes.js?v=9';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=9';
+import { ICON } from './icons.js?v=9';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=9';
+import { clamp, lerp, rand, reduceMotion } from './util.js?v=9';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Anciennes parties : l'album dit qui est déjà venu.

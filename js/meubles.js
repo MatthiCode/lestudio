@@ -1,7 +1,8 @@
 // Catalogue de décoration : meubles, tapis, objets muraux, papiers peints, sols, couleurs.
 // Chaque meuble est dessiné autour de son centre, face vers +z ; w et d = place occupée au sol.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=8';
+import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=9';
+import { seeded } from './util.js?v=9';
 
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 const PASTEL = ['#ef7d8e', '#6fc3df', '#ffc46b', '#8fcf63', '#b48bf0', '#fff1dc', '#5b6785'];
@@ -96,6 +97,19 @@ const paper = (bg, f, n = .43) => ({ n, size: 128, draw(c) { c.fillStyle = bg; c
 const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const daisy = (c, a, b) => { for (const [x, y] of [[32, 32], [96, 96]]) { c.fillStyle = a; for (let i = 0; i < 5; i++) dot(c, x + Math.cos(i * 1.257) * 9, y + Math.sin(i * 1.257) * 9, 7); c.fillStyle = b; dot(c, x, y, 5); } };
 const starP = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); };
+// ---- Pierre et carrelage : motifs de 256 px qui se raccordent sur les quatre bords.
+const S = 256, dalle = (n, fond, draw) => ({ n, size: S, draw: c => { c.fillStyle = fond; c.fillRect(0, 0, S, S); draw(c); } });
+const autour = (c, f) => { for (const x of [-S, 0, S]) for (const y of [-S, 0, S]) { c.save(); c.translate(x, y); f(); c.restore(); } }; // dessine aussi ce qui dépasse
+const bloc = (c, x, y, w, h, r, col, relief = .16) => { // un bloc bombé : lumière en haut, ombre en bas
+  c.save(); c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = col; c.fill(); c.clip(); c.fillStyle = `rgba(255,255,255,${relief * 1.5})`; c.beginPath(); c.roundRect(x + 3, y + 2, w - 6, h * .22, r * .6); c.fill(); c.fillStyle = `rgba(60,40,50,${relief})`; c.fillRect(x, y + h * .84, w, h * .2); c.restore();
+};
+// Rangs de pierres de largeurs irrégulières.
+const pierres = (c, rangs, cols, seed, joint = 6, rond = 13) => { const r = seeded(seed), h = S / rangs; for (let k = 0; k < rangs; k++) { const n = 3 + (k % 2), l = Array.from({ length: n }, () => .7 + r() * .7), t = l.reduce((a, b) => a + b, 0); let x = r() * 60; l.forEach(v => { const w = v / t * S, col = cols[r() * cols.length | 0], g = [r(), r(), r(), r()], X = x; for (const d of [-S, 0, S]) { bloc(c, X + d + joint / 2, k * h + joint / 2, w - joint, h - joint, rond, col); c.fillStyle = 'rgba(70,50,60,.13)'; dot(c, X + d + w * (.25 + g[0] * .5), k * h + h * (.35 + g[1] * .3), 3.5); dot(c, X + d + w * (.25 + g[2] * .5), k * h + h * (.35 + g[3] * .3), 2.2); } x += w; }); } };
+const briques = (c, rangs, n, cols, joint, r = 4, relief = .12) => { const h = S / rangs, w = S / n, q = seeded(rangs * 7 + n); for (let k = 0; k < rangs; k++) for (let i = 0; i < n; i++) { const col = cols[q() * cols.length | 0]; for (const d of [0, -S]) bloc(c, i * w + (k % 2) * w / 2 + d + joint / 2, k * h + joint / 2, w - joint, h - joint, r, col, relief); } };
+const carreaux = (c, n, cols, joint, r = 5, relief = .06) => { const w = S / n, q = seeded(n * 13); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) bloc(c, i * w + joint / 2, k * w + joint / 2, w - joint, w - joint, r, cols[q() * cols.length | 0], relief); };
+const veines = (c, col, seed, k = 5) => { const r = seeded(seed), l = Array.from({ length: k }, () => [r() * S, r() * S, r(), r(), r()]); autour(c, () => l.forEach(([x, y, a, b, e]) => { c.strokeStyle = col; c.lineWidth = 1.5 + e * 3.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + 30 + a * 40, y + 20, x + 20 + b * 40, y + 60 + a * 30, x + 90 + b * 40, y + 90 + e * 40); c.stroke(); c.lineWidth = 1.2; c.beginPath(); c.moveTo(x + 45, y + 42); c.quadraticCurveTo(x + 70, y + 40, x + 88 + a * 20, y + 22); c.stroke(); })); };
+const hexagones = (c, cols) => { const R = S / 6 / Math.sqrt(3) * 2, w = S / 3, h = S / 4; const q = seeded(5), k = Array.from({ length: 12 }, () => cols[q() * cols.length | 0]); for (let j = -1; j < 6; j++) for (let i = -1; i < 5; i++) { const x = i * w + (((j % 2) + 2) % 2) * w / 2, y = j * h; c.fillStyle = k[((j + 4) % 4) * 3 + (i + 3) % 3]; c.beginPath(); for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3 + Math.PI / 6; c.lineTo(x + Math.cos(t) * (R - 3), y + Math.sin(t) * (R - 3) * 1.299 / 1.5 * 1.0); } c.closePath(); c.fill(); } };
+
 export const MURS = [
   { id: 'menthe', name: 'Marguerites', price: 0, ...paper('#bfe5d6', c => daisy(c, '#d3efe3', '#ffe9a8')) },
   { id: 'creme', name: 'Crème', price: 0, ...paper('#fbeacb', c => { c.fillStyle = '#fdf2dc'; for (let i = 0; i < 4; i++) c.fillRect(i * 32, 0, 16, 128); }) },
@@ -104,13 +118,29 @@ export const MURS = [
   { id: 'vichy', name: 'Vichy rose', price: 50, ...paper('#fff3f1', c => { c.fillStyle = 'rgba(240,130,150,.42)'; c.fillRect(0, 0, 64, 128); c.fillRect(0, 0, 128, 64); }, 1.3) },
   { id: 'etoiles', name: 'Nuit étoilée', price: 60, ...paper('#6d6fb3', c => { c.fillStyle = '#ffe79a'; starP(c, 32, 34, 13); c.fillStyle = '#a9abe0'; starP(c, 96, 98, 9); dot(c, 92, 26, 3); dot(c, 28, 92, 3); }, .6) },
   { id: 'briques', name: 'Briques', price: 60, ...paper('#f3dccb', c => { for (let r = 0; r < 4; r++) for (let i = -1; i < 2; i++) { c.fillStyle = (r + i) % 2 ? '#dd8f78' : '#d6836c'; c.beginPath(); c.roundRect(i * 64 + (r % 2) * 32 + 3, r * 32 + 3, 58, 26, 5); c.fill(); } }, .75) },
+  { id: 'pierre', name: 'Pierre du pays', price: 90, ...dalle(.42, '#cdb798', c => pierres(c, 5, ['#e8d5b5', '#dfc9a6', '#f0dfc2', '#d6bd98', '#e5cdb0'], 4)) },
+  { id: 'pierregrise', name: 'Pierre grise', price: 90, ...dalle(.42, '#a5a3ad', c => pierres(c, 5, ['#c9c8d0', '#bdbcc7', '#d6d4da', '#b3b4c0', '#cfc9cd'], 11)) },
+  { id: 'galets', name: 'Galets de rivière', price: 100, ...dalle(.5, '#e2d8c8', c => pierres(c, 6, ['#b9c4c9', '#d9cfc6', '#a9b7b5', '#cbbdb6', '#e9e4dc'], 23, 9, 40)) },
+  { id: 'ardoise', name: 'Ardoise', price: 100, ...dalle(.5, '#454957', c => pierres(c, 9, ['#5d6373', '#6a7182', '#555b6b', '#747a8b'], 31, 3, 3)) },
+  { id: 'briquesblanches', name: 'Briques blanches', price: 80, ...dalle(.5, '#dcd3c8', c => briques(c, 8, 4, ['#fbf6ee', '#f5eee4', '#fffaf3'], 5)) },
+  { id: 'metro', name: 'Carrelage métro', price: 80, ...dalle(.6, '#8fb3ae', c => briques(c, 8, 4, ['#f6fbfa', '#ecf5f3'], 5, 5, .1)) },
+  { id: 'zellige', name: 'Zelliges verts', price: 100, ...dalle(.8, '#e5efe6', c => carreaux(c, 6, ['#4fa58f', '#5cb39c', '#459883', '#72c2ab', '#58ad9c'], 4, 4, .12)) },
+  { id: 'marbremur', name: 'Marbre rose', price: 120, ...dalle(.42, '#f8dcd8', c => { veines(c, 'rgba(214,140,146,.4)', 8); veines(c, 'rgba(255,255,255,.75)', 19, 4); c.strokeStyle = '#e9b9a0'; c.lineWidth = 3; c.strokeRect(0, 0, S, S); }) },
   { id: 'cerises', name: 'Cerises', price: 70, ...paper('#fff6df', c => { for (const [x, y] of [[36, 40], [98, 102]]) { c.strokeStyle = '#6aa84f'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 9, y + 6); c.quadraticCurveTo(x - 4, y - 14, x + 6, y - 18); c.quadraticCurveTo(x + 8, y - 4, x + 10, y + 8); c.stroke(); c.fillStyle = '#e4475d'; dot(c, x - 9, y + 11, 9); dot(c, x + 11, y + 13, 9); c.fillStyle = '#ffb3bd'; dot(c, x - 12, y + 8, 2.500); dot(c, x + 8, y + 10, 2.500); } }, .6) },
 ];
-export const SOLS = [
+export const SOLS = [ // les identifiants ne doivent pas se retrouver dans MURS
   { id: 'parquet', name: 'Parquet miel', price: 0, n: .35, size: 256, draw: c => planks(c, ['#d9a066', '#e0aa70', '#d29759', '#e6b27a'], 'rgba(120,70,30,.28)') },
   { id: 'clair', name: 'Parquet clair', price: 0, n: .35, size: 256, draw: c => planks(c, ['#f0dcbc', '#f5e4c8', '#ead3af', '#f7e9d2'], 'rgba(150,110,70,.25)') },
   { id: 'damier', name: 'Damier rétro', price: 50, ...paper('#fff6ea', c => { c.fillStyle = '#f29aa2'; c.fillRect(0, 0, 64, 64); c.fillRect(64, 64, 64, 64); }, .5) },
   { id: 'noirblanc', name: 'Damier barbier', price: 60, ...paper('#fbf7f0', c => { c.fillStyle = '#4b4a5a'; c.fillRect(0, 0, 64, 64); c.fillRect(64, 64, 64, 64); }, .5) },
+  { id: 'carrelage', name: 'Carrelage blanc', price: 60, ...dalle(.42, '#93a5a8', c => carreaux(c, 4, ['#e9efee', '#e2eae9', '#dce5e5'], 6)) },
+  { id: 'gris', name: 'Grands carreaux gris', price: 70, ...dalle(.42, '#9fa2ac', c => { carreaux(c, 2, ['#c3c6ce', '#cbced5'], 5, 6, .05); veines(c, 'rgba(255,255,255,.35)', 14, 3); }) },
+  { id: 'terrecuite', name: 'Tomettes', price: 70, ...dalle(.55, '#efd9c3', c => hexagones(c, ['#d17c57', '#c96f4c', '#dc8c66', '#c4744f'])) },
+  { id: 'hexagones', name: 'Nid d\'abeille', price: 80, ...dalle(.55, '#d9d3cb', c => hexagones(c, ['#ffffff', '#fbf7f1', '#ffffff', '#9ed6cb', '#f7bcc4'])) },
+  { id: 'ciment', name: 'Carreaux de ciment', price: 100, ...dalle(.62, '#f7efe2', c => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { c.save(); c.translate(i * 128 + 64, j * 128 + 64); c.fillStyle = '#4b6b8a'; for (let k = 0; k < 4; k++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(64, 64); c.lineTo(20, 64); c.quadraticCurveTo(22, 22, 64, 20); c.fill(); } c.fillStyle = '#e59a7c'; for (let k = 0; k < 4; k++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(24, -20, 0, -54); c.quadraticCurveTo(-24, -20, 0, 0); c.fill(); } c.fillStyle = '#ffd98a'; dot(c, 0, 0, 10); c.strokeStyle = 'rgba(120,100,80,.35)'; c.lineWidth = 3; c.strokeRect(-64, -64, 128, 128); c.restore(); } }) },
+  { id: 'marbresol', name: 'Marbre blanc', price: 120, ...dalle(.36, '#e9e6e4', c => { veines(c, 'rgba(125,128,148,.5)', 27); veines(c, 'rgba(205,160,95,.55)', 41, 2); c.strokeStyle = '#b3aea8'; c.lineWidth = 4; for (const k of [0, 128, 256]) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, S); c.moveTo(0, k); c.lineTo(S, k); c.stroke(); } }) },
+  { id: 'dallage', name: 'Dalles de pierre', price: 90, ...dalle(.36, '#b9a88d', c => pierres(c, 4, ['#dccbad', '#d3c09f', '#e6d7bb', '#cdb995'], 17, 7, 9)) },
+  { id: 'paves', name: 'Pavés du village', price: 90, ...dalle(.5, '#8f8d97', c => briques(c, 6, 5, ['#b7b5bf', '#aeadb8', '#c2bfc6', '#a5a5b1'], 6, 12, .12)) },
   { id: 'terrazzo', name: 'Terrazzo', price: 60, ...paper('#f7f1ea', c => { const k = ['#ef9aa5', '#8fcfc4', '#f5c66b', '#9db4dc']; for (let i = 0; i < 20; i++) { c.fillStyle = k[i % 4]; c.save(); c.translate(8 + (i * 47) % 112, 8 + (i * 71) % 112); c.rotate(i); c.beginPath(); c.roundRect(-5, -3, 7 + i % 5, 7, 2); c.fill(); c.restore(); } }, .4) },
   { id: 'moquette', name: 'Moquette lilas', price: 40, ...paper('#cdb8ec', c => { for (let i = 0; i < 90; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(120,90,180,.15)'; dot(c, (i * 37) % 128, (i * 53) % 128, 2.500); } }, .5) },
   { id: 'azulejos', name: 'Carreaux bleus', price: 70, ...paper('#fdfaf3', c => { c.strokeStyle = '#d8d2c6'; c.lineWidth = 3; c.strokeRect(0, 0, 128, 128); c.fillStyle = '#5b9bd0'; for (let i = 0; i < 4; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.ellipse(0, -28, 11, 26, 0, 0, 7); c.fill(); c.restore(); } for (const x of [0, 128]) for (const y of [0, 128]) dot(c, x, y, 26); c.fillStyle = '#ffcf5c'; dot(c, 64, 64, 9); }, .8) },
