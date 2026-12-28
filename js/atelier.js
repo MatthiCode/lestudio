@@ -1,11 +1,11 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=4';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=4';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=4';
-import { $, el, icon, toast, wait } from './ui.js?v=4';
-import { toolSvg } from './icons.js?v=4';
-import { play, loop, stopLoops } from './audio.js?v=4';
+import { BINS, GUARDS, MAXL } from './hair.js?v=5';
+import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=5';
+import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=5';
+import { $, el, icon, toast, wait } from './ui.js?v=5';
+import { toolSvg } from './icons.js?v=5';
+import { play, loop, stopLoops } from './audio.js?v=5';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();

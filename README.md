@@ -13,6 +13,8 @@ On crée son **personnage** : visage, yeux, coupe, tenue, accessoires, voix et p
 
 Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Plus la déco est variée, plus les pourboires montent.
 
+Le jeu s'**installe** comme une application (bouton « Installer le jeu » sur l'écran titre) et se lance ensuite sans connexion.
+
 Entre deux clients : photos avant/après, album et boutique. La partie est gardée dans le navigateur.
 
 ## Lancer le jeu
@@ -41,6 +43,7 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/meubles.js` | Catalogue de déco : meubles, tapis, papiers peints, sols |
 | `js/piece.js` | Placement des meubles et recherche de chemin |
 | `js/deco.js` | Le mode décoration |
+| `js/installer.js`, `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
 | `js/perso.js` | Création du personnage du joueur |
 | `js/character.js`, `js/world.js` | Personnages et décor |
 | `js/audio.js` | Musique et sons synthétisés |

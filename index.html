@@ -6,9 +6,15 @@
 <meta name="claude:search" content="Jeu de salon de coiffure en 3D, en français : on accueille des clients humains, on fait shampoings, vraies coupes aux ciseaux et à la tondeuse, couleurs, lissages et boucles, mèche par mèche. Village pastel tout rond et dialogues en bulles, dans l'esprit d'une simulation de vie douillette (cozy game, hair salon game). On crée son personnage (visage, cheveux, tenue) et le salon se personnalise : meubles, tapis, papiers peints, sols, enseigne. Avec boutique, album photo et journées.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a9e0ee">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Le Studio">
+<script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.invite = e; });</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <canvas id="jeu" aria-label="Le salon de coiffure"></canvas>
@@ -19,6 +25,7 @@
   <p class="accroche">Coupe, colore, lisse : tout le village compte sur toi.</p>
   <button id="jouer" class="btn grand" disabled>Un instant…</button>
   <button id="neuf" class="btn doux" hidden>Nouvelle partie</button>
+  <button id="installer" class="btn doux" hidden>Installer le jeu</button>
   <p id="chargement" role="status">Ouverture du salon…</p>
 </main>
 
@@ -69,6 +76,6 @@
 addEventListener('error', function (e) { var c = document.getElementById('chargement'); if (c && !c.hidden) c.textContent = 'Le jeu n\'a pas pu démarrer. Il a besoin d\'un navigateur récent avec la 3D (WebGL 2).'; });
 addEventListener('unhandledrejection', function () {});
 </script>
-<script type="module" src="js/game.js?v=4"></script>
+<script type="module" src="js/game.js?v=5"></script>
 </body>
 </html>

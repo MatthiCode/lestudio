@@ -24,6 +24,7 @@ svg{display:block;width:100%;height:100%}
 #titre>*{pointer-events:auto}
 #titre h1{font-weight:800;font-size:clamp(64px,17vw,132px);line-height:.9;color:#fff;letter-spacing:-.02em;-webkit-text-stroke:14px #d9566c;paint-order:stroke fill;filter:drop-shadow(0 7px 0 #a33a50);rotate:-3deg}
 #titre>p{background:var(--creme);border-radius:22px;padding:8px 20px;max-width:34ch}
+.installer{text-align:left}.installer ol{list-style:decimal;padding-left:26px;margin:0 0 14px}.installer li{margin:9px 0}.installer .btn{text-decoration:none;display:flex;width:max-content;margin:0 auto}
 #titre .accroche{margin-top:auto}#titre #chargement{background:none;color:#4a332c}
 
 #hud{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:var(--t) var(--r) 0 var(--l);pointer-events:none}

@@ -1,6 +1,6 @@
 // La pièce : meubles posés, places libres et recherche de chemin.
 import * as THREE from '../vendor/three.module.min.js';
-import { M, MURS, SOLS, tile } from './meubles.js?v=4';
+import { M, MURS, SOLS, tile } from './meubles.js?v=5';
 
 const X = 5.65, Z0 = -3.56, Z1 = 3.6, C = .2, NX = 57, NZ = 37, MARGE = .25;
 export const PORTE = [2.6, 3.4];

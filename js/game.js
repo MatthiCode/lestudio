@@ -1,17 +1,18 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=4';
-import { buildWorld } from './world.js?v=4';
-import { Room, PORTE } from './piece.js?v=4';
-import { DecoMode } from './deco.js?v=4';
-import { Createur, creer } from './perso.js?v=4';
-import { DEPART, M, tile } from './meubles.js?v=4';
-import { Atelier } from './atelier.js?v=4';
-import { CUTS, SERVICES, SHOP, makeDay, wish, reaction, verdict } from './data.js?v=4';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=4';
-import { ICON } from './icons.js?v=4';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=4';
-import { clamp, lerp, rand, reduceMotion } from './util.js?v=4';
+import { Character } from './character.js?v=5';
+import { buildWorld } from './world.js?v=5';
+import { Room, PORTE } from './piece.js?v=5';
+import { DecoMode } from './deco.js?v=5';
+import { Createur, creer } from './perso.js?v=5';
+import { installation } from './installer.js?v=5';
+import { DEPART, M, tile } from './meubles.js?v=5';
+import { Atelier } from './atelier.js?v=5';
+import { CUTS, SERVICES, SHOP, makeDay, wish, reaction, verdict } from './data.js?v=5';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=5';
+import { ICON } from './icons.js?v=5';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=5';
+import { clamp, lerp, rand, reduceMotion } from './util.js?v=5';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { try { save.album.length = Math.min(4, save.album.length); localStorage.setItem(KEY, JSON.stringify(save)); } catch {} } };
@@ -163,6 +164,7 @@ function openShop(back) {
 $('b-perso').onclick = () => { unlock(); play('tap'); openPerso(false); }; $('b-perso').insertAdjacentHTML('afterbegin', ICON.perso);
 $('b-deco').onclick = () => { if (!busy) { unlock(); play('tap'); openDeco(); } };
 $('b-boutique').onclick = () => { if (!busy) { play('tap'); openShop(); } };
+installation();
 $('b-album').onclick = () => { if (busy) return; play('tap'); const g = el('div', 'album'); if (!save.album.length) g.append(el('p', 'vide', 'Ton album est vide. Termine une coiffure pour y coller la première photo.')); save.album.forEach(p => { const f = el('figure'), i = el('img'), k = el('figcaption', '', p.nom); i.src = p.img; i.alt = `${p.nom}, ${p.coupe}`; k.append(el('span', '', `${p.coupe}, jour ${p.jour}`), stars(p.n)); f.append(i, k); g.append(f); }); modal('Album photo', g); };
 const snd = () => { $('b-son').innerHTML = ICON[isMuted() ? 'muet' : 'son']; $('b-son').setAttribute('aria-label', isMuted() ? 'Activer le son' : 'Couper le son'); }; $('b-son').onclick = () => { unlock(); toggleMute(); snd(); }; snd();
 $('b-boutique').insertAdjacentHTML('afterbegin', ICON.sac); $('b-deco').insertAdjacentHTML('afterbegin', ICON.rouleau); $('b-album').insertAdjacentHTML('afterbegin', ICON.album); $('h-piece').innerHTML = ICON.piece; $('h-etoile').innerHTML = ICON.etoile; $('tour-g').innerHTML = ICON.gauche; $('tour-d').innerHTML = ICON.droite; $('annuler').insertAdjacentHTML('afterbegin', ICON.annuler); $('aide').insertAdjacentHTML('afterbegin', ICON.aide);
