@@ -1,7 +1,7 @@
 // Moteur de cheveux : ~400 mèches indépendantes, chacune avec sa longueur, sa boucle,
 // sa couleur, son humidité et sa mousse. Tous les soins du salon modifient ces valeurs.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, smooth, seeded, lin } from './util.js?v=9';
+import { clamp, lerp, smooth, seeded, lin } from './util.js?v=10';
 
 export const E = [1.06, 0.98, 1.0];      // demi-axes du crâne
 export const MAXL = 2.8;                 // longueur maximale

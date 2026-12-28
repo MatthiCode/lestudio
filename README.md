@@ -19,6 +19,24 @@ Le jeu s'**installe** comme une application (bouton « Installer le jeu » sur l
 
 Pendant un soin, on tourne autour de la tête avec les boutons, les flèches du clavier ou deux doigts, et on se rapproche avec la loupe, la molette ou en écartant deux doigts.
 
+## Au clavier
+
+Tout se joue sans souris. L'aide des touches s'affiche dès qu'on appuie sur l'une d'elles. Chaque outil a son geste :
+
+| Outil | Geste |
+| --- | --- |
+| Ciseaux, coupe nette | Espace quand la ligne passe sur la limite du rose |
+| Ciseaux, effilage (T) | Taper la suite de flèches |
+| Tondeuse (2 à 6) | Maintenir Espace, relâcher en haut de la zone |
+| Mousse, douche, séchoir | Alterner ← →, garder l'eau tiède, suivre les flèches |
+| Pinceau | Maintenir Espace sur les mèches à colorer |
+| Lisseur, fer | Maintenir Espace, relâcher dans le vert |
+| Main libre (F) | Z Q S D pour bouger l'outil, Espace pour appuyer |
+
+## Dehors
+
+On sort par la porte du salon : passants à inviter, boulangerie, brocante, kiosque, fontaine et fleurs à cueillir.
+
 Entre deux clients : photos avant/après, album et boutique. La partie est gardée dans le navigateur.
 
 ## Lancer le jeu
@@ -48,6 +66,8 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/piece.js` | Placement des meubles et recherche de chemin |
 | `js/deco.js` | Le mode décoration |
 | `js/installer.js`, `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
+| `js/techniques.js`, `js/clavier.js` | Gestes des soins au clavier, menus et raccourcis |
+| `js/village.js` | La rue, les boutiques, les passants |
 | `js/equipe.js` | Personnel : recrutement et travail en salon |
 | `js/textes.js` | Dialogues des clients, sans répétition |
 | `js/perso.js` | Création du personnage du joueur |

@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS } from './data.js?v=9';
+import { CUTS } from './data.js?v=10';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {
@@ -97,3 +97,22 @@ export function avis(save, c, o, score) {
 export const adieu = (save, c, note) => note >= 3 ? tirer(save, 'bye.' + c.id, [c.bye, ...HISTOIRES[c.id].bye]) : tirer(save, 'triste', ADIEU_TRISTE);
 export const bilanJour = (save, moy) => { const [i, l] = palier(FINS, moy); return tirer(save, 'fin' + i, l); };
 export const noter = (save, id, note) => { const v = (save.visites ||= {})[id] ||= { fois: 0 }; v.fois++; v.note = note; };
+
+// ---- Dehors
+const RUE = {
+  invite: ['Oh, c\'est toi, le salon ? J\'ai justement un épi qui n\'écoute personne.', 'Bonjour ! Je me promène pour oublier ma frange.', 'Belle journée, hein ? Dommage pour ma tête.', 'Je cherchais un signe pour changer de coupe. Tu es un signe ?', 'On m\'a parlé de ton salon à la boulangerie. En bien, je précise.', 'Dis donc, tu fais aussi les rattrapages ? J\'ai essayé tout seul.'],
+  demande: ['Passe au salon, je m\'occupe de toi !', 'J\'ai un fauteuil pour toi, si tu veux !', 'Et si on arrangeait ça tout de suite ?', 'Viens, c\'est ma tournée de ciseaux !'],
+  oui: ['Vraiment ? J\'y vais tout de suite !', 'Oh oui ! Je cours. Enfin, je marche vite.', 'Tu me sauves la semaine !'],
+  soir: ['Avec plaisir ! Je viens demain matin.', 'Demain, première heure. Promis !'],
+  bavarde: ['Il paraît que Basile a trouvé un juke-box dans un grenier.', 'La fontaine exauce les vœux. Les petits, surtout.', 'J\'adore cette rue. On y sent le pain et le shampoing.', 'Si tu colles une affiche au kiosque, tout le monde la lit. On n\'a que ça à faire.', 'Les fleurs du bord du chemin, tu peux les cueillir. Personne ne les compte.', 'Colette met trois œufs dans sa brioche. Ne dis pas que je te l\'ai dit.', 'Je ne fais rien. C\'est très occupant.'],
+  complet: ['File, tu as déjà du monde qui t\'attend ! Une autre fois.', 'Ta journée est bien remplie, on dirait. Je passerai une autre fois.'],
+  colette: ['Tout chaud, tout beau ! Des croissants pour ta banquette ? Un client qui mange est un client content.', 'Bonjour mon chou ! Je te mets un panier pour le salon ?', 'La fournée de l\'instant ! Tes clients vont t\'adorer. Et laisser plus de pourboire.', 'J\'ai fait trop de croissants. C\'est faux, on n\'en fait jamais trop. Tu en veux ?'],
+  colette2: ['Tu as déjà ton panier ! Laisse-en pour les autres.', 'Encore ? Tu les manges toi-même, avoue.', 'Reviens demain, je tenterai le pain au chocolat géant.'],
+  basile: ['Ah, l\'œil du connaisseur ! Regarde ça : {objet}, à moitié prix.', 'Affaire du jour : {objet}. Presque jamais tombé par terre.', 'J\'ai déniché ça ce matin : {objet}. Ça t\'attendait, c\'est évident.', 'Pour toi : {objet}. Je n\'accepte pas les billets de Monopoly.'],
+  basile2: ['Plus rien à cette heure-ci. Demain, j\'aurai autre chose !', 'Tu m\'as dévalisé ! Repasse demain.'],
+  voeu: ['La pièce fait « plouf ». Tu te sens en veine.', 'Un poisson te regarde. Il a l\'air d\'accord.', 'Ton vœu est parti. Il devrait arriver avant ce soir.', 'Plouf ! L\'eau frétille. C\'est bon signe, enfin tu crois.'],
+  voeu2: ['Un seul vœu par jour, c\'est la règle de la fontaine.', 'La fontaine réfléchit encore au premier.'],
+  affiche: ['Tu colles ton affiche bien droite. Presque droite. Demain, il y aura du monde !', 'Ton affiche cache celle du concours de tartes. Tant pis pour les tartes.'],
+  affiche2: ['Ton affiche est toujours là. Un oiseau la lit.', 'L\'affiche tient bon ! Attends demain.'],
+};
+export const rue = (save, cle, m = {}) => remplir(tirer(save, 'rue.' + cle, RUE[cle]), m);

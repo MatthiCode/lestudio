@@ -1,11 +1,12 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=9';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=9';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=9';
-import { $, el, icon, toast, wait } from './ui.js?v=9';
-import { toolSvg } from './icons.js?v=9';
-import { play, loop, stopLoops } from './audio.js?v=9';
+import { BINS, GUARDS, MAXL } from './hair.js?v=10';
+import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=10';
+import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=10';
+import { Techniques } from './techniques.js?v=10';
+import { $, el, icon, toast, wait } from './ui.js?v=10';
+import { toolSvg } from './icons.js?v=10';
+import { play, loop, stopLoops } from './audio.js?v=10';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -72,13 +73,14 @@ export class Atelier {
     const up = e => { this.doigts.delete(e.pointerId); if (this.doigts.size < 2) { this.pince = false; this.ecart0 = 0; } if (!this.active || e.pointerId !== this.pid) return; this.ptr.down = false; stopLoops(); this.phase?.up?.(); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     $('tour-g').onclick = () => this.turn(-1); $('tour-d').onclick = () => this.turn(1); $('tour-h').onclick = () => this.tilt(1); $('tour-b').onclick = () => this.tilt(-1);
-    addEventListener('keydown', e => { if (!this.active) return; if (e.key === 'ArrowLeft') this.turn(-1); if (e.key === 'ArrowRight') this.turn(1); if (e.key === 'ArrowUp') this.tilt(1); if (e.key === 'ArrowDown') this.tilt(-1); if ((e.ctrlKey || e.metaKey) && e.key === 'z') $('annuler').click(); });
+    this.tech = new Techniques(this);
     $('annuler').onclick = () => { const u = this.undo?.pop(); if (u) { this.hair.len.set(u); this.hair.touchAll(); play('tap'); this.progress(); } };
     $('aide').onclick = () => { this.hair.guide = !this.hair.guide; $('aide').setAttribute('aria-pressed', this.hair.guide); this.hair.touchAll(); play('tap'); };
   }
   // Le papier peint choisi se retrouve derrière les clients.
   setDecor(motif, n) { this.wall.material.map.dispose(); this.wall.material.map = decor(motif, n); }
   turn(d) { if (this.locked) return; this.yawT += d * Math.PI / 4; play('tap'); if (this.models) this.showModel(); }
+  tourne() { if (this.models) this.showModel(); }
   // Monter ou descendre autour de la tête.
   tilt(d) { if (this.locked) return; this.pitchT = clamp((Math.round(this.pitchT / PAS) + d) * PAS, BAS, HAUT); play('tap'); this.bornes(); if (this.models) this.showModel(); }
   bornes() { $('tour-h').disabled = this.pitchT > HAUT - .01; $('tour-b').disabled = this.pitchT < BAS + .01; }
@@ -124,7 +126,7 @@ export class Atelier {
   }
   leave() {
     const a = this.actor, h = this.home; stopLoops(); if (!h) return; a.setCape(false); h.parent.add(a.group); a.group.position.copy(h.p); a.group.rotation.y = h.r; a.group.scale.setScalar(h.s); a.pose = h.pose; a.setMood('normal');
-    this.home = null; this.active = false; this.tool = null; $('outil').hidden = true; $('atelier').hidden = true; this.phase = null; this.models = null;
+    this.tech.fin(); this.home = null; this.active = false; this.tool = null; $('outil').hidden = true; $('atelier').hidden = true; this.phase = null; this.models = null;
   }
 
   move(e, first) {
@@ -166,9 +168,9 @@ export class Atelier {
 
   // Lance une étape et attend que le joueur touche « Terminer ».
   run(phase) {
-    this.phase = phase; this.locked = false; this.undo = []; let finished = false; if (phase.tool) this.setTool(phase.tool, phase.vars);
+    this.phase = phase; this.locked = false; this.undo = []; let finished = false; if (phase.tool) this.setTool(phase.tool, phase.vars); this.tech.debut(phase);
     return new Promise(done => {
-      const end = async () => { if (finished) return; finished = true; const v = this.progress(); this.locked = true; this.ptr.down = false; stopLoops(); $('outil').hidden = true; $('at-fin').disabled = true; $('at-fin').classList.remove('pret'); phase.end?.(); play('etape'); await wait(reduceMotion ? 100 : 450); this.phase = null; done(v); };
+      const end = async () => { if (finished) return; finished = true; const v = this.progress(); this.locked = true; this.ptr.down = false; this.tech.fin(); stopLoops(); $('outil').hidden = true; $('at-fin').disabled = true; $('at-fin').classList.remove('pret'); phase.end?.(); play('etape'); await wait(reduceMotion ? 100 : 450); this.phase = null; done(v); };
       const born = performance.now(); // évite qu'un double appui saute l'étape suivante
       $('at-fin').classList.remove('pret'); $('at-fin').onclick = () => { if (performance.now() - born < 700) return; play('tap'); end(); };
     });
@@ -211,12 +213,12 @@ export class Atelier {
     this.ui({ title: cut.name, tip: (clip && sc ? 'Aux ciseaux, enlève le rose. À la tondeuse, prends le sabot de la même couleur.' : clip ? 'Prends le sabot de la même couleur que la zone, puis passe la tondeuse.' : 'Glisse les ciseaux pour enlever tout le rose. Tourne autour de la tête !') });
     $('modele').hidden = $('annuler').hidden = $('aide').hidden = false; $('aide').setAttribute('aria-pressed', 'true'); $('modele-nom').textContent = 'Modèle'; this.showModel();
     let guard = -1; const tray = $('plateau'), list = [[-1, 'ciseaux', 'Ciseaux', '#ef7d8e'], ...GUARDS.map((g, i) => [i, 'tondeuse', g.name, g.color])];
-    const sel = g => { guard = g; this.setTool(g < 0 ? 'ciseaux' : 'tondeuse', g < 0 ? {} : { '--sabot': GUARDS[g].color }); [...tray.children].forEach((b, k) => b.setAttribute('aria-pressed', list[k][0] === g)); };
+    const sel = g => { guard = g; this.tech.suite = null; this.tech.dessineSuite(); this.setTool(g < 0 ? 'ciseaux' : 'tondeuse', g < 0 ? {} : { '--sabot': GUARDS[g].color }); [...tray.children].forEach((b, k) => b.setAttribute('aria-pressed', list[k][0] === g)); };
     list.forEach(([g, ic, label, c]) => { const b = el('button', 'outil-btn'); b.style.setProperty('--c', c); b.append(icon(ic), el('span', 'lib', label)); b.onclick = () => { play('tap'); sel(g); }; tray.append(b); });
     sel(sc && !(order.cut === 'bol' || order.cut === 'mulet') ? -1 : sc ? -1 : 0);
     const start = H.similarity(), snap = (this.opts.golden ? .3 : .2) + .04 * ((this.opts.niv || 1) - 1); let last = 0;
     const scrap = (i, from) => { const p = [0, 0, 0], sh = H.shrink(i), n = clamp(Math.ceil((H.len[i] - from) / .35), 1, 3), c = this.lockColor(i); for (let k = 0; k < n; k++) { H.at(i, lerp(from, H.len[i], (k + .5) / n) * sh, p); this.bits.add({ x: p[0], y: p[1], z: p[2], c, vx: p[0] * .4 + rand(-.3, .3), vy: rand(.4), vz: p[2] * .4 + rand(-.3, .3), s: rand(.8, 1.15), sy: clamp((H.len[i] - from) * 1.6, .3, 1.2), sp: rand(-3, 3) }); } };
-    const v = await this.run({
+    const v = await this.run({ coupe: { guard: () => guard, scrap },
       value: () => start > .97 ? 1 : Math.pow(clamp((H.similarity() - start) / (.985 - start)), 1.15),
       down: () => { this.undo.push(new Float32Array(H.len)); if (this.undo.length > 30) this.undo.shift(); },
       up: () => this.progress(),
@@ -314,7 +316,7 @@ export class Atelier {
         const P = this.ptr, x = P.x, y = P.y, lx = P.lx ?? x, ly = P.ly ?? y, n = clamp(Math.ceil(Math.hypot(x - lx, y - ly) / (this.unit * .22)), 1, 8);
         for (let k = 1; k <= n; k++) { P.x = lerp(lx, x, k / n); P.y = lerp(ly, y, k / n); this.phase.tick(dt * Math.min(1, 2 / n)); }
         P.lx = P.x = x; P.ly = P.y = y;
-      } this.pret(this.progress() >= (this.phase.atEnd ?? 9)); }
+      } this.tech.update(dt); this.pret(this.progress() >= (this.phase.atEnd ?? 9)); }
     for (let i = 0; i < H.n; i++) { if (H.wind[i] > .01) { H.wind[i] *= Math.exp(-dt * 3); if (H.wind[i] < .02) H.wind[i] = 0; H.touch(i); } if (H.heat[i] > 0) H.heat[i] = Math.max(0, H.heat[i] - dt * .45); }
     if (this.foam) { this.foam.visible = H.avg('foam') > .001; if (this.foam.visible) this.drawFoam(); }
     if (this.party && Math.random() < dt * 30) this.bits.add({ x: rand(-3, 3), y: 2.8, z: rand(-1, 2), c: [[1, .3, .4], [1, .75, .2], [.25, .7, .9], [.4, .8, .35]][Math.random() * 4 | 0], g: 1.3, vy: -.6, s: .55, sz: .3, life: 3.5 });

@@ -130,3 +130,26 @@ svg{display:block;width:100%;height:100%}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
 
 .btn.actif{background:#2f8f7f;box-shadow:0 5px 0 #1f6b5f}
+
+/* Clavier : aide des touches et gestes des soins */
+kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:8px;background:#fff;color:var(--encre);border:2px solid #dcc3a0;border-bottom-width:4px;font:800 14px/1 Nunito,ui-rounded,system-ui,sans-serif;white-space:pre}
+#touches{position:fixed;left:var(--l);bottom:var(--b);display:grid;gap:5px;padding:10px 14px;border-radius:20px;background:rgba(255,250,240,.94);box-shadow:0 4px 0 #dcc3a0;font-size:14px;line-height:1.2;pointer-events:none;z-index:8;max-width:300px}
+#touches li{display:flex;align-items:center;gap:8px}#touches .caps{display:inline-flex;gap:4px;align-items:center;flex:none;white-space:pre}
+#touches[data-ou=deco],#touches[data-ou=perso]{bottom:auto;top:calc(var(--t) + 58px)}
+.astuce-clavier{display:none;font-size:15px}@media(any-pointer:fine){.astuce-clavier{display:block}}.clavier .astuce-clavier{display:none}
+.clavier .tour,.clavier #loupe{visibility:hidden}.clavier button:focus{outline:5px solid #2f7fb8;outline-offset:3px}
+#at-clavier{display:none}.clavier #at-clavier:not(:empty){display:block}.clavier #at-conseil:has(+#at-clavier:not(:empty)){display:none}
+.clavier #plateau,.clavier #hud nav{counter-reset:n}.clavier #plateau .outil-btn,.clavier #hud nav .rond,.clavier .pigment{counter-increment:n;position:relative}.clavier .pigments{counter-reset:n}
+.clavier #plateau .outil-btn::before,.clavier #hud nav .rond::before,.clavier .pigment::before{content:counter(n);position:absolute;left:-3px;top:-9px;width:22px;height:22px;border-radius:7px;background:#fff;color:var(--encre);border:2px solid #dcc3a0;font:800 13px/18px Nunito,sans-serif;text-align:center;z-index:1}
+.clavier #hud nav .rond::before{top:auto;bottom:-14px;left:calc(50% - 11px)}.clavier .outil-btn.besoin{box-shadow:0 4px 0 #dcc3a0,0 0 0 4px var(--menthe)}
+#geste{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.g-tour{position:absolute;width:96px!important;height:96px!important;filter:drop-shadow(0 3px 0 #dcc3a0)}.g-tour path{fill:#eddcc0}.g-tour .ici{fill:#ffc53d;stroke:#5a3d35;stroke-width:2.500}.g-tour .ok{fill:var(--menthe)}.g-tour .g-nez{fill:#c98b58}
+.g-jauge{position:absolute;width:26px;height:var(--h);border-radius:14px;background:#f0dcbc;border:4px solid var(--creme);box-shadow:0 4px 0 #dcc3a0}.g-jauge i{position:absolute;left:0;right:0;border-radius:6px}.g-bien{background:#ffd98a}.g-zone{background:#43ab67}.g-jauge b{position:absolute;left:-9px;right:-9px;height:8px;margin-top:-4px;border-radius:5px;background:#5a3d35;box-shadow:0 0 0 2px #fff}
+.g-fil{position:absolute;left:0;top:0;height:0;border-top:5px dashed #fff;margin-top:-2px;transform:translateX(-50%);transform-origin:0 0;filter:drop-shadow(0 0 2px rgba(60,30,20,.8))}.g-fil.vise{border-top:6px solid #35d07f}
+.g-suite{position:absolute;left:0;top:0;width:0;display:flex;justify-content:center;gap:8px}.g-suite kbd{flex:none;width:54px;height:54px;font-size:28px;border-radius:15px;opacity:.75}.g-suite .ici{background:var(--jaune);opacity:1;scale:1.18}.g-suite .fait{background:var(--menthe);color:#fff;opacity:.9}.g-suite .faux{background:#f08a8a;animation:non .25s}@keyframes non{25%{translate:-7px}75%{translate:7px}}
+.g-mot{position:absolute;left:0;top:0;width:0;display:flex;justify-content:center;white-space:nowrap;font:800 32px/1 "Baloo 2",Nunito,sans-serif;color:#fff;-webkit-text-stroke:8px #5a3d35;paint-order:stroke fill;opacity:0}.g-mot.pop{opacity:1;animation:entre .25s}.g-mot.or{-webkit-text-stroke-color:#b3700c;color:#fff3c4}.g-mot.oui{-webkit-text-stroke-color:#2f8f7f}.g-mot.non{-webkit-text-stroke-color:#b3364a}
+/* Dehors */
+.repere.petit{left:-24px;top:-48px;width:48px;height:48px;padding:10px;border-color:#5a9ec0;color:#2f6f94}
+#b-soir{position:fixed;left:50%;bottom:calc(var(--b) + 6px);translate:-50% 0;z-index:3}
+@media(max-width:1000px) and (min-height:521px){#touches[data-ou=atelier]{bottom:calc(var(--b) + 170px)}}
+@media(max-height:520px){#touches[data-ou=atelier] li:nth-child(n+4){display:none}#touches{font-size:12px;padding:6px 10px;gap:3px}.g-suite kbd{width:44px;height:44px}.g-tour{width:72px!important;height:72px!important}}

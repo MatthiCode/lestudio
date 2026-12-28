@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=9';
+import { lin, pick, shuffle, clamp } from './util.js?v=10';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -81,6 +81,15 @@ export const CLIENTS = [
 ];
 
 // La première journée présente chaque outil ; ensuite, les demandes varient.
+export function commande(client) {
+  const cut = pick(client.cuts), long = /carre|plongeant|frange|long/.test(cut), services = [];
+  if (Math.random() < .55) services.push('shampoing');
+  if (Math.random() < .8) services.push('coupe');
+  if (Math.random() < .5) services.push('couleur');
+  if (long && Math.random() < .55) services.push(client.curl > .3 ? 'lissage' : 'boucles');
+  if (!services.length) services.push('coupe');
+  return { client, cut, services: services.slice(0, 3), shade: pick(SHADES), dye: long && Math.random() < .45 ? 'pointes' : 'tout' };
+}
 export function makeDay(day, plus = 0) {
   const by = id => CLIENTS.find(c => c.id === id), shade = n => SHADES.find(s => s.name === n);
   if (day === 1) return [
@@ -88,15 +97,7 @@ export function makeDay(day, plus = 0) {
     { client: by('malik'), cut: 'taper', services: ['coupe'] },
     { client: by('ines'), cut: 'long', services: ['lissage', 'couleur'], shade: shade('cuivre'), dye: 'tout' },
   ];
-  return shuffle(CLIENTS).slice(0, Math.min(CLIENTS.length, Math.min(6, 2 + Math.ceil(day / 2)) + plus)).map(client => {
-    const cut = pick(client.cuts), long = /carre|plongeant|frange|long/.test(cut), services = [];
-    if (Math.random() < .55) services.push('shampoing');
-    if (Math.random() < .8) services.push('coupe');
-    if (Math.random() < .5) services.push('couleur');
-    if (long && Math.random() < .55) services.push(client.curl > .3 ? 'lissage' : 'boucles');
-    if (!services.length) services.push('coupe');
-    return { client, cut, services: services.slice(0, 3), shade: pick(SHADES), dye: long && Math.random() < .45 ? 'pointes' : 'tout' };
-  });
+  return shuffle(CLIENTS).slice(0, Math.min(CLIENTS.length, Math.min(6, 2 + Math.ceil(day / 2)) + plus)).map(commande);
 }
 
 export const SHOP = [

@@ -1,7 +1,7 @@
 // Le personnel : qui on peut recruter, et comment chacun travaille dans le salon.
-import { mixColor } from './data.js?v=9';
-import { creer } from './perso.js?v=9';
-import { rand } from './util.js?v=9';
+import { mixColor } from './data.js?v=10';
+import { creer } from './perso.js?v=10';
+import { rand } from './util.js?v=10';
 
 export const EQUIPE = [
   { id: 'sacha', nom: 'Sacha', role: 'Shampoings', desc: 'Lave, rince et sèche.', fait: ['shampoing'], prix: 150, paie: 10, coin: [-2.6, -.4],

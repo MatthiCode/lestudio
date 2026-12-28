@@ -1,20 +1,22 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=9';
-import { buildWorld } from './world.js?v=9';
-import { Room, PORTE } from './piece.js?v=9';
-import { DecoMode } from './deco.js?v=9';
-import { Createur, creer } from './perso.js?v=9';
-import { installation } from './installer.js?v=9';
-import { EQUIPE, Equipe, places } from './equipe.js?v=9';
-import { AMELIO, DEPART, M, tile } from './meubles.js?v=9';
-import { Atelier } from './atelier.js?v=9';
-import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, makeDay, verdict } from './data.js?v=9';
-import * as T from './textes.js?v=9';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=9';
-import { ICON } from './icons.js?v=9';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=9';
-import { clamp, lerp, rand, reduceMotion } from './util.js?v=9';
+import { Character } from './character.js?v=10';
+import { buildWorld } from './world.js?v=10';
+import { Room, PORTE } from './piece.js?v=10';
+import { DecoMode } from './deco.js?v=10';
+import { Createur, creer } from './perso.js?v=10';
+import { installation } from './installer.js?v=10';
+import { EQUIPE, Equipe, places } from './equipe.js?v=10';
+import { AMELIO, DEPART, M, tile } from './meubles.js?v=10';
+import { Atelier } from './atelier.js?v=10';
+import { Village, VENDEURS, SEUIL, BORD } from './village.js?v=10';
+import { Clavier } from './clavier.js?v=10';
+import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict } from './data.js?v=10';
+import * as T from './textes.js?v=10';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=10';
+import { ICON } from './icons.js?v=10';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=10';
+import { clamp, lerp, rand, reduceMotion } from './util.js?v=10';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Anciennes parties : l'album dit qui est déjà venu.
@@ -45,14 +47,14 @@ monPerso();
 let mode = 'titre', clients = [], queue = [], spawnIn = 0, target = null, goal = null, results = [], total = 0, busy = false;
 const caisse = () => room.niveau('comptoir') - 1, patience = () => (save.owned.includes('cafe') ? 240 : 120) * (1 + .25 * caisse());
 const POSTES = ['poste1', 'poste2', 'poste3'], tarif = (k, niv) => SERVICES[k].price * (1 + (k === 'shampoing' ? .25 : .15) * (niv - 1));
-const markers = $('reperes');
+const markers = $('reperes'); let dehors = false, soir = null, fini = false;
 
 // ---- Clients
 class Client {
   constructor(order) {
     this.o = order; this.c = order.client; const a = this.actor = new Character(this.c), h = a.hair, cut = CUTS[order.cut];
     h.setTarget(cut); if (order.services.includes('coupe')) h.grow(); else h.finishCut(); if (order.services.includes('shampoing')) { h.dirt.fill(1); h.touchAll(); }
-    a.group.scale.setScalar(SC); a.group.position.set(DEHORS[0], 0, DEHORS[1]); scene.add(a.group);
+    a.group.scale.setScalar(SC); a.group.position.set(...(order.place ? [order.place[0], 0, order.place[1]] : [DEHORS[0], 0, DEHORS[1]])); scene.add(a.group);
     this.who = { name: this.c.name, pitch: this.c.pitch, tint: this.c.top, actor: a }; this.step = 0; this.scores = []; this.tarifs = []; this.wait = 0; this.depuis = 0; this.state = 'arrive';
     this.seat = [0, 1, 2].find(i => !clients.some(c => c.seat === i)); this.goSeat();
     this.mark = el('button', 'repere'); this.mark.hidden = true; this.mark.onclick = e => { e.stopPropagation(); goTo(this); }; markers.append(this.mark);
@@ -60,8 +62,8 @@ class Client {
   walk(route, then) { this.route = route; this.then = then; const a = this.actor; a.pose = 'debout'; a.group.position.y = 0; }
   sit(p, rot) { const g = this.actor.group; g.position.set(p[0], p[1], p[2]); g.rotation.y = rot; this.actor.pose = 'assis'; }
   // Chemin vers un point de la pièce, en passant par la porte si on vient de dehors.
-  way([x, z]) { const g = this.actor.group.position, out = g.z > 3.9; return [...(out ? [...(g.x > 3 ? [[2.6, 7]] : []), [2.6, 3.9]] : []), ...room.path(...(out ? PORTE : [g.x, g.z]), x, z)]; }
-  goSeat() { this.walk(this.way(room.spot('banquette', this.seat)), () => { const s = room.seat('banquette', this.seat); this.state = 'attend'; this.sit(s.p, s.rot); play('pop'); }); }
+  way([x, z]) { const g = this.actor.group.position, out = g.z > 3.9; return [...(out ? [...(Math.abs(g.x - 2.6) > .5 ? [[2.6, 7]] : []), [2.6, 3.9]] : []), ...room.path(...(out ? PORTE : [g.x, g.z]), x, z)]; }
+  goSeat() { this.walk(this.way(room.spot('banquette', this.seat)), () => { const s = room.seat('banquette', this.seat); this.state = 'attend'; this.sit(s.p, s.rot); play('pop'); if (dehors) toast(`${this.c.name} t'attend au salon`); }); }
   goStation() { this.state = 'marche'; this.walk(this.way(room.spot(this.station)), () => { const s = room.seat(this.station); this.sit(s.p, s.rot); this.state = 'pret'; play('pop'); }); }
   goOut() { this.state = 'part'; const g = this.actor.group.position; this.walk([...(g.z > 3.9 ? [] : [...room.path(g.x, g.z, ...PORTE), [2.6, 3.9]]), [2.6, 7], [-13, 7.3]], () => this.remove()); }
   // Après un changement de décoration, chacun retrouve sa place.
@@ -105,15 +107,15 @@ function face(g, dx, dz, dt) { const t = Math.atan2(dx, dz); let d = (t - g.rota
 
 // ---- Actions du joueur
 function goTo(c) {
-  if (busy || dialogOpen() || c.pris?.t >= 0) return; unlock(); play('tap'); target = c; const p = me.group.position;
-  goal = room.path(p.x, p.z, ...(c.state === 'attend' ? room.spot('banquette', c.seat) : room.spot(c.station)));
+  if (busy || dialogOpen() || c.pris?.t >= 0) return; unlock(); play('tap'); target = c;
+  goal = chemin(...(c.state === 'attend' ? room.spot('banquette', c.seat) : room.spot(c.station)));
 }
 async function interact(c) {
   if (busy || c.pris?.t >= 0) return target = goal = null; busy = true; c.enSoin = true; c.auto = false; goal = target = null; me.walk = 0; const mp = me.group.position, cp = c.actor.group.position; me.group.rotation.y = Math.atan2(cp.x - mp.x, cp.z - mp.z);
   try {
     if (c.state === 'attend') {
       const deja = c.commande; await say(c.who, deja ? T.relance(save) : T.bonjour(save, c.c)); await say(c.who, c.commande ||= T.demande(save, c.o));
-      if (await say({ name: save.perso?.nom || 'Toi', pitch: save.perso?.voix || 1.2, tint: save.perso?.tablier || '#4fb6a8', actor: me }, T.reponse(save, c.o), { choices: T.choix(save) })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
+      if (await say(moi(), T.reponse(save, c.o), { choices: T.choix(save) })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
       tickets();
     } else if (c.state === 'pret') await serve(c); else if (c.state === 'fini') await finish(c);
   } finally { busy = false; c.enSoin = false; }
@@ -135,7 +137,7 @@ async function serve(c) {
 }
 function compte(c) {
   const avg = Math.round(c.scores.reduce((a, b) => a + b, 0) / c.scores.length), n = avg >= 93 ? 5 : avg >= 80 ? 4 : avg >= 62 ? 3 : avg >= 40 ? 2 : 1, price = c.tarifs.reduce((a, b) => a + b, 0), calm = 1 - clamp(c.wait / patience());
-  return { avg, n, pay: Math.round(price * (.35 + .65 * avg / 100)), tip: Math.round(price * .25 * calm * (avg / 100) * (1 + room.charm() * .02) * (1 + .2 * caisse())) };
+  return { avg, n, pay: Math.round(price * (.35 + .65 * avg / 100)), tip: Math.round(price * .25 * calm * (avg / 100) * (1 + room.charm() * .02) * (1 + .2 * caisse()) * (1 + (balade().croissants ? .2 : 0) + (balade().voeu ? .1 : 0))) };
 }
 function encaisser(c, { n, pay, tip }, img) {
   save.coins += pay + tip; T.noter(save, c.c.id, n); results.push({ n, gain: pay + tip }); save.marks = [...save.marks, n].slice(-30);
@@ -165,15 +167,17 @@ async function finish(c) {
 
 // ---- Journée
 function startDay() {
-  clients.slice().forEach(c => c.remove()); queue = makeDay(save.day, (save.deco.taille || 0) + (equipe.gens.length > 1 ? 1 : 0)); equipe.replacer(); total = queue.length; results = []; spawnIn = .3; mode = 'salon'; hud(true); tickets();
+  clients.slice().forEach(c => c.remove()); queue = makeDay(save.day, (save.deco.taille || 0) + (equipe.gens.length > 1 ? 1 : 0) + (save.affiche ? 1 : 0)); fini = false; soir = null; save.affiche = 0;
+  for (const id of save.invites || []) { const c = CLIENTS.find(x => x.id === id); if (c && !queue.some(o => o.client === c)) queue.push(commande(c)); } save.invites = []; store(); village.jour(save.day, queue.map(o => o.client)); equipe.replacer(); total = queue.length; results = []; spawnIn = .3; mode = 'salon'; hud(true); tickets();
   const [px, pz] = room.path(.4, 1.6, .4, 1.6).at(-1); me.group.position.set(px, 0, pz); me.group.rotation.y = 0; W.setTime(0); toast(`Jour ${save.day} : ${total} clients`);
 }
 async function endDay() {
-  if (mode !== 'salon' || busy) { setTimeout(endDay, 500); return; } busy = true; const paie = Math.min(save.coins, equipe.paie()); save.coins -= paie; const b = el('div', 'fin-jour'), gain = results.reduce((t, r) => t + r.gain, 0), moy = results.reduce((t, r) => t + r.n, 0) / results.length;
+  if (fini || queue.length || clients.some(x => x.state !== 'part')) return; if (mode !== 'salon' || busy) { setTimeout(endDay, 500); return; } busy = true; fini = true; const paie = Math.min(save.coins, equipe.paie()); save.coins -= paie; const b = el('div', 'fin-jour'), gain = results.reduce((t, r) => t + r.gain, 0), moy = results.reduce((t, r) => t + r.n, 0) / results.length;
   b.append(stars(Math.round(moy)), el('p', 'gros', `+${gain}`), el('p', '', T.bilanJour(save, moy))); b.querySelector('.gros').append(icon('piece')); if (paie) b.append(el('p', '', `Salaires de l'équipe : ${paie} pièces`));
-  const row = el('div', 'rang'), shop = el('button', 'btn doux', 'Boutique'), dec = el('button', 'btn doux', 'Décorer'), next = el('button', 'btn', 'Jour suivant'); row.append(shop, dec, next); b.append(row); save.day++; store();
-  const show = () => { busy = true; next.onclick = modal('Fin de la journée', b, () => { busy = false; startDay(); }, true); }; show();
+  const row = el('div', 'rang'), shop = el('button', 'btn doux', 'Boutique'), dec = el('button', 'btn doux', 'Décorer'), tour = el('button', 'btn doux', 'Se promener'), next = el('button', 'btn', 'Jour suivant'); row.append(shop, dec, tour, next); b.append(row); save.day++; store();
+  const show = () => { busy = true; soir = null; hud(true); next.onclick = modal('Fin de la journée', b, () => { busy = false; startDay(); }, true); }; show();
   shop.onclick = () => openShop(show); dec.onclick = () => { $('modale').hidden = true; busy = false; openDeco(show); };
+  tour.onclick = () => { $('modale').hidden = true; play('tap'); busy = false; soir = show; hud(true); };
 }
 async function openPerso(premier) {
   if (busy || (mode !== 'salon' && !premier)) return; busy = true; hud(false); let choix; goal = target = null;
@@ -182,12 +186,12 @@ async function openPerso(premier) {
   await iris(() => { createur.fermer(); if (p) monPerso(); mode = 'salon'; busy = false; if (premier) startDay(); else { hud(true); tickets(); } });
 }
 function openDeco(back) {
-  if (busy || mode !== 'salon') return; mode = 'deco'; goal = target = null; hud(false); me.group.visible = false; equipe.montrer(false); clients.forEach(c => { c.actor.group.visible = false; c.mark.hidden = true; });
-  deco.open(() => { mode = 'salon'; me.group.visible = true; equipe.montrer(true); equipe.replacer(); const p = me.group.position, q = room.path(p.x, p.z, p.x, p.z)[0]; if (!room.free(p.x, p.z)) p.set(q[0], 0, q[1]); clients.slice().forEach(c => { c.actor.group.visible = true; c.refresh(); }); hud(true); tickets(); back?.(); });
+  if (busy || mode !== 'salon') return; mode = 'deco'; goal = target = null; hud(false); me.group.visible = false; equipe.montrer(false); village.montrer(false); clients.forEach(c => { c.actor.group.visible = false; c.mark.hidden = true; });
+  deco.open(() => { mode = 'salon'; me.group.visible = true; equipe.montrer(true); equipe.replacer(); const p = me.group.position, q = room.path(p.x, p.z, p.x, p.z)[0]; if (!dehors && !room.free(p.x, p.z)) p.set(q[0], 0, q[1]); clients.slice().forEach(c => { c.actor.group.visible = true; c.refresh(); }); hud(true); tickets(); back?.(); });
 }
 
 // ---- Interface
-function hud(v) { $('hud').hidden = !v; $('tickets').hidden = !v; $('h-jour').textContent = `Jour ${save.day}`; $('h-pieces').textContent = save.coins; const m = save.marks.length ? save.marks.reduce((a, b) => a + b, 0) / save.marks.length : 0; $('h-note').textContent = m ? m.toFixed(1).replace('.', ',') : 'Nouveau'; }
+function hud(v) { $('b-soir').hidden = !v || !soir; $('hud').hidden = !v; $('tickets').hidden = !v; $('h-jour').textContent = `Jour ${save.day}`; $('h-pieces').textContent = save.coins; const m = save.marks.length ? save.marks.reduce((a, b) => a + b, 0) / save.marks.length : 0; $('h-note').textContent = m ? m.toFixed(1).replace('.', ',') : 'Nouveau'; }
 function tickets() {
   $('tickets').replaceChildren(...clients.filter(c => ['marche', 'pret', 'bloque', 'fini'].includes(c.state)).map(c => { const t = el('li'), n = el('b', '', c.c.name), r = el('span', 'svc'); n.style.setProperty('--c', c.c.top); c.o.services.forEach((k, i) => { const s = icon(i < c.step ? 'ok' : SERVICES[k].icon, 'ico' + (i < c.step ? ' fait' : i === c.step ? ' actif' : '')); s.title = SERVICES[k].name; r.append(s); }); t.append(n, r); return t; }));
 }
@@ -232,15 +236,15 @@ $('b-album').onclick = () => { if (busy) return; play('tap'); const g = el('div'
 const snd = () => { $('b-son').innerHTML = ICON[isMuted() ? 'muet' : 'son']; $('b-son').setAttribute('aria-label', isMuted() ? 'Activer le son' : 'Couper le son'); }; $('b-son').onclick = () => { unlock(); toggleMute(); snd(); }; snd();
 $('b-boutique').insertAdjacentHTML('afterbegin', ICON.sac); $('b-deco').insertAdjacentHTML('afterbegin', ICON.rouleau); $('b-album').insertAdjacentHTML('afterbegin', ICON.album); $('h-piece').innerHTML = ICON.piece; $('h-etoile').innerHTML = ICON.etoile; $('tour-g').innerHTML = ICON.gauche; $('tour-d').innerHTML = ICON.droite; $('loupe').innerHTML = ICON.loupe; $('tour-h').innerHTML = ICON.haut; $('tour-b').innerHTML = ICON.bas; $('annuler').insertAdjacentHTML('afterbegin', ICON.annuler); $('aide').insertAdjacentHTML('afterbegin', ICON.aide);
 $('bulle').onclick = () => nextDialog();
-addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && dialogOpen() && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); nextDialog(); } });
+$('b-soir').onclick = () => { if (busy || !soir) return; play('tap'); goal = target = null; soir(); };
 
 const start = $('jouer'); start.textContent = save.day > 1 ? `Continuer, jour ${save.day}` : 'Ouvrir le salon'; start.disabled = false; $('chargement').hidden = true;
 start.onclick = async () => { unlock(); play('porte'); start.disabled = true; if (!save.perso) return openPerso(true); await iris(() => { $('titre').hidden = true; startDay(); }); };
-if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART(), perso: null, vu: {}, visites: {}, equipe: {} }); store(); equipe.vider(); room.deco = save.deco; room.rebuild(); monPerso(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
+if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART(), perso: null, vu: {}, visites: {}, equipe: {}, balade: null, invites: [], affiche: 0, fleurs: 0 }); store(); equipe.vider(); room.deco = save.deco; room.rebuild(); monPerso(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
 
 // ---- Déplacements : toucher le sol ou flèches / ZQSD
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), keys = {}; let hold = false;
-function pointTo(e) { ray.setFromCamera(new THREE.Vector2(e.offsetX / innerWidth * 2 - 1, 1 - e.offsetY / innerHeight * 2), cam); const p = ray.ray.intersectPlane(plane, new THREE.Vector3()); if (p) { const g = me.group.position; goal = room.path(g.x, g.z, clamp(p.x, .4 - room.hx, room.hx - .4), clamp(p.z, -3.4, 3.5)); } }
+function pointTo(e) { ray.setFromCamera(new THREE.Vector2(e.offsetX / innerWidth * 2 - 1, 1 - e.offsetY / innerHeight * 2), cam); const p = ray.ray.intersectPlane(plane, new THREE.Vector3()); if (!p) return; if (p.z < (dehors && Math.abs(p.x) > room.hx ? -99 : 4.3)) goal = chemin(clamp(p.x, .4 - room.hx, room.hx - .4), clamp(p.z, -3.4, 3.5)); else { const x = clamp(p.x, .6 - BORD, BORD - .6); goal = chemin(x, clamp(p.z, Math.abs(x) < 6 ? 4.7 : 6.3, 11.1)); } }
 canvas.addEventListener('pointerdown', e => {
   if (mode !== 'salon' || busy) return; unlock(); target = null; pointTo(e);
   const c = clients.filter(c => !c.mark.hidden).map(c => { const p = V.copy(c.actor.group.position).setY(c.actor.group.position.y + .8).project(cam); return [Math.hypot((p.x * .5 + .5) * innerWidth - e.offsetX, (.5 - p.y * .5) * innerHeight - e.offsetY), c]; }).sort((a, b) => a[0] - b[0])[0]; if (c && c[0] < 60) goTo(c[1]); else hold = true;
@@ -254,20 +258,71 @@ function movePlayer(dt) {
   if (keys.arrowleft || keys.q || keys.a) dx--; if (keys.arrowright || keys.d) dx++; if (keys.arrowup || keys.z || keys.w) dz--; if (keys.arrowdown || keys.s) dz++;
   const v = 3.7 * dt;
   if (dx || dz) { // au clavier : on glisse le long des meubles
-    goal = target = null; const d = Math.hypot(dx, dz), nx = clamp(g.x + dx / d * v, .3 - room.hx, room.hx - .3), nz = clamp(g.z + dz / d * v, -3.4, 3.6), inside = !room.free(g.x, g.z); if (inside || room.free(nx, g.z)) g.x = nx; if (inside || room.free(g.x, nz)) g.z = nz;
+    goal = target = null; const d = Math.hypot(dx, dz), nx = g.x + dx / d * v, nz = g.z + dz / d * v, coince = !passe(g.x, g.z), va = (x, z) => passe(x, z) || (coince && Math.abs(x) < room.hx - .3 && z > -3.4 && z < 3.6); if (va(nx, g.z)) g.x = nx; if (va(g.x, nz)) g.z = nz;
   } else if (goal) { // au doigt : on suit le chemin calculé
-    if (!goal.length) { goal = null; if (target) interact(target); return; } dx = goal[0][0] - g.x; dz = goal[0][1] - g.z; const d = Math.hypot(dx, dz); if (d <= v) { g.x = goal[0][0]; g.z = goal[0][1]; goal.shift(); } else { g.x += dx / d * v; g.z += dz / d * v; }
+    if (!goal.length) { goal = null; if (target) target.agir ? visiter(target) : interact(target); return; } dx = goal[0][0] - g.x; dz = goal[0][1] - g.z; const d = Math.hypot(dx, dz); if (d <= v) { g.x = goal[0][0]; g.z = goal[0][1]; goal.shift(); } else { g.x += dx / d * v; g.z += dz / d * v; }
   } else return;
   me.walk = 1; if (dx || dz) face(me.group, dx, dz, dt);
+  if (dehors && village.cueillir(g.x, g.z)) { save.fleurs = (save.fleurs || 0) + 1; play('pop'); if (save.fleurs < 5) toast(`Fleurs cueillies : ${save.fleurs} sur 5`); else { save.fleurs = 0; save.deco.stock.bouquet = (save.deco.stock.bouquet || 0) + 1; play('bravo'); toast('Un seau de fleurs pour ton salon !', 'bien'); } store(); }
 }
 
-const look = new THREE.Vector3(0, 1.2, 0); let camK = 0, camE = 0, panS = 0, tod = 0;
+// ---- Dehors : passer la porte, marcher dans la rue, s'arrêter dans les boutiques
+function passe(x, z) { return z <= 3.6 ? Math.abs(x) <= room.hx - .3 && z >= -3.4 && room.free(x, z) : z < 4.6 ? Math.abs(x - 2.6) < .85 : village.libre(x, z); }
+function chemin(x, z) {
+  const g = me.group.position, de = g.z > 4.2, a = z > 4.2; if (!de && !a) return room.path(g.x, g.z, x, z);
+  return !de ? [...room.path(g.x, g.z, ...PORTE), [2.6, 4.8], ...village.rue(2.6, 4.8, x, z)] : a ? village.rue(g.x, g.z, x, z) : [...village.rue(g.x, g.z, ...SEUIL), ...room.path(...PORTE, x, z)];
+}
+// Ce qu'on a fait dehors aujourd'hui (le soir, ça compte déjà pour demain).
+function balade() { return save.balade?.j === save.day ? save.balade : save.balade = { j: save.day, invites: 0 }; }
+const moi = () => ({ name: save.perso?.nom || 'Toi', pitch: save.perso?.voix || 1.2, tint: save.perso?.tablier || '#4fb6a8', actor: me });
+function payer(p) { if (save.coins < p) { toast(`Il te manque ${p - save.coins} pièces`, 'mal'); play('bof'); return false; } save.coins -= p; play('piece'); hud(true); return true; }
+const marchand = k => { const v = VENDEURS[k]; return { name: v.nom, pitch: v.voix, tint: v.look.tablier, actor: village.vendeurs[k] }; };
+const lieux = [
+  { id: 'porte', y: 1.6, icone: () => dehors ? 'maison' : 'porte', nom: () => dehors ? 'Rentrer au salon' : 'Sortir', pos: () => dehors ? [2.6, 4.6] : [2.6, 3.4], ou: () => dehors ? [2.6, 2.5] : [2.6, 6.8], vu: () => true },
+  { id: 'colette', y: 2.3, icone: () => 'pain', nom: () => 'Boulangerie de Colette', pos: () => [VENDEURS.colette.x, 4.8], ou: () => [VENDEURS.colette.x, 6.25], async agir() {
+    const b = balade(), w = marchand('colette'); if (b.croissants) return say(w, T.rue(save, 'colette2')); if (await say(w, T.rue(save, 'colette'), { choices: [['Un panier, 15 pièces', true], ['Non merci', false]] }) && payer(15)) { b.croissants = 1; toast('Pourboires +20 % aujourd\'hui', 'bien'); } } },
+  { id: 'basile', y: 2.3, icone: () => 'affaire', nom: () => 'Brocante de Basile', pos: () => [VENDEURS.basile.x, 4.8], ou: () => [VENDEURS.basile.x, 6.25], async agir() {
+    const b = balade(), w = marchand('basile'), a = village.affaire; if (b.affaire) return say(w, T.rue(save, 'basile2')); if (await say(w, T.rue(save, 'basile', { objet: a.nom.toLowerCase() }), { choices: [[`Acheter, ${a.prix} pièces`, true], ['Une autre fois', false]] }) && payer(a.prix)) { b.affaire = 1; save.deco.stock[a.id] = (save.deco.stock[a.id] || 0) + 1; toast('Rangé dans ton stock de déco', 'bien'); } } },
+  { id: 'kiosque', y: 2.6, icone: () => 'affiche', nom: () => 'Panneau du kiosque', pos: () => [-24, 5], ou: () => [-24, 6.3], async agir() {
+    const b = balade(); if (b.affiche) return say(moi(), T.rue(save, 'affiche2')); if (await say(moi(), 'Et si je collais une affiche pour le salon ? Un client de plus demain, ça ne se refuse pas.', { choices: [['Coller, 10 pièces', true], ['Pas maintenant', false]] }) && payer(10)) { b.affiche = 1; save.affiche = 1; await say(moi(), T.rue(save, 'affiche')); } } },
+  { id: 'fontaine', y: 3, icone: () => 'goutte', nom: () => 'Fontaine aux vœux', pos: () => [24.5, 5], ou: () => [24.5, 6.25], async agir() {
+    const b = balade(); if (b.voeu) return say(moi(), T.rue(save, 'voeu2')); if (await say(moi(), 'Une pièce, un vœu. Je tente ?', { choices: [['Lancer 1 pièce', true], ['Garder ma pièce', false]] }) && payer(1)) { b.voeu = 1; play('goutte'); await say(moi(), T.rue(save, 'voeu')); toast('Pourboires +10 % aujourd\'hui', 'bien'); } } },
+];
+const village = new Village(scene, W, SC, face); document.fonts?.load('700 40px "Baloo 2"').then(() => village.pancarter()).catch(() => {});
+function passant(p) { // un passant est un « lieu » qui se promène
+  return p.lieu ||= { p, y: 1.95, icone: () => 'parler', nom: () => `Parler à ${p.c.name}`, pos: () => [p.actor.group.position.x, p.actor.group.position.z], ou: () => { const g = p.actor.group.position, s = me.group.position.x < g.x ? -1 : 1; return [clamp(g.x + s * 1.05, .6 - BORD, BORD - .6), clamp(g.z + .2, 6.3, 11)]; }, async agir() {
+    const w = { name: p.c.name, pitch: p.c.pitch, tint: p.c.top, actor: p.actor }, b = balade(), g = p.actor.group.position; if (p.parle) return say(w, T.rue(save, 'bavarde')); p.parle = 1; await say(w, T.rue(save, 'invite')); if (b.invites >= 2) return say(w, T.rue(save, 'complet'));
+    if (!await say(moi(), T.rue(save, 'demande'), { choices: [['Inviter au salon', true], ['Juste dire bonjour', false]] })) return say(w, T.rue(save, 'bavarde'));
+    b.invites++; if (fini) { (save.invites ||= []).push(p.c.id); return say(w, T.rue(save, 'soir')); } await say(w, T.rue(save, 'oui')); queue.unshift({ ...commande(p.c), place: [g.x, g.z] }); total++; spawnIn = 0; village.retirer(p); } };
+}
+const autour = () => [...lieux, ...(dehors ? village.passants.map(passant) : [])];
+function allerVoir(l) { if (busy || dialogOpen()) return; unlock(); play('tap'); target = l.agir ? l : null; if (l.p) { l.p.but = null; l.p.pause = 12; } goal = chemin(...l.ou()); }
+async function visiter(l) {
+  goal = target = null; if (busy) return; const p = me.group.position, [x, z] = l.pos(); if (l.p && Math.hypot(x - p.x, z - p.z) > 2.4) return allerVoir(l); busy = true; me.walk = 0; me.group.rotation.y = Math.atan2(x - p.x, z - p.z); if (l.p) { l.p.actor.walk = 0; l.p.actor.group.rotation.y = Math.atan2(p.x - x, p.z - z); }
+  try { await l.agir(); } finally { busy = false; if (l.p) l.p.pause = 3; store(); hud(true); }
+}
+// Au clavier : ce avec quoi on peut agir d'ici, du plus proche au plus lointain.
+function cible() {
+  const g = me.group.position, d = ([x, z]) => Math.hypot(x - g.x, z - g.z), l = autour().map(o => [d(o.pos()), o]).filter(([k, o]) => k < (o.id === 'porte' ? 1.5 : 2.8)); if (!dehors) clients.forEach(c => { if (['attend', 'pret', 'fini'].includes(c.state) && !(c.pris?.t >= 0)) l.push([d([c.actor.group.position.x, c.actor.group.position.z]), c]); });
+  return l.sort((a, b) => a[0] - b[0])[0]?.[1];
+}
+const libelle = () => { const c = cible(); return !c ? '' : c.nom ? c.nom() : c.state === 'attend' ? `Parler à ${c.c.name}` : c.state === 'fini' ? `Encaisser ${c.c.name}` : `Coiffer ${c.c.name}`; };
+function reperesDehors() {
+  const on = mode === 'salon' && !busy && $('modale').hidden, l = autour(); for (const o of l) {
+    if (!o.mark) { o.mark = el('button', 'repere petit'); o.mark.onclick = e => { e.stopPropagation(); allerVoir(o); }; markers.append(o.mark); } const [x, z] = o.pos(), m = o.mark, vu = on && (o.vu?.() || dehors) && Math.abs(x - me.group.position.x) < 13; m.hidden = !vu; if (!vu) continue;
+    const k = o.icone(); if (m.dataset.k !== k) { m.dataset.k = k; m.innerHTML = ICON[k]; m.setAttribute('aria-label', o.nom()); } const p = V.set(x, o.y, z).project(cam); m.style.translate = `${(p.x * .5 + .5) * innerWidth}px ${(.5 - p.y * .5) * innerHeight}px`;
+  }
+  for (const m of markers.querySelectorAll('.petit')) if (!l.some(o => o.mark === m)) { if (dehors) m.remove(); else m.hidden = true; }
+}
+function seuil() { const o = mode === 'salon' && me.group.position.z > 4.2; if (o === dehors || (mode !== 'salon' && !dehors)) return; if (mode !== 'salon') return; dehors = o; village.ouvrir(o); if (o) play('porte'); }
+
+const look = new THREE.Vector3(0, 1.2, 0); let camO = 0, camK = 0, camE = 0, panS = 0, tod = 0;
 function camera(dt) {
   const a = innerWidth / innerHeight, tall = a < 1.05; cam.aspect = a; const intro = mode === 'titre' ? 1 : 0, edit = mode === 'deco' ? 1 : 0; camE = reduceMotion ? edit : lerp(camE, edit, 1 - Math.exp(-dt * 5)); camK = reduceMotion ? intro : lerp(camK, intro, 1 - Math.exp(-dt * 2.2));
-  const wideNeed = tall ? 7.4 : room.hx * 2 + 1.6, vue = deco.vue = tall ? 12.8 : room.hx * 2 + 1.2, dist = clamp(Math.max(wideNeed / 2 / Math.tan(13 * Math.PI / 180) / a, 21), 21, 42), pan = edit ? $('deco-bas').offsetHeight : 0, room_ = Math.max(.35, 1 - (pan + 70) / innerHeight), far = clamp(Math.max(vue / 2 / Math.tan(13 * Math.PI / 180) / a, 8.6 / 2 / Math.tan(13 * Math.PI / 180) / room_), 21, 70), z = lerp(lerp(dist, dist * 1.25, camK), far, camE);
+  const wideNeed = tall ? 7.4 : room.hx * 2 + 1.6, vue = deco.vue = tall ? 12.8 : room.hx * 2 + 1.2, dist = clamp(Math.max(wideNeed / 2 / Math.tan(13 * Math.PI / 180) / a, 21), 21, 42), pan = edit ? $('deco-bas').offsetHeight : 0, out = dehors && !edit && !intro ? 1 : 0, room_ = Math.max(.35, 1 - (pan + 70) / innerHeight), far = clamp(Math.max(vue / 2 / Math.tan(13 * Math.PI / 180) / a, 8.6 / 2 / Math.tan(13 * Math.PI / 180) / room_), 21, 70), z = lerp(lerp(lerp(dist, tall ? 25 : 23, camO = reduceMotion ? out : lerp(camO, out, 1 - Math.exp(-dt * 3))), dist * 1.25, camK), far, camE);
   scene.fog.near = Math.max(38, z + 18); scene.fog.far = scene.fog.near + 40; cam.far = 160;
-  const mx = room.hx - 2.9, fx = edit ? deco.panX : tall && !intro ? clamp(me.group.position.x, -mx, mx) : 0, fz = tall && !intro && !edit ? me.group.position.z * .25 : 0; look.x = lerp(look.x, fx, 1 - Math.exp(-dt * 4)); look.z = lerp(look.z, fz, 1 - Math.exp(-dt * 4)); look.y = lerp(tall ? .3 : 1.0, tall ? 2.2 : 2.7, camK);
-  const sway = reduceMotion ? 0 : Math.sin(performance.now() / 5200) * .9 * camK, el_ = lerp(lerp(.52, .3, camK), .68, camE); cam.position.set(look.x + sway, look.y + Math.sin(el_) * z, look.z + Math.cos(el_) * z); cam.lookAt(look); panS = lerp(panS, pan / 2 - (edit ? 28 : 0), reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); if (panS > .5) cam.setViewOffset(innerWidth, innerHeight, 0, panS, innerWidth, innerHeight); else cam.clearViewOffset(); cam.updateProjectionMatrix();
+  const mx = room.hx - 2.9, fx = edit ? deco.panX : out ? clamp(me.group.position.x, -25.5, 25.5) : tall && !intro ? clamp(me.group.position.x, -mx, mx) : 0, fz = out ? me.group.position.z - 4 : tall && !intro && !edit ? me.group.position.z * .25 : 0; look.x = lerp(look.x, fx, 1 - Math.exp(-dt * 4)); look.z = lerp(look.z, fz, 1 - Math.exp(-dt * 4)); look.y = lerp(tall ? .3 : 1.0, tall ? 2.2 : 2.7, camK);
+  const sway = reduceMotion ? 0 : Math.sin(performance.now() / 5200) * .9 * camK, el_ = lerp(lerp(.52, .3, camK), .68, camE); W.suivre(camO > .02 ? look.x : 0); cam.position.set(look.x + sway, look.y + Math.sin(el_) * z, look.z + Math.cos(el_) * z); cam.lookAt(look); panS = lerp(panS, pan / 2 - (edit ? 28 : 0), reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); if (panS > .5) cam.setViewOffset(innerWidth, innerHeight, 0, panS, innerWidth, innerHeight); else cam.clearViewOffset(); cam.updateProjectionMatrix();
 }
 
 // La vie du salon continue pendant qu'on coiffe : l'équipe travaille.
@@ -280,13 +335,14 @@ function loop(now) {
     if (mode === 'salon' && $('modale').hidden && !busy) {
       spawnIn -= dt * speed; if (!clients.some(c => c.state !== 'part')) spawnIn = Math.min(spawnIn, 1.5); if (queue.length && spawnIn <= 0 && clients.filter(c => c.seat !== undefined).length < 3) { clients.push(new Client(queue.shift())); spawnIn = rand(14, 22) * (1 - .12 * equipe.gens.length); }
       const c = clients.find(c => !c.before && c.state === 'attend'); if (c) c.before = portrait(c);
-      const s = clients.find(c => c.auto && c.state === 'pret' && !c.pris); if (s && !dialogOpen()) interact(s);
+      const s = clients.find(c => c.auto && c.state === 'pret' && !c.pris); if (s && !dehors && !dialogOpen()) interact(s);
     }
-    if (mode === 'deco') deco.update(dt); else for (let k = 0; k < speed; k++) { movePlayer(dt); me.update(dt); vivre(dt); } W.anim.forEach(f => f(dt, now / 1000)); if (total) { tod = lerp(tod, results.length / total, dt * .4); W.setTime(tod); }
-    camera(dt); renderer.render(scene, cam);
+    if (mode === 'deco') deco.update(dt); else for (let k = 0; k < speed; k++) { movePlayer(dt); me.update(dt); vivre(dt); village.update(dt, look.x, busy || !$('modale').hidden); } seuil(); W.anim.forEach(f => f(dt, now / 1000)); if (total) { tod = lerp(tod, results.length / total, dt * .4); W.setTime(tod); }
+    camera(dt); reperesDehors(); renderer.render(scene, cam);
   }
-  requestAnimationFrame(loop);
+  clavier.update(); requestAnimationFrame(loop);
 }
+const clavier = new Clavier(atelier, { mode: () => mode, occupe: () => busy, deco, libelle, agir() { unlock(); const c = cible(); if (c && !busy) c.nom ? allerVoir(c) : goTo(c); }, raccourcis: ['b-perso', 'b-deco', 'b-boutique', 'b-album', 'b-son', 'b-soir'].map($) });
 requestAnimationFrame(loop);
 // Accès pour les tests automatiques.
-window.__studio = { set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, get me() { return me; }, createur, openPerso, openShop, equipe, room, deco, openDeco };
+window.__studio = { set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, get me() { return me; }, createur, openPerso, openShop, equipe, room, deco, openDeco, village, clavier, get dehors() { return dehors; }, allerVoir, lieux };

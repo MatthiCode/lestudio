@@ -1,11 +1,11 @@
 // Mode décoration : poser, déplacer, tourner, recolorer ; murs, sols et enseigne.
 import * as THREE from '../vendor/three.module.min.js';
-import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=9';
-import { build } from './piece.js?v=9';
-import { $, el, icon, toast } from './ui.js?v=9';
-import { ICON } from './icons.js?v=9';
-import { play } from './audio.js?v=9';
-import { clamp } from './util.js?v=9';
+import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=10';
+import { build } from './piece.js?v=10';
+import { $, el, icon, toast } from './ui.js?v=10';
+import { ICON } from './icons.js?v=10';
+import { play } from './audio.js?v=10';
+import { clamp } from './util.js?v=10';
 
 const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Murs'], ['sol', 'Sol'], ['enseigne', 'Façade']];
 export class DecoMode {
@@ -21,10 +21,13 @@ export class DecoMode {
     for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { this.pan = null; if (this.active && this.drag) this.drop(); });
     addEventListener('keydown', e => {
       if (!this.active || e.target.tagName === 'INPUT') return; const it = this.sel, d = { ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, -.25], ArrowDown: [0, .25] }[e.key];
-      if (e.key === 'Escape') return it ? this.select(null) : this.close(); if (!it) return;
-      if (d) { e.preventDefault(); const old = { ...it }; it.x += it.m && it.m !== 'b' ? (it.m === 'l' ? -d[0] : d[0]) : d[0]; it.m ? it.y -= d[1] : it.z += d[1]; this.settle(old); } else if (e.key.toLowerCase() === 'r') this.rotate(); else if (e.key === 'Delete' || e.key === 'Backspace') this.stow();
+      if (e.key === 'Escape') { e.preventDefault(); return it ? this.select(null) : this.close(); } if (!it) return;
+      if (d) { e.preventDefault(); const old = { ...it }; it.x += it.m && it.m !== 'b' ? (it.m === 'l' ? -d[0] : d[0]) : d[0]; it.m ? it.y -= d[1] : it.z += d[1]; this.settle(old); } else if (e.key.toLowerCase() === 'r') this.rotate(); else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.stow(); }
     });
   }
+  // Au clavier : passer d'un objet posé à l'autre, changer de couleur.
+  suivant(d) { const l = this.room.deco.items, i = l.indexOf(this.sel); if (l.length) { play('tap'); const it = l[(i + d + l.length) % l.length]; this.select(it); this.panX = this.borne(it.m && it.m !== 'b' ? (it.m === 'l' ? -9 : 9) : it.x); } }
+  teinte() { const l = [...$('d-teintes').children]; if (l.length) l[(l.findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1) % l.length].click(); }
   borne(x) { const m = Math.max(0, this.room.hx + .6 - this.vue / 2); return clamp(x, -m, m); }
   open(done) { this.active = true; this.panX = 0; this.done = done; $('deco').hidden = false; this.show(this.tab); this.info(); }
   close() { this.select(null); this.revert(); this.active = false; this.mark.visible = false; $('deco').hidden = true; this.keep(); this.done?.(); }

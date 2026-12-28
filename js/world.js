@@ -1,7 +1,7 @@
 // Le salon en « maison de poupée », posé dans un petit village.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { seeded, rand } from './util.js?v=9';
+import { seeded, rand } from './util.js?v=10';
 
 // Le monde s'enroule doucement vers l'horizon.
 THREE.ShaderChunk.project_vertex += `
@@ -49,7 +49,7 @@ export function buildWorld(scene) {
   scene.background = new THREE.Color('#a9e0ee'); scene.fog = new THREE.Fog('#c4ebef', 38, 78);
   W.hemi = new THREE.HemisphereLight('#fff6e6', '#cfdcae', 2.35); scene.add(W.hemi);
   const sun = W.sun = new THREE.DirectionalLight('#fff0d0', 2.3); sun.position.set(-7, 15, 11); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -11, near: 1, far: 45 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5; scene.add(sun);
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -11, near: 1, far: 45 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 5; scene.add(sun, sun.target); W.cx = 0;
 
   // Extérieur
   const ground = mesh(new THREE.PlaneGeometry(130, 130, 60, 60), new THREE.MeshLambertMaterial({ map: TEX.herbe() }), 0, -.06, -8, scene, false); ground.rotation.x = -Math.PI / 2;
@@ -57,7 +57,7 @@ export function buildWorld(scene) {
   for (let i = 0; i < 24; i++) { const x = -14 + i * 1.5, s = mesh(cyl(.92, .92, .07, 18), i % 2 ? path : '#e2cc95', x, -.035 + (i % 2) * .02, 7.3 + Math.sin(i) * .25, scene, false); s.scale.z = .8; }
   for (let i = 0; i < 3; i++) mesh(cyl(.8, .8, .07, 18), i % 2 ? path : '#e2cc95', 2.6 + 0, -.02 + (i % 2) * .02, 4.6 + i * 1.0, scene, false);
   const arbres = [], kinds = ['rond', 'fruit', 'cerisier', 'sapin'];
-  [[-8.2, -1, 1.2, 2], [-9.6, 3, 1, 1], [-8, 5.0, .8, 3], [8.4, 1.8, 1.15, 0], [9.6, -2.4, 1.3, 2], [7.7, 4.8, .8, 1], [-12.5, -4, 1.5, 0], [13, -4, 1.5, 3], [-6.4, -7, 1.5, 3], [6.8, -7, 1.5, 1], [-1.5, -8.5, 1.7, 2], [2.6, -8, 1.6, 0], [-12, 9.6, 1.1, 0], [12.5, 4, 1.2, 2]].forEach(([x, z, s, k]) => arbres.push(tree(x, z, s, scene, kinds[k], r)));
+  [[-8.2, -1, 1.2, 2], [-9.6, 3, 1, 1], [-8, 5.0, .8, 3], [8.4, 1.8, 1.15, 0], [9.6, -2.4, 1.3, 2], [7.7, 4.8, .8, 1], [-12.5, -4, 1.5, 0], [13, -4, 1.5, 3], [-6.4, -7, 1.5, 3], [6.8, -7, 1.5, 1], [-1.5, -8.5, 1.7, 2], [2.6, -8, 1.6, 0], [-12.4, 1.2, 1.1, 0], [12.5, 4, 1.2, 2]].forEach(([x, z, s, k]) => arbres.push(tree(x, z, s, scene, kinds[k], r)));
   for (let i = 0; i < 26; i++) { const a = -18 + r() * 36, z = -13 - r() * 16; tree(a * 1.6, z, 1.2 + r() * .9, scene, kinds[(r() * 4) | 0], r); }
   // Maisons du village
   [[-11.5, -10, '#fff1d6', '#5aa9c9'], [11.5, -10.5, '#ffe0dc', '#7e9f57'], [-20, -17, '#e6f0ff', '#e58a55'], [20, -18, '#fff1d6', '#c9657a']].forEach(([x, z, c, t]) => {
@@ -107,6 +107,8 @@ export function buildWorld(scene) {
 
   // La lumière suit la journée : matin clair, fin d'après-midi dorée.
   const cA = new THREE.Color('#a9e0ee'), cB = new THREE.Color('#ffd2a6'), sA = new THREE.Color('#fff0d0'), sB = new THREE.Color('#ffb877');
-  W.setTime = k => { k = k * k; scene.background.lerpColors(cA, cB, k); scene.fog.color.lerpColors(new THREE.Color('#c4ebef'), new THREE.Color('#ffe0bd'), k); sun.color.lerpColors(sA, sB, k); sun.position.set(-7 - 5 * k, 15 - 5 * k, 11); };
+  W.setTime = k => { k = k * k; scene.background.lerpColors(cA, cB, k); scene.fog.color.lerpColors(new THREE.Color('#c4ebef'), new THREE.Color('#ffe0bd'), k); sun.color.lerpColors(sA, sB, k); sun.position.set(-7 - 5 * k + W.cx, 15 - 5 * k, 11); };
+  // Dehors, les ombres suivent le joueur.
+  W.suivre = x => { x = Math.round(x); if (x === W.cx) return; sun.position.x += x - W.cx; sun.target.position.x = W.cx = x; };
   return W;
 }
