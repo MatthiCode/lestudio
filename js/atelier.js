@@ -1,11 +1,11 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=7';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=7';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=7';
-import { $, el, icon, toast, wait } from './ui.js?v=7';
-import { toolSvg } from './icons.js?v=7';
-import { play, loop, stopLoops } from './audio.js?v=7';
+import { BINS, GUARDS, MAXL } from './hair.js?v=8';
+import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=8';
+import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=8';
+import { $, el, icon, toast, wait } from './ui.js?v=8';
+import { toolSvg } from './icons.js?v=8';
+import { play, loop, stopLoops } from './audio.js?v=8';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -41,7 +41,7 @@ function decor(motif, n = 1) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; return t;
 }
 
-const PAS = .42, HAUT = PAS * 3, BAS = -PAS * 1.5; // inclinaison de la vue, en radians
+const PAS = .42, HAUT = PAS * 3, BAS = -PAS * 1.5, ZOOM = 2.6; // inclinaison de la vue, en radians
 export class Atelier {
   constructor(renderer) {
     this.renderer = renderer; this.canvas = renderer.domElement; this.active = false;
@@ -59,14 +59,17 @@ export class Atelier {
         if (this.ptr.down && performance.now() - this.pose0 < 350 && this.undo?.length) { this.hair.len.set(this.undo.pop()); this.hair.touchAll(); }
         this.ptr.down = false; this.pid = null; stopLoops(); $('outil').hidden = true; return;
       }
-      this.pose0 = performance.now(); this.pid = e.pointerId; this.ptr.down = true; this.ptr.lx = this.ptr.ly = undefined; this.move(e, true); this.phase?.down?.();
+      this.pose0 = performance.now(); this.dernier = [e.offsetX, e.offsetY]; this.pid = e.pointerId; this.ptr.down = true; this.ptr.lx = this.ptr.ly = undefined; this.move(e, true); this.phase?.down?.();
     });
     c.addEventListener('pointermove', e => {
       if (!this.active) return; const d = this.doigts.get(e.pointerId);
-      if (d) { const dx = (e.offsetX - d[0]) / this.doigts.size, dy = (e.offsetY - d[1]) / this.doigts.size; d[0] = e.offsetX; d[1] = e.offsetY; if (this.doigts.size > 1) { if (!this.locked) this.libre(dx, dy); return; } if (e.pointerId !== this.pid) return; }
+      if (d) { const ecart = () => { const [a, b] = [...this.doigts.values()]; return b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; }, avant = ecart(), dx = (e.offsetX - d[0]) / this.doigts.size, dy = (e.offsetY - d[1]) / this.doigts.size; d[0] = e.offsetX; d[1] = e.offsetY;
+        if (this.doigts.size > 1) { if (this.locked) return; const apres = ecart(), [a, b] = [...this.doigts.values()]; if (avant > 20 && apres > 20 && (this.pince || Math.abs(apres - (this.ecart0 ||= avant)) > 18)) { this.pince = true; this.zoomer(this.zoomT * apres / avant, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, true); } if (!this.pince || this.zoomT > 1.04) this.libre(dx, dy); return; } if (e.pointerId !== this.pid) return; }
       this.move(e);
     });
-    const up = e => { this.doigts.delete(e.pointerId); if (!this.active || e.pointerId !== this.pid) return; this.ptr.down = false; stopLoops(); this.phase?.up?.(); };
+    c.addEventListener('wheel', e => { if (!this.active || this.creation || this.wide) return; e.preventDefault(); this.zoomer(this.zoomT * Math.exp(-e.deltaY * .0016), e.offsetX, e.offsetY); }, { passive: false });
+    $('loupe').onclick = () => this.loupe();
+    const up = e => { this.doigts.delete(e.pointerId); if (this.doigts.size < 2) { this.pince = false; this.ecart0 = 0; } if (!this.active || e.pointerId !== this.pid) return; this.ptr.down = false; stopLoops(); this.phase?.up?.(); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     $('tour-g').onclick = () => this.turn(-1); $('tour-d').onclick = () => this.turn(1); $('tour-h').onclick = () => this.tilt(1); $('tour-b').onclick = () => this.tilt(-1);
     addEventListener('keydown', e => { if (!this.active) return; if (e.key === 'ArrowLeft') this.turn(-1); if (e.key === 'ArrowRight') this.turn(1); if (e.key === 'ArrowUp') this.tilt(1); if (e.key === 'ArrowDown') this.tilt(-1); if ((e.ctrlKey || e.metaKey) && e.key === 'z') $('annuler').click(); });
@@ -79,8 +82,25 @@ export class Atelier {
   // Monter ou descendre autour de la tête.
   tilt(d) { if (this.locked) return; this.pitchT = clamp((Math.round(this.pitchT / PAS) + d) * PAS, BAS, HAUT); play('tap'); this.bornes(); if (this.models) this.showModel(); }
   bornes() { $('tour-h').disabled = this.pitchT > HAUT - .01; $('tour-b').disabled = this.pitchT < BAS + .01; }
-  // Deux doigts posés : on tourne librement dans tous les sens.
-  libre(dx, dy) { this.yawT -= dx * .009; this.pitchT = clamp(this.pitchT + dy * .008, BAS, HAUT); this.bornes(); if (this.models) this.showModel(); }
+  // Se rapprocher en gardant sous le doigt le point (x, y) de l'écran.
+  zoomer(z, x, y, direct) {
+    const f = this.smoothFit; if (this.locked || this.wide || !f) return; const z0 = this.zoomT; z = z < 1.04 ? 1 : Math.min(ZOOM, z); const k = z / z0;
+    this.panT = [x - (x - f[2] - this.panT[0]) * k - f[2], y - (y - f[1] - this.panT[1]) * k - f[1]]; this.zoomT = z; this.cadrer(); if (direct) { this.zoom = z; this.pan = [...this.panT]; }
+  }
+  cadrer() { const m = (this.zoomT - 1) * 2.4 / (this.smoothFit?.[0] || .01), f = v => clamp(v, -m, m); this.panT = this.panT.map(f); $('loupe').setAttribute('aria-pressed', this.zoomT > 1); $('loupe').setAttribute('aria-label', this.zoomT > 2 ? 'Vue normale' : 'Se rapprocher'); }
+  // La loupe centre la vue sur le dernier geste, sinon sur les mèches qui restent à couper.
+  loupe() {
+    const f = this.smoothFit; if (this.locked || !f) return; play('tap'); const z = this.zoomT < 1.3 ? 1.6 : this.zoomT < 2 ? 2.3 : 1, k = z / this.zoom, [x, y] = this.cible();
+    this.zoomT = z; this.panT = z > 1 ? [-(x - f[2] - this.pan[0]) * k, -(y - f[1] - this.pan[1]) * k] : [0, 0]; this.cadrer();
+  }
+  cible() {
+    const d = this.dernier; if (d && Math.hypot(d[0] - this.cx, d[1] - this.cy) < this.unit * 2.2) return d;
+    const H = this.hair, p = [0, 0, 0], g = [[0, 0, 0], [0, 0, 0]]; if (/ciseaux|tondeuse/.test(this.tool)) for (let i = 0; i < H.n; i++) { if (H.len[i] < H.tLen[i] + .05) continue; H.at(i, H.tLen[i] * H.shrink(i), p); const q = this.proj(p); if (q[2] < 0) continue; const c = g[q[0] < this.cx ? 0 : 1]; c[0] += q[0]; c[1] += q[1]; c[2]++; }
+    const c = g[0][2] > g[1][2] ? g[0] : g[1]; return c[2] ? [c[0] / c[2], c[1] / c[2]] : [this.cx, this.cy + this.unit * .4];
+  }
+  // Deux doigts posés : on tourne librement dans tous les sens (ou on déplace la vue si on a zoomé).
+  libre(dx, dy) {
+    if (this.zoomT > 1.04) { this.panT = [this.panT[0] + dx, this.panT[1] + dy]; this.cadrer(); this.pan = [...this.panT]; return; } this.yawT -= dx * .009; this.pitchT = clamp(this.pitchT + dy * .008, BAS, HAUT); this.bornes(); if (this.models) this.showModel(); }
   showModel() { const k = ((Math.round(this.yawT / (Math.PI / 4)) % 8) + 8) % 8 + 8 * (this.pitchT > PAS * .9 ? 1 : this.pitchT < -PAS * .4 ? 2 : 0); const c = $('modele-img'), x = c.getContext('2d'); x.drawImage(this.models[k], 0, 0, c.width, c.height); }
 
   frame(cam, yaw, high = 4.9, wide = 3.5, look = -.42, elev = 1.5, pitch = 0) {
@@ -100,11 +120,11 @@ export class Atelier {
   enter(actor, cape = true) {
     this.actor = actor; this.hair = actor.hair; this.home = { parent: actor.group.parent, p: actor.group.position.clone(), r: actor.group.rotation.y, s: actor.group.scale.x, pose: actor.pose };
     actor.group.position.set(0, -HEAD, 0); actor.group.rotation.y = 0; actor.group.scale.setScalar(1); this.scene.add(actor.group); actor.pose = 'debout'; actor.walk = 0; actor.setCape(cape);
-    actor.body.position.y = 0; actor.head.rotation.z = 0; actor.body.scale.y = 1; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.bornes(); this.active = true; this.locked = false; this.wide = false; this.fit = this.smoothFit = null; this.bits.clear(); this.drops.clear();
+    actor.body.position.y = 0; actor.head.rotation.z = 0; actor.body.scale.y = 1; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.zoom = this.zoomT = 1; this.pan = [0, 0]; this.panT = [0, 0]; this.dernier = null; this.bornes(); this.cadrer(); this.active = true; this.locked = false; this.wide = false; this.fit = this.smoothFit = null; this.bits.clear(); this.drops.clear();
   }
   leave() {
-    const a = this.actor, h = this.home; stopLoops(); a.setCape(false); h.parent.add(a.group); a.group.position.copy(h.p); a.group.rotation.y = h.r; a.group.scale.setScalar(h.s); a.pose = h.pose; a.setMood('normal');
-    this.active = false; this.tool = null; $('outil').hidden = true; $('atelier').hidden = true; this.phase = null; this.models = null;
+    const a = this.actor, h = this.home; stopLoops(); if (!h) return; a.setCape(false); h.parent.add(a.group); a.group.position.copy(h.p); a.group.rotation.y = h.r; a.group.scale.setScalar(h.s); a.pose = h.pose; a.setMood('normal');
+    this.home = null; this.active = false; this.tool = null; $('outil').hidden = true; $('atelier').hidden = true; this.phase = null; this.models = null;
   }
 
   move(e, first) {
@@ -121,7 +141,7 @@ export class Atelier {
   }
   // Applique l'outil à toutes les mèches sous le doigt.
   brush(radius, facing, cb, rootOnly) {
-    const R = radius * this.unit, H = this.hair, p = [0, 0, 0], { x, y } = this.ptr;
+    const R = radius * this.unit * (1 + .15 * ((this.opts?.niv || 1) - 1)), H = this.hair, p = [0, 0, 0], { x, y } = this.ptr;
     for (let i = 0; i < H.n; i++) {
       const sh = H.shrink(i), end = H.len[i] * sh, n = rootOnly ? 1 : Math.max(2, Math.ceil(end / .16)); let hit = false;
       for (let k = 0; k < n; k++) { const s = n > 1 ? end * k / (n - 1) : .05; H.at(i, s, p); const q = this.proj(p); if (q[2] < facing) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < R) { hit = true; if (cb(i, s / sh, 1 - d / R) === false) break; } }
@@ -134,7 +154,7 @@ export class Atelier {
 
   ui({ title, tip, steps, step }) {
     $('atelier').hidden = false; $('at-titre').textContent = title; $('at-conseil').textContent = tip; $('plateau').replaceChildren(); $('modele').hidden = true; $('annuler').hidden = $('aide').hidden = true; $('at-fin').hidden = false; $('at-fin').disabled = false;
-    $('at-etapes').replaceChildren(...(steps || []).map((s, i) => el('li', i < step ? 'fait' : i === step ? 'actif' : '', s))); $('jauge').style.setProperty('--p', 0); $('jauge').hidden = false; $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = false; $('at-fin').textContent = 'Terminer';
+    $('at-etapes').replaceChildren(...(steps || []).map((s, i) => el('li', i < step ? 'fait' : i === step ? 'actif' : '', s))); $('jauge').style.setProperty('--p', 0); $('jauge').hidden = false; $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = $('loupe').hidden = false; $('at-fin').textContent = 'Terminer';
   }
   progress() { const v = clamp(this.phase?.value() ?? 0); $('jauge').style.setProperty('--p', v); $('jauge').setAttribute('aria-valuenow', Math.round(v * 100)); return v; }
 
@@ -156,7 +176,7 @@ export class Atelier {
 
   async service(actor, order, key, opts) {
     this.enter(actor); this.opts = opts; const v = await this[key](order); const score = Math.round(clamp(v) * 100);
-    actor.setMood(score >= 80 ? 'joie' : score >= 50 ? 'normal' : 'triste'); this.yawT = Math.round(this.yaw / 6.2832) * 6.2832; toast(`${verdict(score)} ${score} %`, score >= 65 ? 'bien' : 'mal'); play(score >= 82 ? 'bravo' : score >= 50 ? 'etape' : 'bof'); $('atelier').hidden = true; await wait(1500); return score;
+    actor.setMood(score >= 80 ? 'joie' : score >= 50 ? 'normal' : 'triste'); this.yawT = Math.round(this.yaw / 6.2832) * 6.2832; toast(`${verdict(score)} ${score} %`, score >= 65 ? 'bien' : 'mal'); play(score >= 82 ? 'bravo' : score >= 50 ? 'etape' : 'bof'); $('atelier').hidden = true; await wait(opts.suite ? 850 : 1500); return score;
   }
 
   // --- Shampoing : mousser, rincer, sécher
@@ -194,7 +214,7 @@ export class Atelier {
     const sel = g => { guard = g; this.setTool(g < 0 ? 'ciseaux' : 'tondeuse', g < 0 ? {} : { '--sabot': GUARDS[g].color }); [...tray.children].forEach((b, k) => b.setAttribute('aria-pressed', list[k][0] === g)); };
     list.forEach(([g, ic, label, c]) => { const b = el('button', 'outil-btn'); b.style.setProperty('--c', c); b.append(icon(ic), el('span', 'lib', label)); b.onclick = () => { play('tap'); sel(g); }; tray.append(b); });
     sel(sc && !(order.cut === 'bol' || order.cut === 'mulet') ? -1 : sc ? -1 : 0);
-    const start = H.similarity(), snap = this.opts.golden ? .3 : .2; let last = 0;
+    const start = H.similarity(), snap = (this.opts.golden ? .3 : .2) + .04 * ((this.opts.niv || 1) - 1); let last = 0;
     const scrap = (i, from) => { const p = [0, 0, 0], sh = H.shrink(i), n = clamp(Math.ceil((H.len[i] - from) / .35), 1, 3), c = this.lockColor(i); for (let k = 0; k < n; k++) { H.at(i, lerp(from, H.len[i], (k + .5) / n) * sh, p); this.bits.add({ x: p[0], y: p[1], z: p[2], c, vx: p[0] * .4 + rand(-.3, .3), vy: rand(.4), vz: p[2] * .4 + rand(-.3, .3), s: rand(.8, 1.15), sy: clamp((H.len[i] - from) * 1.6, .3, 1.2), sp: rand(-3, 3) }); } };
     const v = await this.run({
       value: () => start > .97 ? 1 : Math.pow(clamp((H.similarity() - start) / (.985 - start)), 1.15),
@@ -226,7 +246,7 @@ export class Atelier {
   // --- Couleur : mélanger, puis appliquer
   async couleur(order) {
     const H = this.hair, goal = mixColor(order.shade.mix), mix = {}, steps = ['Mélanger', 'Appliquer']; let n = 0, order_ = [];
-    this.ui({ title: `Couleur : ${order.shade.name}`, tip: 'Dose les pigments pour retrouver la teinte demandée (6 doses maximum).', steps, step: 0 }); this.setTool(null); $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = true; $('jauge').hidden = true;
+    this.ui({ title: `Couleur : ${order.shade.name}`, tip: 'Dose les pigments pour retrouver la teinte demandée (6 doses maximum).', steps, step: 0 }); this.setTool(null); $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = $('loupe').hidden = true; this.zoomT = 1; this.panT = [0, 0]; this.cadrer(); $('jauge').hidden = true;
     const box = el('div', 'melange'), a = el('div', 'pastille'), b = el('div', 'pastille bol'), txt = el('p', 'accord'), row = el('div', 'pigments'), act = el('div', 'rang'); a.append(el('span', '', 'Demandée')); b.append(el('span', '', 'Ton mélange')); a.style.setProperty('--c', linToHex(goal));
     const duo = el('div', 'duo'); duo.append(a, b); const draw = () => { const c = mixColor(mix); b.style.setProperty('--c', n ? linToHex(c) : '#fffaf0'); txt.textContent = n ? `Ressemblance : ${Math.round(colorMatch(c, goal) * 100)} %` : 'Le bol est vide'; $('at-fin').disabled = !n; [...row.children].forEach((x, i) => { x.querySelector('.dose').textContent = mix[PIGMENTS[i].id] || ''; x.disabled = n >= 6; }); };
     PIGMENTS.forEach(p => { const t = el('button', 'pigment'); t.style.setProperty('--c', p.hex); t.append(el('span', 'tube'), el('span', 'lib', p.name), el('span', 'dose')); t.onclick = () => { if (n >= 6) return; mix[p.id] = (mix[p.id] || 0) + 1; order_.push(p.id); n++; play('goutte'); draw(); }; row.append(t); });
@@ -270,7 +290,7 @@ export class Atelier {
   update(dt) {
     if (!this.active) return; const a = this.actor, H = this.hair, turn = reduceMotion ? 1 : 1 - Math.exp(-dt * 9);
     if (this.wide && !this.creation && !reduceMotion) this.yawT = Math.sin((this.tt = (this.tt || 0) + dt) * .8) * .55;
-    this.yaw += (this.yawT - this.yaw) * turn; this.pitch += (this.pitchT - this.pitch) * turn; this.vw = this.canvas.clientWidth; this.vh = this.canvas.clientHeight;
+    this.yaw += (this.yawT - this.yaw) * turn; this.pitch += (this.pitchT - this.pitch) * turn; if (this.zoomT) { this.zoom += (this.zoomT - this.zoom) * turn; this.pan = this.pan.map((v, i) => v + (this.panT[i] - v) * turn); } this.vw = this.canvas.clientWidth; this.vh = this.canvas.clientHeight;
     // On cadre la coiffure dans l'espace laissé libre par les panneaux.
     const land = this.vw > this.vh * 1.15, vw = this.vw, vh = this.vh;
     const sum = this.wide && !land && !$('bilan').hidden;
@@ -285,7 +305,7 @@ export class Atelier {
       const [t, b, w] = this.fit || [20, vh - 20, vw], upp = Math.max((sum ? 2.9 : 3.25) / (b - t), 3.8 / w); this.smoothFit ||= [upp, (t + b) / 2, w / 2];
       const f = this.smoothFit, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7); [upp, (t + b) / 2, w / 2].forEach((v, i) => { f[i] += (v - f[i]) * k; });
       this.elev = lerp(this.elev ?? 1.5, this.tool === 'ciseaux' ? .1 : this.tool === 'tondeuse' ? 2.6 : 1.5, k);
-      this.frame(this.cam, this.yaw, f[0] * vh, .1, -.22, this.elev, this.pitch); this.cam.setViewOffset(vw, vh, vw / 2 - f[2], vh / 2 - f[1], vw, vh);
+      this.frame(this.cam, this.yaw, f[0] * vh / this.zoom, .1, -.22, this.elev, this.pitch); this.cam.setViewOffset(vw, vh, vw / 2 - f[2] - this.pan[0], vh / 2 - f[1] - this.pan[1], vw, vh);
     }
     this.cam.updateProjectionMatrix();
     this.light(this.yaw); this.vp = (this._vp ||= new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse); this.dir = (this._d ||= new THREE.Vector3()).copy(this.cam.position).normalize(); this.right = { x: Math.cos(this.yaw), z: -Math.sin(this.yaw) };

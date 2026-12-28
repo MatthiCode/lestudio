@@ -13,9 +13,11 @@ On crée son **personnage** : visage, yeux, coupe, tenue, accessoires, voix et p
 
 Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Plus la déco est variée, plus les pourboires montent.
 
+Dans la boutique, on **agrandit** le salon, on **recrute** (shampoings, coupes, couleurs, accueil) et on **améliore** bac, fauteuils et caisse. En mode déco, on **vend** ce qu'on ne veut plus.
+
 Le jeu s'**installe** comme une application (bouton « Installer le jeu » sur l'écran titre) et se lance ensuite sans connexion.
 
-Pendant un soin, on tourne autour de la tête avec les boutons, les flèches du clavier ou deux doigts.
+Pendant un soin, on tourne autour de la tête avec les boutons, les flèches du clavier ou deux doigts, et on se rapproche avec la loupe, la molette ou en écartant deux doigts.
 
 Entre deux clients : photos avant/après, album et boutique. La partie est gardée dans le navigateur.
 
@@ -46,6 +48,7 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/piece.js` | Placement des meubles et recherche de chemin |
 | `js/deco.js` | Le mode décoration |
 | `js/installer.js`, `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
+| `js/equipe.js` | Personnel : recrutement et travail en salon |
 | `js/textes.js` | Dialogues des clients, sans répétition |
 | `js/perso.js` | Création du personnage du joueur |
 | `js/character.js`, `js/world.js` | Personnages et décor |

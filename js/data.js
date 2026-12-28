@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=7';
+import { lin, pick, shuffle, clamp } from './util.js?v=8';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -81,14 +81,14 @@ export const CLIENTS = [
 ];
 
 // La première journée présente chaque outil ; ensuite, les demandes varient.
-export function makeDay(day) {
+export function makeDay(day, plus = 0) {
   const by = id => CLIENTS.find(c => c.id === id), shade = n => SHADES.find(s => s.name === n);
   if (day === 1) return [
     { client: by('rose'), cut: 'carre', services: ['shampoing', 'coupe'] },
     { client: by('malik'), cut: 'taper', services: ['coupe'] },
     { client: by('ines'), cut: 'long', services: ['lissage', 'couleur'], shade: shade('cuivre'), dye: 'tout' },
   ];
-  return shuffle(CLIENTS).slice(0, Math.min(6, 2 + Math.ceil(day / 2))).map(client => {
+  return shuffle(CLIENTS).slice(0, Math.min(CLIENTS.length, Math.min(6, 2 + Math.ceil(day / 2)) + plus)).map(client => {
     const cut = pick(client.cuts), long = /carre|plongeant|frange|long/.test(cut), services = [];
     if (Math.random() < .55) services.push('shampoing');
     if (Math.random() < .8) services.push('coupe');
@@ -101,7 +101,9 @@ export function makeDay(day) {
 
 export const SHOP = [
   { id: 'fauteuil2', name: 'Deuxième fauteuil', desc: 'Pour préparer deux clients en même temps.', price: 120 },
+  { id: 'fauteuil3', name: 'Troisième fauteuil', desc: 'Encore plus de monde ! Il faut un salon agrandi.', price: 200, taille: 1 },
   { id: 'cafe', name: 'Machine à café', desc: 'Les clients patientent deux fois plus longtemps.', price: 90 },
   { id: 'or', name: 'Ciseaux dorés', desc: 'Une coupe plus précise, qui pardonne les petits écarts.', price: 150 },
 ];
 export const verdict = s => s >= 95 ? 'Parfait !' : s >= 82 ? 'Superbe !' : s >= 65 ? 'Pas mal !' : s >= 40 ? 'Hum…' : 'Aïe !';
+export const AGRANDIR = [{ name: 'Agrandir le salon', desc: 'Presque 3 mètres de plus et une place en équipe.', price: 350 }, { name: 'Agrandir encore', desc: 'Le plus grand salon du village !', price: 800 }];

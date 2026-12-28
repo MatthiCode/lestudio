@@ -1,16 +1,18 @@
 // La pièce : meubles posés, places libres et recherche de chemin.
 import * as THREE from '../vendor/three.module.min.js';
-import { M, MURS, SOLS, tile } from './meubles.js?v=7';
+import { M, MURS, SOLS, tile } from './meubles.js?v=8';
 
-const X = 5.65, Z0 = -3.56, Z1 = 3.6, C = .2, NX = 57, NZ = 37, MARGE = .25;
+const Z0 = -3.56, Z1 = 3.6, C = .2, NZ = 37, MARGE = .25;
+export const TAILLES = [5.8, 7.2, 8.6]; // demi-largeur du salon
+let HX = 5.8, X = 5.65, BX = 5.6, NX = 57;
 export const PORTE = [2.6, 3.4];
-const MURX = { b: 5.7, l: 3.6, r: 3.6 }, FENETRES = { l: [.6, 2.1], r: [.9, 2.2] };
-const cellX = i => -5.6 + i * C, cellZ = j => -3.5 + j * C, idx = (x, z) => [Math.min(NX - 1, Math.max(0, Math.round((x + 5.6) / C))), Math.min(NZ - 1, Math.max(0, Math.round((z + 3.5) / C)))];
+const murx = m => m === 'b' ? HX - .1 : 3.6, FENETRES = { l: [.6, 2.1], r: [.9, 2.2] };
+const cellX = i => -BX + i * C, cellZ = j => -3.5 + j * C, idx = (x, z) => [Math.min(NX - 1, Math.max(0, Math.round((x + BX) / C))), Math.min(NZ - 1, Math.max(0, Math.round((z + 3.5) / C)))];
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3();
 
 // Regroupe les petites formes opaques d'un meuble en un seul maillage (bien plus léger à dessiner).
-export function build(def, color) {
-  const src = new THREE.Group(), out = new THREE.Group(), pos = [], nor = [], col = []; def.build(src, color); src.updateMatrixWorld(true); const keep = [];
+export function build(def, color, niv = 1) {
+  const src = new THREE.Group(), out = new THREE.Group(), pos = [], nor = [], col = []; def.build(src, color, niv); src.updateMatrixWorld(true); const keep = [];
   src.traverse(o => {
     if (!o.isMesh) return; const m = o.material;
     if (!m.isMeshLambertMaterial || m.map || m.side || m.transparent || m.emissiveIntensity !== 1) return keep.push(o);
@@ -25,21 +27,30 @@ export function build(def, color) {
 
 export class Room {
   constructor(scene, W, deco) { this.scene = scene; this.W = W; this.deco = deco; this.groups = new Map(); this.rebuild(); }
-  rebuild() { for (const it of [...this.groups.keys()]) this.drop(it); this.deco.items = this.deco.items.filter(i => M[i.t]); this.deco.items.forEach(i => this.show(i)); this.style(); this.map(); }
+  get hx() { return HX; }
+  taille() { HX = TAILLES[this.deco.taille ||= 0]; X = HX - .15; BX = HX - .2; NX = Math.round(BX * 2 / C) + 1; this.W.setSize(HX); }
+  // Repousse les murs ; ce qui était collé aux côtés suit le mur.
+  agrandir() {
+    const avant = HX, bouge = this.deco.items.filter(i => !i.m).map(i => [i, this.rect(i)]).filter(([, r]) => r[0] < -X + .4 || r[2] > X - .4); this.deco.taille++; this.taille(); const d = HX - avant, vieux = bouge.map(([i]) => i.x);
+    bouge.forEach(([i, r]) => { i.x += r[0] < 0 && r[2] > 0 ? 0 : i.x < 0 ? -d : d; }); if (bouge.some(([i]) => this.refuse(i))) bouge.forEach(([i], k) => { i.x = vieux[k]; }); this.rebuild();
+  }
+  // Niveau d'un poste ; la caisse est le meilleur comptoir posé.
+  niveau(t) { return Math.max(1, ...this.deco.items.filter(i => i.t === t).map(i => i.niv || 1)); }
+  rebuild() { this.taille(); for (const it of [...this.groups.keys()]) this.drop(it); this.deco.items = this.deco.items.filter(i => M[i.t]); this.deco.items.forEach(i => this.show(i)); this.style(); this.map(); }
   style() { const d = this.deco, p = MURS.find(m => m.id === d.mur) || MURS[0], s = SOLS.find(m => m.id === d.sol) || SOLS[0]; this.paper = p; this.W.setWall(tile(p), p.n); this.W.setFloor(tile(s), s.n); this.W.setWood(d.bois); this.W.setRoof(d.toit, d.nom || 'Le Studio'); }
   color(it) { const c = M[it.t].cols; return c[(it.c || 0) % c.length]; }
-  show(it) { this.drop(it); const g = build(M[it.t], this.color(it)); g.traverse(o => { o.userData.item = it; }); this.groups.set(it, g); this.scene.add(g); this.pose(it); }
+  show(it) { this.drop(it); const g = build(M[it.t], this.color(it), it.niv || 1); g.traverse(o => { o.userData.item = it; }); this.groups.set(it, g); this.scene.add(g); this.pose(it); }
   drop(it) { const g = this.groups.get(it); if (!g) return; g.removeFromParent(); g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); if (o.material.vertexColors) o.material.dispose(); } }); this.groups.delete(it); }
   pose(it, lift = 0) {
     const g = this.groups.get(it), d = M[it.t];
-    if (it.m) { it.m === 'b' ? g.position.set(it.x, it.y, -3.56 + lift) : g.position.set(it.m === 'l' ? -5.75 + lift : 5.75 - lift, it.y, it.x); g.rotation.y = it.m === 'b' ? 0 : it.m === 'l' ? Math.PI / 2 : -Math.PI / 2; }
+    if (it.m) { it.m === 'b' ? g.position.set(it.x, it.y, -3.56 + lift) : g.position.set(it.m === 'l' ? -HX + .05 + lift : HX - .05 - lift, it.y, it.x); g.rotation.y = it.m === 'b' ? 0 : it.m === 'l' ? Math.PI / 2 : -Math.PI / 2; }
     else { g.position.set(it.x, (d.cat === 'tapis' ? .014 + this.deco.items.indexOf(it) * .0012 : 0) + lift, it.z); g.rotation.y = it.r * Math.PI / 2; }
   }
   rect(it) { const d = M[it.t], q = it.r % 2, w = (q ? d.d : d.w) / 2, h = (q ? d.w : d.d) / 2; return [it.x - w, it.z - h, it.x + w, it.z + h]; }
   solids(but) { return this.deco.items.filter(i => i !== but && !i.m && M[i.t].cat !== 'tapis'); }
   clampItem(it) {
     const d = M[it.t];
-    if (it.m) { const a = MURX[it.m] - d.w / 2; it.x = Math.min(a, Math.max(-a, it.x)); it.y = Math.min(3.45 - d.h / 2, Math.max(.95 + d.h / 2, it.y)); return; }
+    if (it.m) { const a = murx(it.m) - d.w / 2; it.x = Math.min(a, Math.max(-a, it.x)); it.y = Math.min(3.45 - d.h / 2, Math.max(.95 + d.h / 2, it.y)); return; }
     const q = it.r % 2, w = (q ? d.d : d.w) / 2, h = (q ? d.w : d.d) / 2; it.x = Math.min(X - w, Math.max(-X + w, it.x)); it.z = Math.min(Z1 - h, Math.max(Z0 + h, it.z));
   }
   // Renvoie null si la place convient, sinon la raison du refus.
@@ -66,10 +77,10 @@ export class Room {
     return D;
   }
   open(g) {
-    const D = this.flood(g, idx(...PORTE)), ok = ([x, z]) => { if (Math.abs(x) > 5.6 || z < -3.5 || z > 3.6) return false; const [i, j] = idx(x, z); return !g[j * NX + i] && D[j * NX + i] < 1e8; }, all = this.solids(this._extra); if (this._extra && !all.includes(this._extra)) all.push(this._extra);
+    const D = this.flood(g, idx(...PORTE)), ok = ([x, z]) => { if (Math.abs(x) > BX || z < -3.5 || z > 3.6) return false; const [i, j] = idx(x, z); return !g[j * NX + i] && D[j * NX + i] < 1e8; }, all = this.solids(this._extra); if (this._extra && !all.includes(this._extra)) all.push(this._extra);
     return all.every(it => { const d = M[it.t]; if (!d.seats) return true; return it.t === 'banquette' ? d.seats.every(s => ok(this.world(it, s[0], .95))) : d.spots.some(s => ok(this.world(it, ...s))); });
   }
-  map() { this.g = this.grid(); this.D = this.flood(this.g, idx(...PORTE)); this.reach = ([x, z]) => { if (Math.abs(x) > 5.6 || z < -3.5 || z > 3.6) return false; const [i, j] = idx(x, z), k = j * NX + i; return !this.g[k] && this.D[k] < 1e8; }; }
+  map() { this.g = this.grid(); this.D = this.flood(this.g, idx(...PORTE)); this.reach = ([x, z]) => { if (Math.abs(x) > BX || z < -3.5 || z > 3.6) return false; const [i, j] = idx(x, z), k = j * NX + i; return !this.g[k] && this.D[k] < 1e8; }; }
 
   world(it, x, z) { const a = it.r * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [it.x + x * c + z * s, it.z - x * s + z * c]; }
   find(t) { return this.deco.items.find(i => i.t === t); }
@@ -90,15 +101,15 @@ export class Room {
   // Cherche une place libre pour un nouveau meuble.
   place(t, prefer) {
     const d = M[t], it = { t }, list = [];
-    if (d.cat === 'mural') { it.m = 'b'; for (const m of ['b', 'l', 'r']) for (const y of t === 'guirlande' ? [3.15] : [2.3, 1.8, 2.7]) for (let x = 0; x < MURX[m]; x += .25) for (const s of [1, -1]) list.push({ m, x: x * s, y }); }
-    else { const [px, pz] = prefer || (d.cat === 'tapis' ? [.4, 1.4] : [-1, 1.6]); for (const r of [0, 3, 1, 2]) for (let x = -5.25; x <= 5.25; x += .25) for (let z = -3.25; z <= 3.25; z += .25) list.push({ x, z, r, k: Math.hypot(x - px, z - pz) + r * .4 }); list.sort((a, b) => a.k - b.k); }
+    if (d.cat === 'mural') { it.m = 'b'; for (const m of ['b', 'l', 'r']) for (const y of t === 'guirlande' ? [3.15] : [2.3, 1.8, 2.7]) for (let x = 0; x < murx(m); x += .25) for (const s of [1, -1]) list.push({ m, x: x * s, y }); }
+    else { const [px, pz] = prefer || (d.cat === 'tapis' ? [.4, 1.4] : [-1, 1.6]); for (const r of [0, 3, 1, 2]) for (let x = Math.round((.55 - HX) * 4) / 4; x <= HX - .55; x += .25) for (let z = -3.25; z <= 3.25; z += .25) list.push({ x, z, r, k: Math.hypot(x - px, z - pz) + r * .4 }); list.sort((a, b) => a.k - b.k); }
     for (const { k, ...c } of list) { Object.assign(it, c); this.clampItem(it); if (!this.refuse(it) && !this.hidden(it)) { this.deco.items.push(it); this.show(it); this.map(); return it; } }
     return null;
   }
   // Un objet mural ne doit pas se retrouver derrière un miroir ou une étagère.
   hidden(it) {
-    if (!it.m || it.t === 'guirlande') return false; const w = M[it.t].w / 2, tall = { poste1: 1, poste2: 1, etagere: 1, palmier: 1, lampe: 1, paravent: 1 };
-    return this.solids().some(o => { if (!tall[o.t]) return false; const r = this.rect(o), gap = it.m === 'b' ? r[1] + 3.56 : it.m === 'l' ? r[0] + 5.7 : 5.7 - r[2], [a, b] = it.m === 'b' ? [r[0], r[2]] : [r[1], r[3]]; return gap < 1 && it.x + w > a && it.x - w < b; });
+    if (!it.m || it.t === 'guirlande') return false; const w = M[it.t].w / 2, tall = { poste1: 1, poste2: 1, poste3: 1, etagere: 1, palmier: 1, lampe: 1, paravent: 1 };
+    return this.solids().some(o => { if (!tall[o.t]) return false; const r = this.rect(o), gap = it.m === 'b' ? r[1] + 3.56 : it.m === 'l' ? r[0] + HX - .1 : HX - .1 - r[2], [a, b] = it.m === 'b' ? [r[0], r[2]] : [r[1], r[3]]; return gap < 1 && it.x + w > a && it.x - w < b; });
   }
   remove(it) { this.drop(it); this.deco.items = this.deco.items.filter(i => i !== it); this.map(); }
   // Plus la déco est variée, plus les pourboires montent.

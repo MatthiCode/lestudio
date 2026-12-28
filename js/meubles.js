@@ -1,7 +1,7 @@
 // Catalogue de décoration : meubles, tapis, objets muraux, papiers peints, sols, couleurs.
 // Chaque meuble est dessiné autour de son centre, face vers +z ; w et d = place occupée au sol.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=7';
+import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=8';
 
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 const PASTEL = ['#ef7d8e', '#6fc3df', '#ffc46b', '#8fcf63', '#b48bf0', '#fff1dc', '#5b6785'];
@@ -13,8 +13,13 @@ function chair(z, c, g) {
   mesh(rbox(.95, .2, .9, .1), c, 0, .46, z, g); mesh(rbox(.9, .62, .18, .09), c, 0, .82, z + .42, g);
   for (const s of [-1, 1]) { mesh(rbox(.13, .1, .7, .05), '#fff3e0', s * .52, .74, z + .02, g); mesh(rbox(.08, .26, .08, .03), '#c3ccd4', s * .52, .6, z - .18, g); }
 }
-function poste(g, c) {
+const OR = '#ffc94d', etoile = (g, x, y, z, s) => { for (let i = 0; i < 5; i++) { const a = i * 1.2566, m = mesh(rbox(.07 * s, .2 * s, .07 * s, .03), OR, x - Math.sin(a) * .09 * s, y + Math.cos(a) * .09 * s, z, g, false); m.rotation.z = a; } mesh(sph(.08 * s, 12), OR, x, y, z, g, false); };
+function poste(g, c, niv = 1) {
   const z = -.96;
+  if (niv > 1) { mesh(rbox(1.86, 1.91, .1, .34), OR, 0, 1.95, z - .03, g); mesh(rbox(.98, .07, .06, .03), OR, 0, 1.14, .8, g); for (const s of [-1, 1]) mesh(sph(.08, 14), OR, s * .52, .82, -.34, g); mesh(rbox(.5, .24, .2, .1), shade(c, 1.1), 0, 1.2, .76, g); }
+  if (niv > 2) { // casque chauffant et étoile
+    mesh(cyl(.045, .045, 2.0, 10), '#d8dee3', .72, 1.0, .72, g); mesh(rbox(.66, .07, .07, .03), '#d8dee3', .42, 1.98, .72, g); mesh(new THREE.SphereGeometry(.44, 24, 12, 0, 6.3, 0, Math.PI / 2), mat(c, { side: 2 }), .02, 1.86, .62, g); mesh(new THREE.TorusGeometry(.44, .045, 8, 28), OR, .02, 1.86, .62, g).rotation.x = Math.PI / 2; etoile(g, 0, 3.02, z + .12, 1.5);
+  }
   mesh(rbox(1.7, 1.75, .12, .3), '#fff7ea', 0, 1.95, z, g);
   mesh(rbox(1.42, 1.47, .06, .24), new THREE.MeshPhongMaterial({ color: '#bfe6f2', emissive: '#4a8ea8', emissiveIntensity: .35, shininess: 90 }), 0, 1.95, z + .06, g, false);
   for (const [x, w, h] of [[-.3, .14, 1], [-.1, .06, .8]]) mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .5 }), x, 1.96, z + .1, g, false).rotation.z = -.5;
@@ -24,17 +29,21 @@ function poste(g, c) {
   mesh(cyl(.1, .09, .2, 14), '#fff7ea', .55, 1.11, z + .24, g); for (const [a, b] of [[-.03, .2], [.04, -.15]]) mesh(rbox(.04, .3, .04, .01), '#8a5a3c', .55 + a, 1.28, z + .24, g).rotation.z = b;
   chair(.35, c, g);
 }
+const CADRE = ['#ef7d8e', '#ffd166', '#6fc3df'];
 function pot(g, c, s = 1) { mesh(cyl(.3 * s, .22 * s, .42 * s), c, 0, .21 * s, 0, g); mesh(cyl(.27 * s, .27 * s, .04), '#6b4a34', 0, .42 * s, 0, g); }
 const POSTE = { cat: 'poste', w: 1.8, d: 2.1, cols: PASTEL, build: poste, seats: [[0, .2, .35, Math.PI]], spots: [[1.25, .5], [-1.25, .5], [0, 1.4]] };
 
 export const MEUBLES = [
-  { id: 'bac', name: 'Bac à shampoing', cat: 'poste', w: 1.3, d: 2.1, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')], seats: [[0, .12, .18, 0]], spots: [[1.05, .4], [-1.05, .4], [0, 1.4]], build(g, c) {
+  { id: 'bac', name: 'Bac à shampoing', cat: 'poste', w: 1.3, d: 2.1, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')], seats: [[0, .12, .18, 0]], spots: [[1.05, .4], [-1.05, .4], [0, 1.4]], build(g, c, niv = 1) {
+    if (niv > 1) { mesh(rbox(.8, .5, .16, .08), '#fff7ea', 0, .86, -.06, g); for (const s of [-1, 1]) mesh(rbox(.14, .14, .9, .06), shade(c, 1.12), s * .54, .66, .3, g); mesh(new THREE.TorusGeometry(.53, .03, 8, 28), OR, 0, 1.25, -.62, g).rotation.x = Math.PI / 2; mesh(sph(.08, 12), OR, 0, 1.7, -1.0, g); }
+    if (niv > 2) { mesh(rbox(1.3, .07, .26, .03), OR, 0, 1.98, -.9, g); for (const s of [-1, 1]) mesh(cyl(.035, .035, 1.0, 8), '#d8dee3', s * .58, 1.48, -.95, g); CADRE.concat('#8fcf63').forEach((k, i) => { mesh(cyl(.08, .09, .26, 14), k, -.42 + i * .28, 2.14, -.9, g); mesh(cyl(.04, .04, .08, 10), '#fff7ea', -.42 + i * .28, 2.3, -.9, g); }); for (const [x, y, r] of [[-.2, 1.42, .13], [.12, 1.45, .16], [.3, 1.38, .1]]) mesh(sph(r, 12), '#ffffff', x, y, -.55, g); mesh(rbox(.9, .22, .5, .1), c, 0, .3, 1.02, g); }
     mesh(rbox(1.0, .22, 1.2, .1), c, 0, .42, .35, g); mesh(rbox(.9, .36, .9, .1), shade(c, .82), 0, .18, .35, g); mesh(rbox(1.0, .75, .2, .1), c, 0, .8, -.2, g);
     mesh(rbox(1.25, .95, .65, .12), '#fff7ea', 0, .48, -.72, g); mesh(new THREE.SphereGeometry(.52, 24, 12, 0, 6.3, Math.PI / 2, Math.PI / 2), mat('#ffffff', { side: 2 }), 0, 1.3, -.62, g).scale.y = .8;
     mesh(new THREE.TorusGeometry(.52, .06, 10, 28), '#ffffff', 0, 1.3, -.62, g).rotation.x = Math.PI / 2; mesh(cyl(.05, .05, .4, 10), '#c3ccd4', 0, 1.45, -1.0, g); mesh(rbox(.1, .08, .35, .03), '#c3ccd4', 0, 1.64, -.88, g);
   } },
   { id: 'poste1', name: 'Fauteuil de coiffure', ...POSTE },
   { id: 'poste2', name: 'Deuxième fauteuil', ...POSTE, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')] },
+  { id: 'poste3', name: 'Troisième fauteuil', ...POSTE, cols: ['#b48bf0', ...PASTEL.filter(c => c !== '#b48bf0')] },
   { id: 'banquette', name: 'Banquette d\'attente', cat: 'poste', w: 3.6, d: 1.15, cols: ['#ffc46b', ...PASTEL.filter(c => c !== '#ffc46b')], seats: [[-1.15, .06, .2, 0], [0, .06, .2, 0], [1.15, .06, .2, 0]], spots: [], build(g, c) {
     mesh(rbox(3.6, .36, 1.0, .14), c, 0, .3, .02, g); mesh(rbox(3.6, .95, .26, .13), shade(c, .88), 0, .62, -.44, g); for (const x of [-1.6, 1.6]) mesh(cyl(.06, .06, .2, 8), '#8a5a3c', x, .08, .34, g);
     for (const [x, k] of [[-.75, '#ef7d8e'], [1.55, '#6fc3df']]) mesh(rbox(.5, .5, .18, .09), k, x, .75, -.26, g).rotation.x = -.2;
@@ -42,7 +51,9 @@ export const MEUBLES = [
   { id: 'cafe', name: 'Machine à café', cat: 'poste', w: .8, d: .65, cols: ['#e4574c', '#4fb6a8', '#ffc46b', '#5b6785'], build(g, c) {
     mesh(rbox(.8, .8, .6, .1), '#c98b58', 0, .4, 0, g); mesh(rbox(.5, .6, .42, .1), c, 0, 1.1, 0, g); mesh(rbox(.3, .2, .1, .03), '#3a2c24', 0, 1.0, .22, g); mesh(cyl(.07, .05, .12, 12), '#fff', .28, .87, .2, g); mesh(cyl(.07, .05, .12, 12), '#fff', -.3, .87, .16, g);
   } },
-  { id: 'comptoir', name: 'Comptoir d\'accueil', cat: 'meuble', price: 60, w: 2.15, d: 1.15, cols: BOIS, build(g, c) {
+  { id: 'comptoir', name: 'Comptoir d\'accueil', cat: 'meuble', price: 60, w: 2.15, d: 1.15, cols: BOIS, build(g, c, niv = 1) {
+    if (niv > 1) { mesh(rbox(2.06, .07, 1.06, .03), OR, 0, .98, 0, g); mesh(rbox(2.06, .07, 1.06, .03), OR, 0, .06, 0, g); mesh(rbox(.24, .06, .36, .03), '#3b3b46', .12, 1.17, .22, g); mesh(rbox(.18, .02, .16, .01), glow('#8ff0d0'), .12, 1.205, .14, g, false); }
+    if (niv > 2) { mesh(rbox(.62, .46, .06, .05), '#3b3b46', -.5, 1.95, -.16, g); mesh(rbox(.54, .38, .02, .03), glow('#9fe3f5'), -.5, 1.95, -.12, g, false); etoile(g, 0, .55, .56, 1.7); mesh(cyl(.14, .16, .04, 18), OR, .12, 1.16, -.28, g); mesh(sph(.11, 14), OR, .12, 1.2, -.28, g).scale.y = .7; }
     mesh(rbox(2.0, 1.05, 1.0, .14), '#fff1dc', 0, .52, 0, g); mesh(rbox(2.16, .12, 1.16, .05), c, 0, 1.08, 0, g); for (let i = 0; i < 5; i++) mesh(rbox(.12, .8, .04, .02), '#f6b9a7', -.72 + i * .36, .5, .51, g, false);
     mesh(rbox(.5, .32, .5, .07), '#7a8794', -.5, 1.3, 0, g); mesh(rbox(.42, .34, .1, .04), '#94a2af', -.5, 1.56, -.15, g).rotation.x = -.25; mesh(cyl(.1, .13, .26, 14), '#6fc3df', .6, 1.27, .05, g); for (const [a, k] of [[-.08, '#ff8fa3'], [.08, '#ffd84f'], [0, '#fff']]) mesh(sph(.1, 10), k, .6 + a, 1.55 + Math.abs(a), .05 + a, g);
   } },
@@ -117,3 +128,13 @@ export const DEPART = () => ({
     { t: 'produits', m: 'b', x: -4.1, y: 2.4 }, { t: 'tubes', m: 'b', x: 4.35, y: 2.2 }, { t: 'affiche', m: 'l', x: -1.7, y: 2.15 },
   ],
 });
+
+// Postes améliorables : prix des niveaux 2 et 3, et ce que ça apporte.
+const FAUTEUIL = { prix: [120, 260], effet: 'Gestes plus précis, coiffures payées 15 % de plus.' };
+export const AMELIO = { bac: { prix: [100, 220], effet: 'Gestes plus larges, shampoings payés 25 % de plus.' }, poste1: FAUTEUIL, poste2: FAUTEUIL, poste3: FAUTEUIL, comptoir: { prix: [100, 220], effet: 'Pourboires +20 %, clients plus patients.' } };
+const NEUF = { poste2: 120, poste3: 200, cafe: 90 };
+// Prix de revente : la moitié de tout ce qu'on y a mis. Rien pour ce qui est indispensable.
+export function reprise(it, items) {
+  const base = NEUF[it.t] ?? M[it.t].price; if (!base || (it.t === 'comptoir' && items.filter(i => i.t === 'comptoir').length < 2)) return 0;
+  return Math.floor((base + (AMELIO[it.t]?.prix.slice(0, (it.niv || 1) - 1).reduce((a, b) => a + b, 0) || 0)) / 2);
+}

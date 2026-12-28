@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Le Studio</title>
-<meta name="claude:search" content="Jeu de salon de coiffure en 3D, en français : on accueille des clients humains, on fait shampoings, vraies coupes aux ciseaux et à la tondeuse, couleurs, lissages et boucles, mèche par mèche. Village pastel tout rond et dialogues en bulles, dans l'esprit d'une simulation de vie douillette (cozy game, hair salon game). On crée son personnage (visage, cheveux, tenue) et le salon se personnalise : meubles, tapis, papiers peints, sols, enseigne. Avec boutique, album photo et journées.">
+<meta name="claude:search" content="Jeu de salon de coiffure en 3D, en français : on accueille des clients humains, on fait shampoings, vraies coupes aux ciseaux et à la tondeuse, couleurs, lissages et boucles, mèche par mèche. Village pastel tout rond et dialogues en bulles, dans l'esprit d'une simulation de vie douillette (cozy game, hair salon game). On crée son personnage (visage, cheveux, tenue) et le salon se personnalise : meubles, tapis, papiers peints, sols, enseigne. On agrandit le salon, on recrute une équipe et on améliore ses postes. Avec boutique, album photo et journées.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a9e0ee">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +14,7 @@
 <script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.invite = e; });</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 <canvas id="jeu" aria-label="Le salon de coiffure"></canvas>
@@ -38,7 +38,7 @@
 <section id="atelier" hidden>
   <div class="at-haut"><h2 id="at-titre"></h2><p id="at-conseil"></p><ol id="at-etapes"></ol><div id="jauge" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
   <figure id="modele" hidden><canvas id="modele-img" width="180" height="180"></canvas><figcaption id="modele-nom">Modèle</figcaption></figure>
-  <div class="at-cote"><button id="aide" class="rond" aria-label="Afficher le guide" aria-pressed="true"></button><button id="annuler" class="rond" aria-label="Annuler le dernier geste"></button></div>
+  <div class="at-cote"><button id="loupe" class="rond" aria-label="Se rapprocher"></button><button id="aide" class="rond" aria-label="Afficher le guide" aria-pressed="true"></button><button id="annuler" class="rond" aria-label="Annuler le dernier geste"></button></div>
   <button id="tour-g" class="rond tour" aria-label="Tourner à gauche"></button><button id="tour-d" class="rond tour" aria-label="Tourner à droite"></button><button id="tour-h" class="rond tour" aria-label="Voir de plus haut"></button><button id="tour-b" class="rond tour" aria-label="Voir de plus bas"></button>
   <div class="at-bas"><div id="plateau"></div><button id="at-fin" class="btn">Terminer</button></div>
 </section>
@@ -57,7 +57,7 @@
   <div class="deco-haut"><span class="pilule"><i id="deco-piece"></i><b id="deco-pieces">0</b></span><span class="pilule" id="deco-charme"></span><button id="deco-fin" class="btn">Terminé</button></div>
   <div id="deco-bas">
     <p id="deco-astuce">Touche un objet du salon pour le déplacer, ou choisis-en un nouveau.</p>
-    <div id="deco-outils" hidden><b id="d-nom"></b><div id="d-teintes" class="teintes"></div><button id="d-tourner" class="rond" aria-label="Tourner"></button><button id="d-ranger" class="rond" aria-label="Ranger dans le stock"></button><button id="d-ok" class="rond" aria-label="Valider"></button></div>
+    <div id="deco-outils" hidden><b id="d-nom"></b><div id="d-teintes" class="teintes"></div><button id="d-tourner" class="rond" aria-label="Tourner"></button><button id="d-ranger" class="rond" aria-label="Ranger dans le stock"></button><button id="d-ok" class="rond" aria-label="Valider"></button><span class="d-actions"><button id="d-plus" class="btn petit"></button><button id="d-vendre" class="btn doux petit"></button></span></div>
     <div id="deco-onglets"></div><div id="deco-cartes"></div>
   </div>
 </section>
@@ -76,6 +76,6 @@
 addEventListener('error', function (e) { var c = document.getElementById('chargement'); if (c && !c.hidden) c.textContent = 'Le jeu n\'a pas pu démarrer. Il a besoin d\'un navigateur récent avec la 3D (WebGL 2).'; });
 addEventListener('unhandledrejection', function () {});
 </script>
-<script type="module" src="js/game.js?v=7"></script>
+<script type="module" src="js/game.js?v=8"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Le salon en « maison de poupée », posé dans un petit village.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { seeded, rand } from './util.js?v=7';
+import { seeded, rand } from './util.js?v=8';
 
 // Le monde s'enroule doucement vers l'horizon.
 THREE.ShaderChunk.project_vertex += `
@@ -56,8 +56,8 @@ export function buildWorld(scene) {
   const path = '#ead7a4';
   for (let i = 0; i < 24; i++) { const x = -14 + i * 1.5, s = mesh(cyl(.92, .92, .07, 18), i % 2 ? path : '#e2cc95', x, -.035 + (i % 2) * .02, 7.3 + Math.sin(i) * .25, scene, false); s.scale.z = .8; }
   for (let i = 0; i < 3; i++) mesh(cyl(.8, .8, .07, 18), i % 2 ? path : '#e2cc95', 2.6 + 0, -.02 + (i % 2) * .02, 4.6 + i * 1.0, scene, false);
-  const kinds = ['rond', 'fruit', 'cerisier', 'sapin'];
-  [[-8.2, -1, 1.2, 2], [-9.6, 3, 1, 1], [-8, 5.0, .8, 3], [8.4, 1.8, 1.15, 0], [9.6, -2.4, 1.3, 2], [7.7, 4.8, .8, 1], [-12.5, -4, 1.5, 0], [13, -4, 1.5, 3], [-6.4, -7, 1.5, 3], [6.8, -7, 1.5, 1], [-1.5, -8.5, 1.7, 2], [2.6, -8, 1.6, 0], [-12, 9.6, 1.1, 0], [12.5, 4, 1.2, 2]].forEach(([x, z, s, k]) => tree(x, z, s, scene, kinds[k], r));
+  const arbres = [], kinds = ['rond', 'fruit', 'cerisier', 'sapin'];
+  [[-8.2, -1, 1.2, 2], [-9.6, 3, 1, 1], [-8, 5.0, .8, 3], [8.4, 1.8, 1.15, 0], [9.6, -2.4, 1.3, 2], [7.7, 4.8, .8, 1], [-12.5, -4, 1.5, 0], [13, -4, 1.5, 3], [-6.4, -7, 1.5, 3], [6.8, -7, 1.5, 1], [-1.5, -8.5, 1.7, 2], [2.6, -8, 1.6, 0], [-12, 9.6, 1.1, 0], [12.5, 4, 1.2, 2]].forEach(([x, z, s, k]) => arbres.push(tree(x, z, s, scene, kinds[k], r)));
   for (let i = 0; i < 26; i++) { const a = -18 + r() * 36, z = -13 - r() * 16; tree(a * 1.6, z, 1.2 + r() * .9, scene, kinds[(r() * 4) | 0], r); }
   // Maisons du village
   [[-11.5, -10, '#fff1d6', '#5aa9c9'], [11.5, -10.5, '#ffe0dc', '#7e9f57'], [-20, -17, '#e6f0ff', '#e58a55'], [20, -18, '#fff1d6', '#c9657a']].forEach(([x, z, c, t]) => {
@@ -68,7 +68,7 @@ export function buildWorld(scene) {
   // Fleurs et touffes
   const fl = (n, geo, color, y, f) => { const im = new THREE.InstancedMesh(geo, mat(color), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { const [x, z] = f(i); m.makeScale(1, 1, 1).setPosition(x, y, z); im.setMatrixAt(i, m); } scene.add(im); };
   for (const [c, s] of [['#ff8fa3', 1], ['#ffd84f', 2], ['#ffffff', 3], ['#b48bf0', 4]]) {
-    const q = seeded(s * 77), pts = Array.from({ length: 24 }, () => { let x, z; do { x = -15 + q() * 30; z = -6 + q() * 17; } while ((Math.abs(x) < 6.6 && z < 4.6) || (z > 6 && z < 8.5) || (Math.abs(x - 2.6) < 1.3 && z > 3)); return [x, z]; });
+    const q = seeded(s * 77), pts = Array.from({ length: 24 }, () => { let x, z; do { x = -15 + q() * 30; z = -6 + q() * 17; } while ((Math.abs(x) < 9.6 && z < 4.6) || (z > 6 && z < 8.5) || (Math.abs(x - 2.6) < 1.3 && z > 3)); return [x, z]; });
     fl(24, new THREE.SphereGeometry(.13, 8, 6).scale(1, .6, 1), c, .3, i => pts[i]); fl(24, cyl(.025, .025, .34, 5), '#5cab4a', .12, i => pts[i]);
   }
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (6.7 + i * .9); mesh(rbox(.14, .8, .14, .05), '#fff7ea', x, .36, 5.7, scene); if (i < 4) { mesh(rbox(.9, .1, .07, .03), '#fff7ea', x + s * .45, .5, 5.7, scene); mesh(rbox(.9, .1, .07, .03), '#fff7ea', x + s * .45, .25, 5.7, scene); } }
@@ -77,34 +77,33 @@ export function buildWorld(scene) {
   // Papillons
   for (let i = 0; i < 3; i++) { const g = new THREE.Group(), c = ['#ffd84f', '#8ed3f5', '#ffa6c1'][i], wg = new THREE.CircleGeometry(.16, 12); scene.add(g); const a = mesh(wg, mat(c, { side: 2 }), 0, 0, 0, g, false), b = mesh(wg, a.material, 0, 0, 0, g, false); a.geometry = wg.clone().translate(.15, 0, 0); b.geometry = wg.clone().translate(-.15, 0, 0); const p = rand(9); W.anim.push((dt, t) => { const f = Math.sin(t * 18 + i) * 1.1; a.rotation.y = f; b.rotation.y = -f; g.rotation.x = -.8; g.position.set([-8, 7.6, -5][i] + Math.sin(t * .5 + p) * 1.6, 1.2 + Math.sin(t * 1.7 + p) * .35, [3, 3.6, 5.9][i] + Math.cos(t * .4 + p) * 1); }); }
 
-  // Salon : sol et murs
-  mesh(rbox(12.2, .3, 8.2, .12), '#c9895a', 0, -.16, 0, scene);
-  const own = c => new THREE.MeshLambertMaterial({ color: c }), roofM = own('#e0697c'), signM = own('#c9566a'), woodM = own('#fff7ea');
-  const surf = (w, h) => mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial(), 0, 0, 0, scene, false);
-  const floor = surf(11.6, 7.6); floor.position.y = .005; floor.rotation.x = -Math.PI / 2;
-  const back = surf(11.6, 3.5); back.position.set(0, 1.75, -3.6); const L = surf(7.4, 3.5); L.position.set(-5.8, 1.75, 0); L.rotation.y = Math.PI / 2; const R = surf(7.4, 3.5); R.position.set(5.8, 1.75, 0); R.rotation.y = -Math.PI / 2;
-  mesh(rbox(12.1, 3.6, .3, .08), '#fff1dc', 0, 1.75, -3.78, scene); mesh(rbox(.3, 3.6, 7.8, .08), '#fff1dc', -5.97, 1.75, 0, scene); mesh(rbox(.3, 3.6, 7.8, .08), '#fff1dc', 5.97, 1.75, 0, scene);
-  // Plinthe et lambris
-  for (const [w, x, z, ry] of [[11.6, 0, -3.56, 0], [7.4, -5.76, 0, Math.PI / 2], [7.4, 5.76, 0, Math.PI / 2]]) { mesh(rbox(w, .8, .08, .03), woodM, x, .4, z, scene, false).rotation.y = ry; mesh(rbox(w, .08, .14, .03), '#f0c892', x, .82, z, scene, false).rotation.y = ry; }
-  // Toit et enseigne
-  mesh(rbox(12.7, .34, .8, .15), roofM, 0, 3.7, -3.75, scene); for (const s of [-1, 1]) { mesh(rbox(.8, .34, 8.1, .15), roofM, s * 5.97, 3.7, 0, scene); mesh(cyl(.07, .07, .7, 10), signM, s * 1.8, 3.95, -3.6, scene); }
-  mesh(rbox(4.8, 1.25, .22, .2), signM, 0, 4.55, -3.6, scene); const face = mesh(new THREE.PlaneGeometry(4.6, 1.1), new THREE.MeshLambertMaterial(), 0, 4.55, -3.48, scene, false);
-  // Enseigne de barbier
-  const pole = tex(64, 64, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); for (let i = -2; i < 4; i++) { c.fillStyle = i % 2 ? '#e4574c' : '#3f7fc4'; c.beginPath(); c.moveTo(0, i * 32); c.lineTo(64, i * 32 + 32); c.lineTo(64, i * 32 + 48); c.lineTo(0, i * 32 + 16); c.fill(); } }, 1, 2);
-  mesh(cyl(.2, .2, 1.3), new THREE.MeshLambertMaterial({ map: pole }), 6.0, 1.7, 4.05, scene); mesh(sph(.23), '#ffd166', 6.0, 2.42, 4.05, scene); mesh(sph(.23), '#ffd166', 6.0, 1.0, 4.05, scene); W.anim.push(dt => { pole.offset.y += dt * .25; });
-
-  // Fenêtres
-  const win = (x, y, z, ry) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); mesh(rbox(1.7, 1.5, .1, .2), '#fff7ea', 0, 0, 0, g); mesh(rbox(1.45, 1.25, .06, .14), new THREE.MeshBasicMaterial({ color: '#c8effa' }), 0, 0, .04, g, false); mesh(rbox(.07, 1.3, .06, .02), '#fff7ea', 0, 0, .08, g); mesh(rbox(1.5, .07, .06, .02), '#fff7ea', 0, 0, .08, g); mesh(rbox(1.8, .1, .3, .04), '#f0c892', 0, -.78, .12, g); };
-  win(-5.74, 2.1, .6, Math.PI / 2); win(5.74, 2.2, .9, -Math.PI / 2);
-
-  mesh(rbox(1.9, .06, .8, .03), '#7fc7c0', 2.6, .02, 3.55, scene, false); mesh(rbox(1.6, .02, .55, .01), '#a6dcd6', 2.6, .055, 3.55, scene, false);
+  // Salon : la coque est reconstruite quand on agrandit (hx = demi-largeur).
+  const own = c => new THREE.MeshLambertMaterial({ color: c }), roofM = own('#e0697c'), signM = own('#c9566a'), woodM = own('#fff7ea'), mapped = () => new THREE.MeshLambertMaterial();
+  const pole = tex(64, 64, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); for (let i = -2; i < 4; i++) { c.fillStyle = i % 2 ? '#e4574c' : '#3f7fc4'; c.beginPath(); c.moveTo(0, i * 32); c.lineTo(64, i * 32 + 32); c.lineTo(64, i * 32 + 48); c.lineTo(0, i * 32 + 16); c.fill(); } }, 1, 2), poleM = new THREE.MeshLambertMaterial({ map: pole }); W.anim.push(dt => { pole.offset.y += dt * .25; });
+  const murM = mapped(), coteM = mapped(), solM = mapped(), faceM = mapped(), vitre = new THREE.MeshBasicMaterial({ color: '#c8effa' }); let coque = null, larg = 11.6;
+  W.setSize = hx => {
+    if (coque) { coque.removeFromParent(); coque.traverse(o => o.geometry?.dispose()); } const S = coque = new THREE.Group(), w = larg = hx * 2; scene.add(S);
+    mesh(rbox(w + .6, .3, 8.2, .12), '#c9895a', 0, -.16, 0, S);
+    const surf = (a, b, m) => mesh(new THREE.PlaneGeometry(a, b), m, 0, 0, 0, S, false);
+    const floor = surf(w, 7.6, solM); floor.position.y = .005; floor.rotation.x = -Math.PI / 2;
+    surf(w, 3.5, murM).position.set(0, 1.75, -3.6); for (const k of [-1, 1]) { const c = surf(7.4, 3.5, coteM); c.position.set(k * hx, 1.75, 0); c.rotation.y = -k * Math.PI / 2; }
+    mesh(rbox(w + .5, 3.6, .3, .08), '#fff1dc', 0, 1.75, -3.78, S); for (const k of [-1, 1]) mesh(rbox(.3, 3.6, 7.8, .08), '#fff1dc', k * (hx + .17), 1.75, 0, S);
+    for (const [l, x, z, ry] of [[w, 0, -3.56, 0], [7.4, -hx + .04, 0, Math.PI / 2], [7.4, hx - .04, 0, Math.PI / 2]]) { mesh(rbox(l, .8, .08, .03), woodM, x, .4, z, S, false).rotation.y = ry; mesh(rbox(l, .08, .14, .03), '#f0c892', x, .82, z, S, false).rotation.y = ry; }
+    mesh(rbox(w + 1.1, .34, .8, .15), roofM, 0, 3.7, -3.75, S); for (const k of [-1, 1]) { mesh(rbox(.8, .34, 8.1, .15), roofM, k * (hx + .17), 3.7, 0, S); mesh(cyl(.07, .07, .7, 10), signM, k * 1.8, 3.95, -3.6, S); }
+    mesh(rbox(4.8, 1.25, .22, .2), signM, 0, 4.55, -3.6, S); mesh(new THREE.PlaneGeometry(4.6, 1.1), faceM, 0, 4.55, -3.48, S, false);
+    const px = hx + .2; mesh(cyl(.2, .2, 1.3), poleM, px, 1.7, 4.05, S); mesh(sph(.23), '#ffd166', px, 2.42, 4.05, S); mesh(sph(.23), '#ffd166', px, 1.0, 4.05, S);
+    const win = (x, y, z, ry) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; S.add(g); mesh(rbox(1.7, 1.5, .1, .2), '#fff7ea', 0, 0, 0, g); mesh(rbox(1.45, 1.25, .06, .14), vitre, 0, 0, .04, g, false); mesh(rbox(.07, 1.3, .06, .02), '#fff7ea', 0, 0, .08, g); mesh(rbox(1.5, .07, .06, .02), '#fff7ea', 0, 0, .08, g); mesh(rbox(1.8, .1, .3, .04), '#f0c892', 0, -.78, .12, g); };
+    win(-hx + .06, 2.1, .6, Math.PI / 2); win(hx - .06, 2.2, .9, -Math.PI / 2);
+    mesh(rbox(1.9, .06, .8, .03), '#7fc7c0', 2.6, .02, 3.55, S, false); mesh(rbox(1.6, .02, .55, .01), '#a6dcd6', 2.6, .055, 3.55, S, false);
+    arbres.forEach(a => { const { x, z } = a.position; a.visible = !(Math.abs(x) < hx + 1.7 && z > -5 && z < 5.6 && hx > 6); }); // on fait de la place
+  };
 
   // Papier peint, sol, boiseries, toit et enseigne choisis par le joueur.
-  const cover = (o, w, h, canvas, n) => { o.material.map?.dispose(); const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w * n, h * n); t.anisotropy = 8; o.material.map = t; o.material.needsUpdate = true; };
-  W.setWall = (canvas, n) => { cover(back, 11.6, 3.5, canvas, n); cover(L, 7.4, 3.5, canvas, n); cover(R, 7.4, 3.5, canvas, n); };
-  W.setFloor = (canvas, n) => cover(floor, 11.6, 7.6, canvas, n);
+  const cover = (m, w, h, canvas, n) => { m.map?.dispose(); const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w * n, h * n); t.anisotropy = 8; m.map = t; m.needsUpdate = true; };
+  W.setWall = (canvas, n) => { cover(murM, larg, 3.5, canvas, n); cover(coteM, 7.4, 3.5, canvas, n); };
+  W.setFloor = (canvas, n) => cover(solM, larg, 7.6, canvas, n);
   W.setWood = c => woodM.color.set(c);
-  W.setRoof = (c, name) => { roofM.color.set(c); signM.color.set(c).multiplyScalar(.82); face.material.map?.dispose(); face.material.map = signTex(name, c); face.material.needsUpdate = true; };
+  W.setRoof = (c, name) => { roofM.color.set(c); signM.color.set(c).multiplyScalar(.82); faceM.map?.dispose(); faceM.map = signTex(name, c); faceM.needsUpdate = true; };
 
   // La lumière suit la journée : matin clair, fin d'après-midi dorée.
   const cA = new THREE.Color('#a9e0ee'), cB = new THREE.Color('#ffd2a6'), sA = new THREE.Color('#fff0d0'), sB = new THREE.Color('#ffb877');

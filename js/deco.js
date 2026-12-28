@@ -1,31 +1,32 @@
 // Mode décoration : poser, déplacer, tourner, recolorer ; murs, sols et enseigne.
 import * as THREE from '../vendor/three.module.min.js';
-import { MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=7';
-import { build } from './piece.js?v=7';
-import { $, el, icon, toast } from './ui.js?v=7';
-import { ICON } from './icons.js?v=7';
-import { play } from './audio.js?v=7';
-import { clamp } from './util.js?v=7';
+import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=8';
+import { build } from './piece.js?v=8';
+import { $, el, icon, toast } from './ui.js?v=8';
+import { ICON } from './icons.js?v=8';
+import { play } from './audio.js?v=8';
+import { clamp } from './util.js?v=8';
 
 const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Papier peint'], ['sol', 'Sol'], ['enseigne', 'Façade']];
 export class DecoMode {
-  constructor({ renderer, canvas, cam, room, save, store, resize }) {
-    Object.assign(this, { renderer, canvas, cam, room, save, store, resize }); this.active = false; this.tab = 'meuble'; this.sel = null; this.thumbs = {}; this.ray = new THREE.Raycaster(); this.t = 0;
+  constructor({ renderer, canvas, cam, room, save, store, resize, occupe }) {
+    Object.assign(this, { renderer, canvas, cam, room, save, store, resize, occupe }); this.panX = 0; this.active = false; this.tab = 'meuble'; this.sel = null; this.thumbs = {}; this.ray = new THREE.Raycaster(); this.t = 0;
     this.mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#4fc26a', transparent: true, opacity: .45, depthWrite: false })); this.mark.renderOrder = 2; this.mark.visible = false; room.scene.add(this.mark);
     $('deco-onglets').replaceChildren(...TABS.map(([k, n]) => { const b = el('button', 'onglet', n); b.dataset.k = k; b.onclick = () => { play('tap'); this.show(k); }; return b; }));
     $('deco-fin').onclick = () => { play('etape'); this.close(); };
     $('deco-piece').innerHTML = ICON.piece; $('d-tourner').innerHTML = ICON.droite; $('d-ranger').innerHTML = ICON.ranger; $('d-ok').innerHTML = ICON.ok;
-    $('d-tourner').onclick = () => this.rotate(); $('d-ranger').onclick = () => this.stow(); $('d-ok').onclick = () => { play('tap'); this.select(null); };
+    $('d-tourner').onclick = () => this.rotate(); $('d-ranger').onclick = () => this.stow(); $('d-plus').onclick = () => this.ameliorer(); $('d-vendre').onclick = () => this.vendre(); $('d-ok').onclick = () => { play('tap'); this.select(null); };
     canvas.addEventListener('pointerdown', e => { if (!this.active) return; try { canvas.setPointerCapture(e.pointerId); } catch {} this.down(e); });
-    canvas.addEventListener('pointermove', e => { if (this.active && this.drag) this.move(e); });
-    for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { if (this.active && this.drag) this.drop(); });
+    canvas.addEventListener('pointermove', e => { if (this.active && this.drag) this.move(e); else if (this.active && this.pan) this.panX = this.borne(this.pan.x - (e.offsetX - this.pan.sx) / canvas.clientWidth * this.vue); });
+    for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { this.pan = null; if (this.active && this.drag) this.drop(); });
     addEventListener('keydown', e => {
       if (!this.active || e.target.tagName === 'INPUT') return; const it = this.sel, d = { ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, -.25], ArrowDown: [0, .25] }[e.key];
       if (e.key === 'Escape') return it ? this.select(null) : this.close(); if (!it) return;
       if (d) { e.preventDefault(); const old = { ...it }; it.x += it.m && it.m !== 'b' ? (it.m === 'l' ? -d[0] : d[0]) : d[0]; it.m ? it.y -= d[1] : it.z += d[1]; this.settle(old); } else if (e.key.toLowerCase() === 'r') this.rotate(); else if (e.key === 'Delete' || e.key === 'Backspace') this.stow();
     });
   }
-  open(done) { this.active = true; this.done = done; $('deco').hidden = false; this.show(this.tab); this.info(); }
+  borne(x) { const m = Math.max(0, this.room.hx + .6 - this.vue / 2); return clamp(x, -m, m); }
+  open(done) { this.active = true; this.panX = 0; this.done = done; $('deco').hidden = false; this.show(this.tab); this.info(); }
   close() { this.select(null); this.revert(); this.active = false; this.mark.visible = false; $('deco').hidden = true; this.keep(); this.done?.(); }
   keep() { this.room.map(); this.store(); }
   info() { const c = this.room.charm(); $('deco-pieces').textContent = this.save.coins; $('deco-charme').textContent = `Charme ${c} : pourboires +${c * 2} %`; }
@@ -54,8 +55,8 @@ export class DecoMode {
   revert() { if (this.trying) { this.trying = null; this.room.style(); } }
   buy(m) {
     const D = this.room.deco, free = D.stock[m.id] > 0; if (!free && this.save.coins < m.price) return this.pay(m.price);
-    const it = this.room.place(m.id); if (!it) { toast('Plus de place ! Range d\'abord un meuble.', 'mal'); play('bof'); return; }
-    if (free) { D.stock[m.id]--; play('pop'); } else this.pay(m.price); this.show(this.tab); this.select(it); this.store(); this.info();
+    const it = this.room.place(m.id, m.cat === 'mural' ? null : [this.panX + (m.cat === 'tapis' ? .4 : -1), m.cat === 'tapis' ? 1.4 : 1.6]); if (!it) { toast('Plus de place ! Range d\'abord un meuble.', 'mal'); play('bof'); return; }
+    if (free) { D.stock[m.id]--; play('pop'); } else this.pay(m.price); this.show(this.tab); this.select(it); if (it.m !== 'l' && it.m !== 'r' && Math.abs(it.x - this.panX) > this.vue / 2 - 1) this.panX = this.borne(it.x); this.store(); this.info();
   }
   thumb(m) { // petite photo 3D de chaque objet
     if (this.thumbs[m.id]) return this.thumbs[m.id]; const R = this.renderer, s = this.ts ||= (() => { const s = new THREE.Scene(); s.background = new THREE.Color('#fbeed8'); s.add(new THREE.HemisphereLight('#fff', '#e8d3b0', 2.6)); const d = new THREE.DirectionalLight('#fff4e0', 1.9); d.position.set(-2, 4, 5); s.add(d); return s; })();
@@ -67,18 +68,33 @@ export class DecoMode {
   // ---- Manipulation dans la pièce
   select(it) {
     if (this.sel && this.sel !== it && this.room.groups.has(this.sel)) this.room.pose(this.sel); this.sel = it; $('deco-outils').hidden = !it; $('deco-astuce').hidden = !!it; if (!it) { this.mark.visible = false; return; }
-    const d = M[it.t]; $('d-nom').textContent = d.name; $('d-tourner').hidden = !!it.m; $('d-ranger').hidden = d.cat === 'poste' && it.t !== 'cafe';
+    const d = M[it.t]; $('d-nom').textContent = d.name; $('d-tourner').hidden = !!it.m; $('d-ranger').hidden = !this.rangeable(it); this.boutons();
     $('d-teintes').replaceChildren(...d.cols.map((c, i) => { const b = el('button', 'teinte'); b.style.setProperty('--c', c); b.setAttribute('aria-label', `Couleur ${i + 1}`); b.setAttribute('aria-pressed', (it.c || 0) === i); b.onclick = () => { it.c = i; play('pop'); this.room.show(it); this.store(); [...$('d-teintes').children].forEach((x, k) => x.setAttribute('aria-pressed', k === i)); }; return b; }));
     $('d-teintes').scrollLeft = 0; this.bad = null; this.outline();
+  }
+  rangeable(it) { return !(M[it.t].cat === 'poste' && it.t !== 'cafe') && !(it.t === 'comptoir' && ((it.niv || 1) > 1 || this.room.deco.items.filter(i => i.t === 'comptoir').length < 2)); }
+  // Boutons « améliorer » et « vendre » de l'objet choisi.
+  boutons() {
+    const it = this.sel, a = AMELIO[it.t], n = it.niv || 1, p = $('d-plus'), v = $('d-vendre'), gain = reprise(it, this.room.deco.items); this.sur = false;
+    p.hidden = !a; if (a) { const s = el('span', 'niveaux', '★★★'.slice(0, n) + '☆☆☆'.slice(n)); s.setAttribute('aria-label', `Niveau ${n} sur 3`); p.disabled = n > 2; p.replaceChildren(s, document.createTextNode(n > 2 ? 'Au maximum' : `Améliorer ${a.prix[n - 1]}`)); if (n < 3) p.append(icon('piece')); p.title = a.effet; }
+    v.hidden = !gain; if (gain) { v.replaceChildren(document.createTextNode(`Vendre +${gain}`), icon('piece')); }
+  }
+  ameliorer() {
+    const it = this.sel, a = AMELIO[it?.t], n = it?.niv || 1; if (!a || n > 2 || !this.pay(a.prix[n - 1])) return; it.niv = n + 1; this.room.show(it); play('bravo'); toast(`Niveau ${n + 1} !`, 'bien'); this.boutons(); this.store(); this.info();
+  }
+  vendre() { // deux appuis, pour ne rien vendre par erreur
+    const it = this.sel, gain = it && reprise(it, this.room.deco.items); if (!gain) return; if (this.occupe(it.t)) { toast('Un client est installé ici. Attends qu\'il ait fini.', 'mal'); play('bof'); return; }
+    if (!this.sur) { this.sur = true; $('d-vendre').textContent = 'Vraiment vendre ?'; play('tap'); return; }
+    this.select(null); this.room.remove(it); this.save.coins += gain; const o = { poste2: 'fauteuil2', poste3: 'fauteuil3', cafe: 'cafe' }[it.t]; if (o) this.save.owned = this.save.owned.filter(x => x !== o); play('piece'); toast(`Vendu ! +${gain} pièces`, 'bien'); this.store(); this.info(); this.show(this.tab);
   }
   hitRay(e) { this.ray.setFromCamera(new THREE.Vector2(e.offsetX / this.canvas.clientWidth * 2 - 1, 1 - e.offsetY / this.canvas.clientHeight * 2), this.cam); return this.ray.ray; }
   floorAt(e) { return this.hitRay(e).intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); }
   wallAt(e) { // le premier mur touché, dans ses limites
-    const r = this.hitRay(e), all = [['b', new THREE.Plane(new THREE.Vector3(0, 0, 1), 3.56), 'x', 5.8], ['l', new THREE.Plane(new THREE.Vector3(1, 0, 0), 5.75), 'z', 3.7], ['r', new THREE.Plane(new THREE.Vector3(-1, 0, 0), 5.75), 'z', 3.7]]; let best = null, m = 1e9;
+    const r = this.hitRay(e), hx = this.room.hx, all = [['b', new THREE.Plane(new THREE.Vector3(0, 0, 1), 3.56), 'x', hx], ['l', new THREE.Plane(new THREE.Vector3(1, 0, 0), hx - .05), 'z', 3.7], ['r', new THREE.Plane(new THREE.Vector3(-1, 0, 0), hx - .05), 'z', 3.7]]; let best = null, m = 1e9;
     for (const [k, p, ax, lim] of all) { const q = r.intersectPlane(p, new THREE.Vector3()); if (!q) continue; const out = Math.max(0, Math.abs(q[ax]) - lim) + Math.max(0, q.y - 3.6) + Math.max(0, .4 - q.y); if (out < m - .01) { m = out; best = { m: k, x: q[ax], y: q.y }; } } return best;
   }
   down(e) {
-    if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); this.hitRay(e); const h = this.ray.intersectObjects([...this.room.groups.values()], true)[0], it = h?.object.userData.item; if (!it) return this.select(null);
+    if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); this.hitRay(e); const h = this.ray.intersectObjects([...this.room.groups.values()], true)[0], it = h?.object.userData.item; if (!it) { this.pan = { sx: e.offsetX, x: this.panX }; return this.select(null); }
     if (it !== this.sel) { play('tap'); this.select(it); } const p = it.m ? this.wallAt(e) : this.floorAt(e); if (!p) return; this.drag = { old: { ...it }, dx: it.x - p.x, dy: it.m ? it.y - p.y : 0, dz: it.m ? 0 : it.z - p.z, m: it.m, sx: e.offsetX, sy: e.offsetY };
   }
   move(e) {
@@ -91,10 +107,10 @@ export class DecoMode {
   rotate() { // essaie les quatre sens ; décale un peu si le meuble touche un mur
     const it = this.sel; if (!it || it.m) return; const old = { ...it }; for (let k = 1; k < 4; k++) { Object.assign(it, old); it.r = (old.r + k) % 4; this.room.clampItem(it); if (!this.room.refuse(it)) { play('pop'); this.room.pose(it); this.outline(); this.keep(); return; } } Object.assign(it, old); toast('Pas assez de place pour tourner', 'mal'); play('bof');
   }
-  stow() { const it = this.sel; if (!it || (M[it.t].cat === 'poste' && it.t !== 'cafe')) return; const D = this.room.deco; this.select(null); this.room.remove(it); D.stock[it.t] = (D.stock[it.t] || 0) + 1; play('pop'); toast('Rangé dans ton stock'); this.store(); this.info(); this.show(this.tab); }
+  stow() { const it = this.sel; if (!it || !this.rangeable(it)) return; const D = this.room.deco; this.select(null); this.room.remove(it); D.stock[it.t] = (D.stock[it.t] || 0) + 1; play('pop'); toast('Rangé dans ton stock'); this.store(); this.info(); this.show(this.tab); }
   outline() {
     const it = this.sel, d = M[it.t], m = this.mark; m.visible = true; m.material.color.set(this.bad ? '#ef4d5e' : '#4fc26a');
-    if (it.m) { m.scale.set(d.w + .16, d.h + .16, 1); m.rotation.set(0, it.m === 'b' ? 0 : it.m === 'l' ? Math.PI / 2 : -Math.PI / 2, 0); it.m === 'b' ? m.position.set(it.x, it.y, -3.555) : m.position.set(it.m === 'l' ? -5.74 : 5.74, it.y, it.x); }
+    if (it.m) { m.scale.set(d.w + .16, d.h + .16, 1); m.rotation.set(0, it.m === 'b' ? 0 : it.m === 'l' ? Math.PI / 2 : -Math.PI / 2, 0); it.m === 'b' ? m.position.set(it.x, it.y, -3.555) : m.position.set((it.m === 'l' ? -1 : 1) * (this.room.hx - .06), it.y, it.x); }
     else { const r = this.room.rect(it); m.scale.set(r[2] - r[0] + .12, r[3] - r[1] + .12, 1); m.rotation.set(-Math.PI / 2, 0, 0); m.position.set(it.x, .05, it.z); }
   }
   update(dt) { this.t += dt; const it = this.sel; if (it) this.room.pose(it, it.m ? .03 : this.drag?.on ? .16 : .04 + Math.abs(Math.sin(this.t * 3)) * .04); }

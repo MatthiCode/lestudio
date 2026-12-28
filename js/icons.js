@@ -11,6 +11,7 @@ export const ICON = {
   sac: svg(24, `<g ${S}><path d="M5 8h14l1 12.500H4zM8.500 10V6.500a3.500 3.500 0 0 1 7 0V10"/></g>`),
   haut: svg(24, `<g ${S}><path d="M5 14.500l7-7 7 7"/></g>`),
   bas: svg(24, `<g ${S}><path d="M5 9.500l7 7 7-7"/></g>`),
+  loupe: svg(24, `<g ${S}><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 20.500 20.500M10.500 8v5M8 10.500h5"/></g>`),
   ranger: svg(24, `<g ${S}><path d="M4 12v7.500h16V12M12 3v11M8 10.500l4 4 4-4"/></g>`),
   de: svg(24, `<g ${S}><rect x="4" y="4" width="16" height="16" rx="4"/></g><g fill="currentColor"><circle cx="8.700" cy="8.700" r="1.600"/><circle cx="15.300" cy="15.300" r="1.600"/><circle cx="12" cy="12" r="1.600"/></g>`),
   perso: svg(24, `<g ${S}><circle cx="12" cy="8" r="4.500"/><path d="M4 20.500c.800-4.500 4-6 8-6s7.200 1.500 8 6"/></g>`),
