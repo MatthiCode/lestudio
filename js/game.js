@@ -1,20 +1,23 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=5';
-import { buildWorld } from './world.js?v=5';
-import { Room, PORTE } from './piece.js?v=5';
-import { DecoMode } from './deco.js?v=5';
-import { Createur, creer } from './perso.js?v=5';
-import { installation } from './installer.js?v=5';
-import { DEPART, M, tile } from './meubles.js?v=5';
-import { Atelier } from './atelier.js?v=5';
-import { CUTS, SERVICES, SHOP, makeDay, wish, reaction, verdict } from './data.js?v=5';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=5';
-import { ICON } from './icons.js?v=5';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=5';
-import { clamp, lerp, rand, reduceMotion } from './util.js?v=5';
+import { Character } from './character.js?v=7';
+import { buildWorld } from './world.js?v=7';
+import { Room, PORTE } from './piece.js?v=7';
+import { DecoMode } from './deco.js?v=7';
+import { Createur, creer } from './perso.js?v=7';
+import { installation } from './installer.js?v=7';
+import { DEPART, M, tile } from './meubles.js?v=7';
+import { Atelier } from './atelier.js?v=7';
+import { CLIENTS, CUTS, SERVICES, SHOP, makeDay, verdict } from './data.js?v=7';
+import * as T from './textes.js?v=7';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=7';
+import { ICON } from './icons.js?v=7';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=7';
+import { clamp, lerp, rand, reduceMotion } from './util.js?v=7';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+// Anciennes parties : l'album dit qui est déjà venu.
+if (!save.visites) { save.visites = {}; save.album.slice().reverse().forEach(p => { const c = CLIENTS.find(x => x.name === p.nom); if (c) T.noter(save, c.id, p.n); }); }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { try { save.album.length = Math.min(4, save.album.length); localStorage.setItem(KEY, JSON.stringify(save)); } catch {} } };
 
 const canvas = $('jeu'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -100,8 +103,8 @@ async function interact(c) {
   if (busy) return; busy = true; goal = target = null; me.walk = 0; const mp = me.group.position, cp = c.actor.group.position; me.group.rotation.y = Math.atan2(cp.x - mp.x, cp.z - mp.z);
   try {
     if (c.state === 'attend') {
-      await say(c.who, c.c.hello); await say(c.who, wish(c.o));
-      if (await say({ name: save.perso?.nom || 'Toi', pitch: save.perso?.voix || 1.2, tint: save.perso?.tablier || '#4fb6a8', actor: me }, c.o.services.includes('coupe') ? CUTS[c.o.cut].tip : 'Installe-toi, on va prendre soin de toi.', { choices: [['C\'est parti !', true], ['Un petit instant', false]] })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
+      const deja = c.commande; await say(c.who, deja ? T.relance(save) : T.bonjour(save, c.c)); await say(c.who, c.commande ||= T.demande(save, c.o));
+      if (await say({ name: save.perso?.nom || 'Toi', pitch: save.perso?.voix || 1.2, tint: save.perso?.tablier || '#4fb6a8', actor: me }, T.reponse(save, c.o), { choices: T.choix(save) })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
       tickets();
     } else if (c.state === 'pret') await serve(c);
   } finally { busy = false; }
@@ -118,13 +121,13 @@ async function finish(c) {
   let after; await iris(() => { atelier.leave(); atelier.enter(c.actor); after = atelier.photo().toDataURL('image/jpeg', .8); atelier.leave(); atelier.reveal(c.actor, n >= 4 ? 'joie' : n === 3 ? 'normal' : 'triste', n >= 4); });
   const price = c.o.services.reduce((t, k) => t + SERVICES[k].price, 0), pay = Math.round(price * (.35 + .65 * avg / 100)), calm = 1 - clamp(c.wait / patience()), tip = Math.round(price * .25 * calm * (avg / 100) * (1 + room.charm() * .02));
   play(n >= 4 ? 'bravo' : n === 3 ? 'etape' : 'bof');
-  await say(c.who, reaction(avg));
+  await say(c.who, T.avis(save, c.c, c.o, avg));
   const card = $('bilan'); $('bilan-nom').textContent = c.c.name; $('bilan-mot').textContent = verdict(avg); $('bilan-avant').src = c.before; $('bilan-apres').src = after; $('bilan-etoiles').replaceChildren(stars(n));
   $('bilan-lignes').replaceChildren(...c.o.services.map((k, i) => { const li = el('li'); li.append(el('span', '', k === 'coupe' ? CUTS[c.o.cut].name : SERVICES[k].name), el('b', '', c.scores[i] + ' %')); return li; }), ...[['Prestation', pay], ['Pourboire', tip]].map(([t, v]) => { const li = el('li', 'sous'), b = el('b', '', '+' + v); b.append(icon('piece')); li.append(el('span', '', t), b); return li; }));
   card.hidden = false; play('flash'); await new Promise(r => { $('bilan-ok').onclick = r; $('bilan-ok').focus({ preventScroll: true }); }); card.hidden = true; play('piece');
-  save.coins += pay + tip; results.push({ n, gain: pay + tip }); save.marks = [...save.marks, n].slice(-30); save.album.unshift({ nom: c.c.name, coupe: c.o.services.includes('coupe') ? CUTS[c.o.cut].name : c.o.services.map(k => SERVICES[k].name).join(', '), n, jour: save.day, img: after }); save.album.length = Math.min(24, save.album.length); store();
+  save.coins += pay + tip; const mot = T.adieu(save, c.c, n); T.noter(save, c.c.id, n); results.push({ n, gain: pay + tip }); save.marks = [...save.marks, n].slice(-30); save.album.unshift({ nom: c.c.name, coupe: c.o.services.includes('coupe') ? CUTS[c.o.cut].name : c.o.services.map(k => SERVICES[k].name).join(', '), n, jour: save.day, img: after }); save.album.length = Math.min(24, save.album.length); store();
   await iris(() => { atelier.party = false; atelier.leave(); mode = 'salon'; hud(true); const p = room.spot(c.station), g = c.actor.group; g.position.set(p[0], 0, p[1]); g.rotation.y = 0; c.station = undefined; c.actor.pose = 'debout'; c.actor.setMood(n >= 3 ? 'joie' : 'triste'); });
-  await say(c.who, n >= 3 ? c.c.bye : 'Bon… au revoir. Je passe par la ruelle.');
+  await say(c.who, mot);
   c.goOut(); tickets(); hud(true);
   if (!queue.length && !clients.some(x => x.state !== 'part')) setTimeout(endDay, 1800);
 }
@@ -136,7 +139,7 @@ function startDay() {
 }
 async function endDay() {
   if (mode !== 'salon' || busy) { setTimeout(endDay, 500); return; } busy = true; const b = el('div', 'fin-jour'), gain = results.reduce((t, r) => t + r.gain, 0), moy = results.reduce((t, r) => t + r.n, 0) / results.length;
-  b.append(stars(Math.round(moy)), el('p', 'gros', `+${gain}`), el('p', '', moy >= 4 ? 'Tout le quartier parle de ton salon !' : moy >= 3 ? 'Une bonne journée. Les clients reviendront.' : 'Demain, on fera mieux. Les cheveux, ça repousse.')); b.querySelector('.gros').append(icon('piece'));
+  b.append(stars(Math.round(moy)), el('p', 'gros', `+${gain}`), el('p', '', T.bilanJour(save, moy))); b.querySelector('.gros').append(icon('piece'));
   const row = el('div', 'rang'), shop = el('button', 'btn doux', 'Boutique'), dec = el('button', 'btn doux', 'Décorer'), next = el('button', 'btn', 'Jour suivant'); row.append(shop, dec, next); b.append(row); save.day++; store();
   const show = () => { busy = true; next.onclick = modal('Fin de la journée', b, () => { busy = false; startDay(); }, true); }; show();
   shop.onclick = () => openShop(show); dec.onclick = () => { $('modale').hidden = true; busy = false; openDeco(show); };
@@ -167,13 +170,13 @@ $('b-boutique').onclick = () => { if (!busy) { play('tap'); openShop(); } };
 installation();
 $('b-album').onclick = () => { if (busy) return; play('tap'); const g = el('div', 'album'); if (!save.album.length) g.append(el('p', 'vide', 'Ton album est vide. Termine une coiffure pour y coller la première photo.')); save.album.forEach(p => { const f = el('figure'), i = el('img'), k = el('figcaption', '', p.nom); i.src = p.img; i.alt = `${p.nom}, ${p.coupe}`; k.append(el('span', '', `${p.coupe}, jour ${p.jour}`), stars(p.n)); f.append(i, k); g.append(f); }); modal('Album photo', g); };
 const snd = () => { $('b-son').innerHTML = ICON[isMuted() ? 'muet' : 'son']; $('b-son').setAttribute('aria-label', isMuted() ? 'Activer le son' : 'Couper le son'); }; $('b-son').onclick = () => { unlock(); toggleMute(); snd(); }; snd();
-$('b-boutique').insertAdjacentHTML('afterbegin', ICON.sac); $('b-deco').insertAdjacentHTML('afterbegin', ICON.rouleau); $('b-album').insertAdjacentHTML('afterbegin', ICON.album); $('h-piece').innerHTML = ICON.piece; $('h-etoile').innerHTML = ICON.etoile; $('tour-g').innerHTML = ICON.gauche; $('tour-d').innerHTML = ICON.droite; $('annuler').insertAdjacentHTML('afterbegin', ICON.annuler); $('aide').insertAdjacentHTML('afterbegin', ICON.aide);
+$('b-boutique').insertAdjacentHTML('afterbegin', ICON.sac); $('b-deco').insertAdjacentHTML('afterbegin', ICON.rouleau); $('b-album').insertAdjacentHTML('afterbegin', ICON.album); $('h-piece').innerHTML = ICON.piece; $('h-etoile').innerHTML = ICON.etoile; $('tour-g').innerHTML = ICON.gauche; $('tour-d').innerHTML = ICON.droite; $('tour-h').innerHTML = ICON.haut; $('tour-b').innerHTML = ICON.bas; $('annuler').insertAdjacentHTML('afterbegin', ICON.annuler); $('aide').insertAdjacentHTML('afterbegin', ICON.aide);
 $('bulle').onclick = () => nextDialog();
 addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && dialogOpen() && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); nextDialog(); } });
 
 const start = $('jouer'); start.textContent = save.day > 1 ? `Continuer, jour ${save.day}` : 'Ouvrir le salon'; start.disabled = false; $('chargement').hidden = true;
 start.onclick = async () => { unlock(); play('porte'); start.disabled = true; if (!save.perso) return openPerso(true); await iris(() => { $('titre').hidden = true; startDay(); }); };
-if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART(), perso: null }); store(); room.deco = save.deco; room.rebuild(); monPerso(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
+if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART(), perso: null, vu: {}, visites: {} }); store(); room.deco = save.deco; room.rebuild(); monPerso(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
 
 // ---- Déplacements : toucher le sol ou flèches / ZQSD
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), keys = {}; let hold = false;

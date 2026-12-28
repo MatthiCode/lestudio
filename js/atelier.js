@@ -1,11 +1,11 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=5';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=5';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=5';
-import { $, el, icon, toast, wait } from './ui.js?v=5';
-import { toolSvg } from './icons.js?v=5';
-import { play, loop, stopLoops } from './audio.js?v=5';
+import { BINS, GUARDS, MAXL } from './hair.js?v=7';
+import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=7';
+import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=7';
+import { $, el, icon, toast, wait } from './ui.js?v=7';
+import { toolSvg } from './icons.js?v=7';
+import { play, loop, stopLoops } from './audio.js?v=7';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -41,6 +41,7 @@ function decor(motif, n = 1) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; return t;
 }
 
+const PAS = .42, HAUT = PAS * 3, BAS = -PAS * 1.5; // inclinaison de la vue, en radians
 export class Atelier {
   constructor(renderer) {
     this.renderer = renderer; this.canvas = renderer.domElement; this.active = false;
@@ -50,32 +51,48 @@ export class Atelier {
     this.wall = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 17, 48, 1, true), new THREE.MeshBasicMaterial({ map: decor(), side: THREE.BackSide })); s.add(this.wall);
     const fl = new THREE.Mesh(new THREE.CircleGeometry(15, 48), new THREE.MeshBasicMaterial({ color: '#e6b27a' })); fl.rotation.x = -Math.PI / 2; fl.position.y = -8; s.add(fl);
     this.bits = new Pool(new THREE.CapsuleGeometry(.07, .26, 3, 6), 280, s); this.drops = new Pool(new THREE.SphereGeometry(.05, 8, 6), 220, s);
-    this.foam = null; this.yaw = this.yawT = 0; this.ptr = { x: 0, y: 0, down: false };
+    this.foam = null; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.doigts = new Map(); this.ptr = { x: 0, y: 0, down: false };
     const c = this.canvas;
-    c.addEventListener('pointerdown', e => { if (!this.active || !this.tool || this.locked) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch {} this.pid = e.pointerId; this.ptr.down = true; this.ptr.lx = this.ptr.ly = undefined; this.move(e, true); this.phase?.down?.(); });
-    c.addEventListener('pointermove', e => { if (this.active) this.move(e); });
-    const up = e => { if (!this.active || e.pointerId !== this.pid) return; this.ptr.down = false; stopLoops(); this.phase?.up?.(); };
+    c.addEventListener('pointerdown', e => {
+      if (!this.active || this.creation || this.wide || !this.tool || this.locked) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch {} this.doigts.set(e.pointerId, [e.offsetX, e.offsetY]);
+      if (this.doigts.size > 1) { // deuxième doigt : on tourne, et on annule le petit coup de ciseaux parti trop tôt
+        if (this.ptr.down && performance.now() - this.pose0 < 350 && this.undo?.length) { this.hair.len.set(this.undo.pop()); this.hair.touchAll(); }
+        this.ptr.down = false; this.pid = null; stopLoops(); $('outil').hidden = true; return;
+      }
+      this.pose0 = performance.now(); this.pid = e.pointerId; this.ptr.down = true; this.ptr.lx = this.ptr.ly = undefined; this.move(e, true); this.phase?.down?.();
+    });
+    c.addEventListener('pointermove', e => {
+      if (!this.active) return; const d = this.doigts.get(e.pointerId);
+      if (d) { const dx = (e.offsetX - d[0]) / this.doigts.size, dy = (e.offsetY - d[1]) / this.doigts.size; d[0] = e.offsetX; d[1] = e.offsetY; if (this.doigts.size > 1) { if (!this.locked) this.libre(dx, dy); return; } if (e.pointerId !== this.pid) return; }
+      this.move(e);
+    });
+    const up = e => { this.doigts.delete(e.pointerId); if (!this.active || e.pointerId !== this.pid) return; this.ptr.down = false; stopLoops(); this.phase?.up?.(); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    $('tour-g').onclick = () => this.turn(-1); $('tour-d').onclick = () => this.turn(1);
-    addEventListener('keydown', e => { if (!this.active) return; if (e.key === 'ArrowLeft') this.turn(-1); if (e.key === 'ArrowRight') this.turn(1); if ((e.ctrlKey || e.metaKey) && e.key === 'z') $('annuler').click(); });
+    $('tour-g').onclick = () => this.turn(-1); $('tour-d').onclick = () => this.turn(1); $('tour-h').onclick = () => this.tilt(1); $('tour-b').onclick = () => this.tilt(-1);
+    addEventListener('keydown', e => { if (!this.active) return; if (e.key === 'ArrowLeft') this.turn(-1); if (e.key === 'ArrowRight') this.turn(1); if (e.key === 'ArrowUp') this.tilt(1); if (e.key === 'ArrowDown') this.tilt(-1); if ((e.ctrlKey || e.metaKey) && e.key === 'z') $('annuler').click(); });
     $('annuler').onclick = () => { const u = this.undo?.pop(); if (u) { this.hair.len.set(u); this.hair.touchAll(); play('tap'); this.progress(); } };
     $('aide').onclick = () => { this.hair.guide = !this.hair.guide; $('aide').setAttribute('aria-pressed', this.hair.guide); this.hair.touchAll(); play('tap'); };
   }
   // Le papier peint choisi se retrouve derrière les clients.
   setDecor(motif, n) { this.wall.material.map.dispose(); this.wall.material.map = decor(motif, n); }
   turn(d) { if (this.locked) return; this.yawT += d * Math.PI / 4; play('tap'); if (this.models) this.showModel(); }
-  showModel() { const k = ((Math.round(this.yawT / (Math.PI / 4)) % 8) + 8) % 8; const c = $('modele-img'), x = c.getContext('2d'); x.drawImage(this.models[k], 0, 0, c.width, c.height); }
+  // Monter ou descendre autour de la tête.
+  tilt(d) { if (this.locked) return; this.pitchT = clamp((Math.round(this.pitchT / PAS) + d) * PAS, BAS, HAUT); play('tap'); this.bornes(); if (this.models) this.showModel(); }
+  bornes() { $('tour-h').disabled = this.pitchT > HAUT - .01; $('tour-b').disabled = this.pitchT < BAS + .01; }
+  // Deux doigts posés : on tourne librement dans tous les sens.
+  libre(dx, dy) { this.yawT -= dx * .009; this.pitchT = clamp(this.pitchT + dy * .008, BAS, HAUT); this.bornes(); if (this.models) this.showModel(); }
+  showModel() { const k = ((Math.round(this.yawT / (Math.PI / 4)) % 8) + 8) % 8 + 8 * (this.pitchT > PAS * .9 ? 1 : this.pitchT < -PAS * .4 ? 2 : 0); const c = $('modele-img'), x = c.getContext('2d'); x.drawImage(this.models[k], 0, 0, c.width, c.height); }
 
-  frame(cam, yaw, high = 4.9, wide = 3.5, look = -.42, elev = 1.5) {
+  frame(cam, yaw, high = 4.9, wide = 3.5, look = -.42, elev = 1.5, pitch = 0) {
     const a = this.canvas.clientWidth / this.canvas.clientHeight; cam.aspect = a; cam.fov = 2 * Math.atan(Math.max(high / 2, wide / 2 / a) / DIST) * 180 / Math.PI;
-    cam.position.set(Math.sin(yaw) * DIST, look + elev, Math.cos(yaw) * DIST); cam.lookAt(0, look, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const f = Math.atan(elev / DIST) + pitch, c = Math.cos(f) * DIST, y = lerp(look, 0, Math.min(1, Math.abs(pitch) * 1.2)); cam.position.set(Math.sin(yaw) * c, y + Math.sin(f) * DIST, Math.cos(yaw) * c); cam.lookAt(0, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   light(yaw) { this.sun.position.set(Math.sin(yaw - .6) * 8, 7, Math.cos(yaw - .6) * 8); }
 
   // Photo carrée : on dessine la scène puis on recadre le canevas.
-  photo(yaw = .4, size = 200, high = 4.1, look = -.45) {
+  photo(yaw = .4, size = 200, high = 4.1, look = -.45, pitch = 0) {
     const cam = this.pcam ||= new THREE.PerspectiveCamera(), W = this.canvas.width, H = this.canvas.height, m = Math.min(W, H);
-    this.frame(cam, yaw, high * Math.max(1, H / m), high * W / m, look); this.light(yaw); this.actor.hair.update(0);
+    this.frame(cam, yaw, high * Math.max(1, H / m), high * W / m, look, 1.5, pitch); this.light(yaw); this.actor.hair.update(0);
     this.renderer.render(this.scene, cam);
     const c = el('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(this.canvas, (W - m) / 2, (H - m) / 2, m, m, 0, 0, size, size); this.light(this.yaw); return c;
   }
@@ -83,7 +100,7 @@ export class Atelier {
   enter(actor, cape = true) {
     this.actor = actor; this.hair = actor.hair; this.home = { parent: actor.group.parent, p: actor.group.position.clone(), r: actor.group.rotation.y, s: actor.group.scale.x, pose: actor.pose };
     actor.group.position.set(0, -HEAD, 0); actor.group.rotation.y = 0; actor.group.scale.setScalar(1); this.scene.add(actor.group); actor.pose = 'debout'; actor.walk = 0; actor.setCape(cape);
-    actor.body.position.y = 0; actor.head.rotation.z = 0; actor.body.scale.y = 1; this.yaw = this.yawT = 0; this.active = true; this.locked = false; this.wide = false; this.fit = this.smoothFit = null; this.bits.clear(); this.drops.clear();
+    actor.body.position.y = 0; actor.head.rotation.z = 0; actor.body.scale.y = 1; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.bornes(); this.active = true; this.locked = false; this.wide = false; this.fit = this.smoothFit = null; this.bits.clear(); this.drops.clear();
   }
   leave() {
     const a = this.actor, h = this.home; stopLoops(); a.setCape(false); h.parent.add(a.group); a.group.position.copy(h.p); a.group.rotation.y = h.r; a.group.scale.setScalar(h.s); a.pose = h.pose; a.setMood('normal');
@@ -117,7 +134,7 @@ export class Atelier {
 
   ui({ title, tip, steps, step }) {
     $('atelier').hidden = false; $('at-titre').textContent = title; $('at-conseil').textContent = tip; $('plateau').replaceChildren(); $('modele').hidden = true; $('annuler').hidden = $('aide').hidden = true; $('at-fin').hidden = false; $('at-fin').disabled = false;
-    $('at-etapes').replaceChildren(...(steps || []).map((s, i) => el('li', i < step ? 'fait' : i === step ? 'actif' : '', s))); $('jauge').style.setProperty('--p', 0); $('jauge').hidden = false; $('tour-g').hidden = $('tour-d').hidden = false; $('at-fin').textContent = 'Terminer';
+    $('at-etapes').replaceChildren(...(steps || []).map((s, i) => el('li', i < step ? 'fait' : i === step ? 'actif' : '', s))); $('jauge').style.setProperty('--p', 0); $('jauge').hidden = false; $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = false; $('at-fin').textContent = 'Terminer';
   }
   progress() { const v = clamp(this.phase?.value() ?? 0); $('jauge').style.setProperty('--p', v); $('jauge').setAttribute('aria-valuenow', Math.round(v * 100)); return v; }
 
@@ -169,7 +186,7 @@ export class Atelier {
   // --- Coupe : ciseaux pour les lignes, tondeuse et sabots pour les courts
   async coupe(order) {
     const H = this.hair, cut = CUTS[order.cut]; H.guide = false;
-    const before = new Float32Array(H.len); H.finishCut(); this.models = []; for (let k = 0; k < 8; k++) this.models.push(this.photo(k * Math.PI / 4, 180)); H.len.set(before); H.guide = true; H.touchAll();
+    const before = new Float32Array(H.len); H.finishCut(); this.models = []; for (const v of [0, PAS * 2, -PAS]) for (let k = 0; k < 8; k++) this.models.push(this.photo(k * Math.PI / 4, 180, 4.1, -.45, v)); H.len.set(before); H.guide = true; H.touchAll();
     const clip = usesClipper(order.cut), sc = usesScissors(order.cut);
     this.ui({ title: cut.name, tip: (clip && sc ? 'Aux ciseaux, enlève le rose. À la tondeuse, prends le sabot de la même couleur.' : clip ? 'Prends le sabot de la même couleur que la zone, puis passe la tondeuse.' : 'Glisse les ciseaux pour enlever tout le rose. Tourne autour de la tête !') });
     $('modele').hidden = $('annuler').hidden = $('aide').hidden = false; $('aide').setAttribute('aria-pressed', 'true'); $('modele-nom').textContent = 'Modèle'; this.showModel();
@@ -209,7 +226,7 @@ export class Atelier {
   // --- Couleur : mélanger, puis appliquer
   async couleur(order) {
     const H = this.hair, goal = mixColor(order.shade.mix), mix = {}, steps = ['Mélanger', 'Appliquer']; let n = 0, order_ = [];
-    this.ui({ title: `Couleur : ${order.shade.name}`, tip: 'Dose les pigments pour retrouver la teinte demandée (6 doses maximum).', steps, step: 0 }); this.setTool(null); $('tour-g').hidden = $('tour-d').hidden = true; $('jauge').hidden = true;
+    this.ui({ title: `Couleur : ${order.shade.name}`, tip: 'Dose les pigments pour retrouver la teinte demandée (6 doses maximum).', steps, step: 0 }); this.setTool(null); $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = true; $('jauge').hidden = true;
     const box = el('div', 'melange'), a = el('div', 'pastille'), b = el('div', 'pastille bol'), txt = el('p', 'accord'), row = el('div', 'pigments'), act = el('div', 'rang'); a.append(el('span', '', 'Demandée')); b.append(el('span', '', 'Ton mélange')); a.style.setProperty('--c', linToHex(goal));
     const duo = el('div', 'duo'); duo.append(a, b); const draw = () => { const c = mixColor(mix); b.style.setProperty('--c', n ? linToHex(c) : '#fffaf0'); txt.textContent = n ? `Ressemblance : ${Math.round(colorMatch(c, goal) * 100)} %` : 'Le bol est vide'; $('at-fin').disabled = !n; [...row.children].forEach((x, i) => { x.querySelector('.dose').textContent = mix[PIGMENTS[i].id] || ''; x.disabled = n >= 6; }); };
     PIGMENTS.forEach(p => { const t = el('button', 'pigment'); t.style.setProperty('--c', p.hex); t.append(el('span', 'tube'), el('span', 'lib', p.name), el('span', 'dose')); t.onclick = () => { if (n >= 6) return; mix[p.id] = (mix[p.id] || 0) + 1; order_.push(p.id); n++; play('goutte'); draw(); }; row.append(t); });
@@ -253,7 +270,7 @@ export class Atelier {
   update(dt) {
     if (!this.active) return; const a = this.actor, H = this.hair, turn = reduceMotion ? 1 : 1 - Math.exp(-dt * 9);
     if (this.wide && !this.creation && !reduceMotion) this.yawT = Math.sin((this.tt = (this.tt || 0) + dt) * .8) * .55;
-    this.yaw += (this.yawT - this.yaw) * turn; this.vw = this.canvas.clientWidth; this.vh = this.canvas.clientHeight;
+    this.yaw += (this.yawT - this.yaw) * turn; this.pitch += (this.pitchT - this.pitch) * turn; this.vw = this.canvas.clientWidth; this.vh = this.canvas.clientHeight;
     // On cadre la coiffure dans l'espace laissé libre par les panneaux.
     const land = this.vw > this.vh * 1.15, vw = this.vw, vh = this.vh;
     const sum = this.wide && !land && !$('bilan').hidden;
@@ -268,7 +285,7 @@ export class Atelier {
       const [t, b, w] = this.fit || [20, vh - 20, vw], upp = Math.max((sum ? 2.9 : 3.25) / (b - t), 3.8 / w); this.smoothFit ||= [upp, (t + b) / 2, w / 2];
       const f = this.smoothFit, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7); [upp, (t + b) / 2, w / 2].forEach((v, i) => { f[i] += (v - f[i]) * k; });
       this.elev = lerp(this.elev ?? 1.5, this.tool === 'ciseaux' ? .1 : this.tool === 'tondeuse' ? 2.6 : 1.5, k);
-      this.frame(this.cam, this.yaw, f[0] * vh, .1, -.22, this.elev); this.cam.setViewOffset(vw, vh, vw / 2 - f[2], vh / 2 - f[1], vw, vh);
+      this.frame(this.cam, this.yaw, f[0] * vh, .1, -.22, this.elev, this.pitch); this.cam.setViewOffset(vw, vh, vw / 2 - f[2], vh / 2 - f[1], vw, vh);
     }
     this.cam.updateProjectionMatrix();
     this.light(this.yaw); this.vp = (this._vp ||= new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse); this.dir = (this._d ||= new THREE.Vector3()).copy(this.cam.position).normalize(); this.right = { x: Math.cos(this.yaw), z: -Math.sin(this.yaw) };

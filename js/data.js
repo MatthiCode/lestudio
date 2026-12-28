@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=5';
+import { lin, pick, shuffle, clamp } from './util.js?v=7';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -99,18 +99,9 @@ export function makeDay(day) {
   });
 }
 
-export const wish = o => {
-  const s = o.services.map(k => k === 'coupe' ? `une coupe « ${CUTS[o.cut].name} »` : k === 'couleur' ? (o.dye === 'pointes' ? `les pointes en ${o.shade.name}` : `une couleur ${o.shade.name}`) : k === 'lissage' ? 'un lissage bien brillant' : k === 'boucles' ? 'de jolies boucles' : 'un bon shampoing');
-  return 'Je voudrais ' + (s.length > 1 ? s.slice(0, -1).join(', ') + ' et ' + s[s.length - 1] : s[0]) + ', s\'il te plaît !';
-};
-
 export const SHOP = [
   { id: 'fauteuil2', name: 'Deuxième fauteuil', desc: 'Pour préparer deux clients en même temps.', price: 120 },
   { id: 'cafe', name: 'Machine à café', desc: 'Les clients patientent deux fois plus longtemps.', price: 90 },
   { id: 'or', name: 'Ciseaux dorés', desc: 'Une coupe plus précise, qui pardonne les petits écarts.', price: 150 },
 ];
 export const verdict = s => s >= 95 ? 'Parfait !' : s >= 82 ? 'Superbe !' : s >= 65 ? 'Pas mal !' : s >= 40 ? 'Hum…' : 'Aïe !';
-export const reaction = s => pick(s >= 90 ? ['Oh là là ! C\'est exactement ce que je voulais, en mieux !', 'Je ne vais plus jamais mettre de chapeau !', 'Attends… c\'est moi, ça ? Je suis sublime !']
-  : s >= 72 ? ['J\'adore ! Tu as des doigts de fée.', 'Très joli ! Ça me va bien, non ?', 'Voilà une belle tête. Merci !']
-  : s >= 50 ? ['C\'est… original. Je crois que je m\'y ferai.', 'Bon. Sous un certain angle, c\'est réussi.', 'Ma mère va me demander ce qui s\'est passé.']
-  : ['Est-ce que… c\'est terminé ? Vraiment ?', 'Je vais acheter un bonnet. Un grand.', 'Ça repousse, hein ? Dis-moi que ça repousse.']);

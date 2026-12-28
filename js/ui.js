@@ -1,5 +1,5 @@
-import { ICON } from './icons.js?v=5';
-import { babble, play } from './audio.js?v=5';
+import { ICON } from './icons.js?v=7';
+import { babble, play } from './audio.js?v=7';
 export const $ = id => document.getElementById(id);
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 export const wait = ms => new Promise(r => setTimeout(r, ms));
