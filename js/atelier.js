@@ -1,11 +1,11 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js';
-import { $, el, icon, toast, wait } from './ui.js';
-import { toolSvg } from './icons.js';
-import { play, loop, stopLoops } from './audio.js';
+import { BINS, GUARDS, MAXL } from './hair.js?v=2';
+import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=2';
+import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=2';
+import { $, el, icon, toast, wait } from './ui.js?v=2';
+import { toolSvg } from './icons.js?v=2';
+import { play, loop, stopLoops } from './audio.js?v=2';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -27,9 +27,10 @@ class Pool { // particules instanciées (mèches coupées, eau, mousse, confetti
   clear() { this.p.forEach((p, i) => { if (p) p.life = 0; }); this.update(0); }
 }
 
-function decor() {
+function decor(motif, n = 1) {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d');
   g.fillStyle = '#bfe5d6'; g.fillRect(0, 0, 2048, 512); g.fillStyle = '#cdeee1'; for (let x = 0; x < 2048; x += 64) g.fillRect(x, 0, 32, 512);
+  if (motif) { const k = Math.max(1, Math.round(1.6 / n / .8)) * 64 / motif.width; g.save(); g.scale(k, k); g.fillStyle = g.createPattern(motif, 'repeat'); g.fillRect(0, 0, 2048 / k, 512 / k); g.restore(); }
   g.fillStyle = '#fff7ea'; g.fillRect(0, 360, 2048, 152); g.fillStyle = '#f0c892'; g.fillRect(0, 348, 2048, 16);
   const cols = ['#ef7d8e', '#ffd166', '#6fc3df', '#8fcf63', '#b48bf0', '#ff9d5c'];
   for (let k = 0; k < 4; k++) {
@@ -46,7 +47,7 @@ export class Atelier {
     const s = this.scene = new THREE.Scene(); s.background = new THREE.Color('#bfe5d6');
     s.add(new THREE.HemisphereLight('#fffaf0', '#e8c9b0', 2.1));
     this.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); this.sun = new THREE.DirectionalLight('#fff1dc', 2.2); s.add(this.sun, this.sun.target);
-    s.add(new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 17, 48, 1, true), new THREE.MeshBasicMaterial({ map: decor(), side: THREE.BackSide })));
+    this.wall = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 17, 48, 1, true), new THREE.MeshBasicMaterial({ map: decor(), side: THREE.BackSide })); s.add(this.wall);
     const fl = new THREE.Mesh(new THREE.CircleGeometry(15, 48), new THREE.MeshBasicMaterial({ color: '#e6b27a' })); fl.rotation.x = -Math.PI / 2; fl.position.y = -8; s.add(fl);
     this.bits = new Pool(new THREE.CapsuleGeometry(.07, .26, 3, 6), 280, s); this.drops = new Pool(new THREE.SphereGeometry(.05, 8, 6), 220, s);
     this.foam = null; this.yaw = this.yawT = 0; this.ptr = { x: 0, y: 0, down: false };
@@ -60,6 +61,8 @@ export class Atelier {
     $('annuler').onclick = () => { const u = this.undo?.pop(); if (u) { this.hair.len.set(u); this.hair.touchAll(); play('tap'); this.progress(); } };
     $('aide').onclick = () => { this.hair.guide = !this.hair.guide; $('aide').setAttribute('aria-pressed', this.hair.guide); this.hair.touchAll(); play('tap'); };
   }
+  // Le papier peint choisi se retrouve derrière les clients.
+  setDecor(motif, n) { this.wall.material.map.dispose(); this.wall.material.map = decor(motif, n); }
   turn(d) { if (this.locked) return; this.yawT += d * Math.PI / 4; play('tap'); if (this.models) this.showModel(); }
   showModel() { const k = ((Math.round(this.yawT / (Math.PI / 4)) % 8) + 8) % 8; const c = $('modele-img'), x = c.getContext('2d'); x.drawImage(this.models[k], 0, 0, c.width, c.height); }
 

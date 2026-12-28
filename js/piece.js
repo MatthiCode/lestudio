@@ -1,0 +1,106 @@
+// La pièce : meubles posés, places libres et recherche de chemin.
+import * as THREE from '../vendor/three.module.min.js';
+import { M, MURS, SOLS, tile } from './meubles.js?v=2';
+
+const X = 5.65, Z0 = -3.56, Z1 = 3.6, C = .2, NX = 57, NZ = 37, MARGE = .25;
+export const PORTE = [2.6, 3.4];
+const MURX = { b: 5.7, l: 3.6, r: 3.6 }, FENETRES = { l: [.6, 2.1], r: [.9, 2.2] };
+const cellX = i => -5.6 + i * C, cellZ = j => -3.5 + j * C, idx = (x, z) => [Math.min(NX - 1, Math.max(0, Math.round((x + 5.6) / C))), Math.min(NZ - 1, Math.max(0, Math.round((z + 3.5) / C)))];
+const V = new THREE.Vector3(), N3 = new THREE.Matrix3();
+
+// Regroupe les petites formes opaques d'un meuble en un seul maillage (bien plus léger à dessiner).
+export function build(def, color) {
+  const src = new THREE.Group(), out = new THREE.Group(), pos = [], nor = [], col = []; def.build(src, color); src.updateMatrixWorld(true); const keep = [];
+  src.traverse(o => {
+    if (!o.isMesh) return; const m = o.material;
+    if (!m.isMeshLambertMaterial || m.map || m.side || m.transparent || m.emissiveIntensity !== 1) return keep.push(o);
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position, n = g.attributes.normal; N3.getNormalMatrix(o.matrixWorld);
+    for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pos.push(V.x, V.y, V.z); V.fromBufferAttribute(n, i).applyMatrix3(N3).normalize(); nor.push(V.x, V.y, V.z); col.push(m.color.r, m.color.g, m.color.b); }
+    g.dispose(); o.geometry.dispose();
+  });
+  for (const o of keep) { o.matrixWorld.decompose(o.position, o.quaternion, o.scale); out.add(o); }
+  if (pos.length) { const g = new THREE.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([k, a]) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3))); const o = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); o.castShadow = o.receiveShadow = true; out.add(o); }
+  return out;
+}
+
+export class Room {
+  constructor(scene, W, deco) { this.scene = scene; this.W = W; this.deco = deco; this.groups = new Map(); this.rebuild(); }
+  rebuild() { for (const it of [...this.groups.keys()]) this.drop(it); this.deco.items = this.deco.items.filter(i => M[i.t]); this.deco.items.forEach(i => this.show(i)); this.style(); this.map(); }
+  style() { const d = this.deco, p = MURS.find(m => m.id === d.mur) || MURS[0], s = SOLS.find(m => m.id === d.sol) || SOLS[0]; this.paper = p; this.W.setWall(tile(p), p.n); this.W.setFloor(tile(s), s.n); this.W.setWood(d.bois); this.W.setRoof(d.toit, d.nom || 'Le Studio'); }
+  color(it) { const c = M[it.t].cols; return c[(it.c || 0) % c.length]; }
+  show(it) { this.drop(it); const g = build(M[it.t], this.color(it)); g.traverse(o => { o.userData.item = it; }); this.groups.set(it, g); this.scene.add(g); this.pose(it); }
+  drop(it) { const g = this.groups.get(it); if (!g) return; g.removeFromParent(); g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); if (o.material.vertexColors) o.material.dispose(); } }); this.groups.delete(it); }
+  pose(it, lift = 0) {
+    const g = this.groups.get(it), d = M[it.t];
+    if (it.m) { it.m === 'b' ? g.position.set(it.x, it.y, -3.56 + lift) : g.position.set(it.m === 'l' ? -5.75 + lift : 5.75 - lift, it.y, it.x); g.rotation.y = it.m === 'b' ? 0 : it.m === 'l' ? Math.PI / 2 : -Math.PI / 2; }
+    else { g.position.set(it.x, (d.cat === 'tapis' ? .014 + this.deco.items.indexOf(it) * .0012 : 0) + lift, it.z); g.rotation.y = it.r * Math.PI / 2; }
+  }
+  rect(it) { const d = M[it.t], q = it.r % 2, w = (q ? d.d : d.w) / 2, h = (q ? d.w : d.d) / 2; return [it.x - w, it.z - h, it.x + w, it.z + h]; }
+  solids(but) { return this.deco.items.filter(i => i !== but && !i.m && M[i.t].cat !== 'tapis'); }
+  clampItem(it) {
+    const d = M[it.t];
+    if (it.m) { const a = MURX[it.m] - d.w / 2; it.x = Math.min(a, Math.max(-a, it.x)); it.y = Math.min(3.45 - d.h / 2, Math.max(.95 + d.h / 2, it.y)); return; }
+    const q = it.r % 2, w = (q ? d.d : d.w) / 2, h = (q ? d.w : d.d) / 2; it.x = Math.min(X - w, Math.max(-X + w, it.x)); it.z = Math.min(Z1 - h, Math.max(Z0 + h, it.z));
+  }
+  // Renvoie null si la place convient, sinon la raison du refus.
+  refuse(it) {
+    const d = M[it.t], hit = (a, b) => a[0] < b[2] - .02 && a[2] > b[0] + .02 && a[1] < b[3] - .02 && a[3] > b[1] + .02;
+    if (d.cat === 'tapis') return null;
+    if (it.m) {
+      if (it.t === 'guirlande') return null; const box = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2], me = box(it.x, it.y, d.w, d.h), f = FENETRES[it.m];
+      if (f && hit(me, box(f[0], f[1], 1.8, 1.7))) return 'La fenêtre est déjà là.';
+      return this.deco.items.some(o => o !== it && o.m === it.m && o.t !== 'guirlande' && hit(me, box(o.x, o.y, M[o.t].w, M[o.t].h))) ? 'Il y a déjà quelque chose ici.' : null;
+    }
+    const me = this.rect(it); if (this.solids(it).some(o => hit(me, this.rect(o)))) return 'Il y a déjà un meuble ici.';
+    if (hit(me, [1.9, 2.9, 3.3, 3.9])) return 'Laisse l\'entrée libre.';
+    return this.open(this.grid(it)) ? null : 'Laisse un passage pour les clients.';
+  }
+  grid(extra) {
+    const g = new Uint8Array(NX * NZ), all = this.solids(extra); if (extra && !extra.m && M[extra.t].cat !== 'tapis') all.push(extra);
+    for (const it of all) { const r = this.rect(it); for (let j = 0; j < NZ; j++) { const z = cellZ(j); if (z < r[1] - MARGE || z > r[3] + MARGE) continue; for (let i = 0; i < NX; i++) { const x = cellX(i); if (x > r[0] - MARGE && x < r[2] + MARGE) g[j * NX + i] = 1; } } }
+    this._extra = extra; return g;
+  }
+  flood(g, from) { // distances depuis un point, en évitant les meubles
+    const D = new Float32Array(NX * NZ).fill(1e9), q = []; const [a, b] = from; D[b * NX + a] = 0; q.push(b * NX + a);
+    for (let h = 0; h < q.length; h++) { const k = q[h], i = k % NX, j = (k / NX) | 0, d = D[k]; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const u = i + x, v = j + y; if ((!x && !y) || u < 0 || v < 0 || u >= NX || v >= NZ) continue; const n = v * NX + u; if (g[n] || (x && y && (g[j * NX + u] || g[v * NX + i]))) continue; const e = d + (x && y ? 1.414 : 1); if (e < D[n] - .001) { D[n] = e; q.push(n); } } }
+    return D;
+  }
+  open(g) {
+    const D = this.flood(g, idx(...PORTE)), ok = ([x, z]) => { if (Math.abs(x) > 5.6 || z < -3.5 || z > 3.6) return false; const [i, j] = idx(x, z); return !g[j * NX + i] && D[j * NX + i] < 1e8; }, all = this.solids(this._extra); if (this._extra && !all.includes(this._extra)) all.push(this._extra);
+    return all.every(it => { const d = M[it.t]; if (!d.seats) return true; return it.t === 'banquette' ? d.seats.every(s => ok(this.world(it, s[0], .95))) : d.spots.some(s => ok(this.world(it, ...s))); });
+  }
+  map() { this.g = this.grid(); this.D = this.flood(this.g, idx(...PORTE)); this.reach = ([x, z]) => { if (Math.abs(x) > 5.6 || z < -3.5 || z > 3.6) return false; const [i, j] = idx(x, z), k = j * NX + i; return !this.g[k] && this.D[k] < 1e8; }; }
+
+  world(it, x, z) { const a = it.r * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [it.x + x * c + z * s, it.z - x * s + z * c]; }
+  find(t) { return this.deco.items.find(i => i.t === t); }
+  seat(t, i = 0) { const it = this.find(t), s = M[t].seats[i], [x, z] = this.world(it, s[0], s[2]); return { p: [x, s[1], z], rot: s[3] + it.r * Math.PI / 2 }; }
+  spot(t, i = 0) { const it = this.find(t), d = M[t]; if (t === 'banquette') return this.world(it, d.seats[i][0], .95); const all = d.spots.map(s => this.world(it, ...s)); return all.find(this.reach) || all[0]; }
+
+  near(x, z) { const [a, b] = idx(x, z); if (this.D[b * NX + a] < 1e8) return [a, b]; let best = null, m = 1e9; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (this.D[j * NX + i] < 1e8) { const d = (cellX(i) - x) ** 2 + (cellZ(j) - z) ** 2; if (d < m) { m = d; best = [i, j]; } } return best || idx(...PORTE); }
+  free(x, z) { const [i, j] = idx(x, z); return !this.g[j * NX + i]; }
+  clear(a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .08); for (let k = 0; k <= n; k++) if (!this.free(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return false; return true; }
+  path(x0, z0, x1, z1) {
+    const s = this.near(x0, z0), e = this.near(x1, z1), D = this.flood(this.g, e), pts = []; let [i, j] = s;
+    for (let n = 0; n < 400 && (i !== e[0] || j !== e[1]); n++) { pts.push([cellX(i), cellZ(j)]); let bi = i, bj = j, m = D[j * NX + i]; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const u = i + x, v = j + y; if (u < 0 || v < 0 || u >= NX || v >= NZ) continue; if (x && y && (this.g[j * NX + u] || this.g[v * NX + i])) continue; const d = D[v * NX + u]; if (d < m) { m = d; bi = u; bj = v; } } if (bi === i && bj === j) break; i = bi; j = bj; }
+    const [a, b] = idx(x1, z1); pts.push(a === e[0] && b === e[1] ? [x1, z1] : [cellX(e[0]), cellZ(e[1])]);
+    const out = []; let k = 0; if (this.free(x0, z0)) pts[0] = pts.length > 1 ? [x0, z0] : pts[0]; else out.push(pts[0]); // raccourcit en lignes droites
+    while (k < pts.length - 1) { let n = pts.length - 1; while (n > k + 1 && !this.clear(pts[k], pts[n])) n--; out.push(pts[n]); k = n; } if (!out.length) out.push(pts[0]); return out;
+  }
+
+  // Cherche une place libre pour un nouveau meuble.
+  place(t, prefer) {
+    const d = M[t], it = { t }, list = [];
+    if (d.cat === 'mural') { it.m = 'b'; for (const m of ['b', 'l', 'r']) for (const y of t === 'guirlande' ? [3.15] : [2.3, 1.8, 2.7]) for (let x = 0; x < MURX[m]; x += .25) for (const s of [1, -1]) list.push({ m, x: x * s, y }); }
+    else { const [px, pz] = prefer || (d.cat === 'tapis' ? [.4, 1.4] : [-1, 1.6]); for (const r of [0, 3, 1, 2]) for (let x = -5.25; x <= 5.25; x += .25) for (let z = -3.25; z <= 3.25; z += .25) list.push({ x, z, r, k: Math.hypot(x - px, z - pz) + r * .4 }); list.sort((a, b) => a.k - b.k); }
+    for (const { k, ...c } of list) { Object.assign(it, c); this.clampItem(it); if (!this.refuse(it) && !this.hidden(it)) { this.deco.items.push(it); this.show(it); this.map(); return it; } }
+    return null;
+  }
+  // Un objet mural ne doit pas se retrouver derrière un miroir ou une étagère.
+  hidden(it) {
+    if (!it.m || it.t === 'guirlande') return false; const w = M[it.t].w / 2, tall = { poste1: 1, poste2: 1, etagere: 1, palmier: 1, lampe: 1, paravent: 1 };
+    return this.solids().some(o => { if (!tall[o.t]) return false; const r = this.rect(o), gap = it.m === 'b' ? r[1] + 3.56 : it.m === 'l' ? r[0] + 5.7 : 5.7 - r[2], [a, b] = it.m === 'b' ? [r[0], r[2]] : [r[1], r[3]]; return gap < 1 && it.x + w > a && it.x - w < b; });
+  }
+  remove(it) { this.drop(it); this.deco.items = this.deco.items.filter(i => i !== it); this.map(); }
+  // Plus la déco est variée, plus les pourboires montent.
+  charm() { const kinds = new Set(this.deco.items.filter(i => M[i.t].cat !== 'poste').map(i => i.t)); return Math.min(20, kinds.size); }
+}

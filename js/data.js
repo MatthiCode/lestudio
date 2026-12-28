@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js';
+import { lin, pick, shuffle, clamp } from './util.js?v=2';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -108,11 +108,6 @@ export const SHOP = [
   { id: 'fauteuil2', name: 'Deuxième fauteuil', desc: 'Pour préparer deux clients en même temps.', price: 120 },
   { id: 'cafe', name: 'Machine à café', desc: 'Les clients patientent deux fois plus longtemps.', price: 90 },
   { id: 'or', name: 'Ciseaux dorés', desc: 'Une coupe plus précise, qui pardonne les petits écarts.', price: 150 },
-  { id: 'plantes', name: 'Coin jungle', desc: 'De grandes plantes. Pourboires +10 %.', price: 70 },
-  { id: 'tapis', name: 'Tapis marguerite', desc: 'Un tapis tout rond au milieu du salon.', price: 50 },
-  { id: 'guirlande', name: 'Guirlande lumineuse', desc: 'Des ampoules colorées le long du mur.', price: 60 },
-  { id: 'mur', name: 'Papier peint pêche', desc: 'Des murs tout doux, à rayures.', price: 80 },
-  { id: 'sol', name: 'Carrelage damier', desc: 'Un vrai sol de barbier rétro.', price: 110 },
 ];
 export const verdict = s => s >= 95 ? 'Parfait !' : s >= 82 ? 'Superbe !' : s >= 65 ? 'Pas mal !' : s >= 40 ? 'Hum…' : 'Aïe !';
 export const reaction = s => pick(s >= 90 ? ['Oh là là ! C\'est exactement ce que je voulais, en mieux !', 'Je ne vais plus jamais mettre de chapeau !', 'Attends… c\'est moi, ça ? Je suis sublime !']

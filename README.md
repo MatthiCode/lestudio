@@ -9,7 +9,9 @@ On accueille des clients, on écoute leur demande et on les coiffe **mèche par 
 - **Couleur** : mélanger les pigments pour retrouver la teinte, puis l'appliquer en entier ou sur les pointes.
 - **Lissage et boucles** : passer le fer sans brûler les cheveux.
 
-Entre deux clients : photos avant/après, album, boutique et améliorations du salon. La partie est gardée dans le navigateur.
+Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Plus la déco est variée, plus les pourboires montent.
+
+Entre deux clients : photos avant/après, album et boutique. La partie est gardée dans le navigateur.
 
 ## Lancer le jeu
 
@@ -34,7 +36,12 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/data.js` | Coupes, couleurs, clients, boutique : **c'est ici qu'on ajoute du contenu** |
 | `js/atelier.js` | Les soins en gros plan |
 | `js/game.js` | Le salon, les clients, les journées, la sauvegarde |
+| `js/meubles.js` | Catalogue de déco : meubles, tapis, papiers peints, sols |
+| `js/piece.js` | Placement des meubles et recherche de chemin |
+| `js/deco.js` | Le mode décoration |
 | `js/character.js`, `js/world.js` | Personnages et décor |
 | `js/audio.js` | Musique et sons synthétisés |
+
+Avant de publier une nouvelle version, lancer `sh outils/version.sh NUMERO` (numéro suivant) pour que les navigateurs rechargent bien tous les fichiers.
 
 Bibliothèque incluse : [Three.js](https://threejs.org) 0.180 (licence MIT, dans `vendor/`).
