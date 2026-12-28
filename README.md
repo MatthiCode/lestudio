@@ -94,6 +94,9 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/manette.js` | Le joystick tactile |
 | `js/techniques.js`, `js/clavier.js` | Gestes des soins au clavier, menus et raccourcis |
 | `js/village.js` | La rue, les boutiques, les passants |
+| `js/maison.js` | Les intérieurs à part : la maison et tous les étages |
+| `js/etages.js` | Les huit étages : plans, meubles, lumières, constellations, lotions |
+| `js/permanente.js` | Le service de permanente, étape par étape |
 | `js/equipe.js` | Personnel : recrutement et travail en salon |
 | `js/textes.js` | Dialogues des clients, sans répétition |
 | `js/perso.js` | Création du personnage du joueur |
