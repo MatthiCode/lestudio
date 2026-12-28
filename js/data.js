@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=2';
+import { lin, pick, shuffle, clamp } from './util.js?v=3';
 
 const g = guard => ({ guard });
 export const CUTS = {

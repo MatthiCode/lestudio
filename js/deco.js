@@ -1,11 +1,11 @@
 // Mode décoration : poser, déplacer, tourner, recolorer ; murs, sols et enseigne.
 import * as THREE from '../vendor/three.module.min.js';
-import { MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=2';
-import { build } from './piece.js?v=2';
-import { $, el, icon, toast } from './ui.js?v=2';
-import { ICON } from './icons.js?v=2';
-import { play } from './audio.js?v=2';
-import { clamp } from './util.js?v=2';
+import { MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=3';
+import { build } from './piece.js?v=3';
+import { $, el, icon, toast } from './ui.js?v=3';
+import { ICON } from './icons.js?v=3';
+import { play } from './audio.js?v=3';
+import { clamp } from './util.js?v=3';
 
 const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Papier peint'], ['sol', 'Sol'], ['enseigne', 'Façade']];
 export class DecoMode {

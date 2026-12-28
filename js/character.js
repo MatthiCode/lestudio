@@ -1,20 +1,29 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=2';
-import { lerp } from './util.js?v=2';
+import { Hair, E } from './hair.js?v=3';
+import { lerp } from './util.js?v=3';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
+function motif(k, c) {
+  const e = document.createElement('canvas'); e.width = e.height = 128; const x = e.getContext('2d'), clair = new THREE.Color(c).getHSL({}).l > .75; x.fillStyle = c; x.fillRect(0, 0, 128, 128); x.fillStyle = clair ? '#e4574c' : '#fff7ea';
+  if (k === 'rayures') { x.fillRect(0, 0, 128, 24); x.fillRect(0, 64, 128, 24); } else for (const [a, b] of [[32, 32], [96, 96]]) { x.beginPath(); x.ellipse(a, b, 13, 17, 0, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 4); return t;
+}
 
-function drawFace(ctx, o, mood, blink, talk) {
+const EYES = { rond: [27, 44], amande: [31, 34, 0, .2], grand: [32, 53], point: [15, 25], calme: [30, 42, .3] };
+export function drawFace(ctx, o, mood, blink, talk) {
   const W = 512; ctx.clearRect(0, 0, W, W);
   const cx = 256, ey = 262, dx = 94;
   const dark = '#33211c';
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Taches de rousseur, grain de beauté
+  if (o.detail === 'taches') { ctx.fillStyle = 'rgba(150,80,45,.5)'; for (const s of [-1, 1]) for (const [x, y] of [[98, 318], [118, 330], [140, 316], [130, 346], [106, 348], [156, 336]]) { ctx.beginPath(); ctx.arc(cx + s * x, y, 4.5, 0, 7); ctx.fill(); } }
+  if (o.detail === 'grain') { ctx.fillStyle = '#4a2a20'; ctx.beginPath(); ctx.arc(cx + 74, 356, 6, 0, 7); ctx.fill(); }
   // Joues
   for (const s of [-1, 1]) {
     const g = ctx.createRadialGradient(cx + s * 142, 338, 4, cx + s * 142, 338, 44);
-    g.addColorStop(0, 'rgba(238,96,92,.5)'); g.addColorStop(1, 'rgba(238,96,92,0)');
+    g.addColorStop(0, `rgba(238,96,92,${[.16, .5, .85][o.joues ?? 1]})`); g.addColorStop(1, 'rgba(238,96,92,0)');
     ctx.fillStyle = g; ctx.fillRect(cx + s * 142 - 50, 288, 100, 100);
   }
   const closed = blink || mood === 'joie' || mood === 'detente';
@@ -26,20 +35,24 @@ function drawFace(ctx, o, mood, blink, talk) {
       else ctx.arc(x, ey - 14, 32, Math.PI * .14, Math.PI * .86);
       ctx.stroke();
     } else {
-      const h = mood === 'surprise' ? 50 : 44, w = 27;
+      const [w, h0, lid = 0, rot = 0] = EYES[o.oeil] || EYES.rond, h = h0 * (mood === 'surprise' ? 1.14 : 1), top = ey - h + h * 2 * (mood === 'surprise' ? 0 : lid);
+      if (o.oeil === 'point') { ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(x, ey, w, h, 0, 0, 7); ctx.fill(); const q = ctx.createLinearGradient(0, ey, 0, ey + h); q.addColorStop(0, dark); q.addColorStop(1, o.eyes); ctx.fillStyle = q; ctx.beginPath(); ctx.ellipse(x, ey + 7, w - 5, h - 10, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 4, ey - 10, 5.5, 0, 7); ctx.fill(); }
+      else {
+      ctx.save(); ctx.translate(x, ey); ctx.rotate(-s * rot); ctx.translate(-x, -ey); ctx.save(); if (lid) { ctx.beginPath(); ctx.rect(x - 60, top, 120, 150); ctx.clip(); }
       ctx.fillStyle = '#fffdf8'; ctx.beginPath(); ctx.ellipse(x, ey, w + 5, h + 3, 0, 0, 7); ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.ellipse(x, ey, w + 4, h + 2, 0, 0, 7); ctx.clip();
       ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(x - s * 2, ey + 2, w, h - 1, 0, 0, 7); ctx.fill();
       const g = ctx.createLinearGradient(0, ey - 10, 0, ey + h); g.addColorStop(0, dark); g.addColorStop(1, o.eyes);
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x - s * 2, ey + 8, w - 6, h - 12, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 8, ey - 17, 9, 12, 0, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + 9, ey + 17, 5, 0, 7); ctx.fill(); ctx.restore();
-      ctx.strokeStyle = dark; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(x, ey, w + 5, h + 3, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-      if (o.lashes) { ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x + s * 26, ey - 24); ctx.lineTo(x + s * 44, ey - 36); ctx.moveTo(x + s * 30, ey - 10); ctx.lineTo(x + s * 47, ey - 15); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(x + 9, ey + 17, 5, 0, 7); ctx.fill(); ctx.restore(); ctx.restore();
+      ctx.strokeStyle = dark; ctx.lineWidth = 9; ctx.beginPath(); if (top > ey - h + 1) { ctx.moveTo(x - w - 5, top + 5); ctx.quadraticCurveTo(x, top - 7, x + w + 5, top + 5); } else ctx.ellipse(x, ey, w + 5, h + 3, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); ctx.restore();
+      }
+      if (o.lashes) { const k = o.oeil === 'point' ? -11 : w - 27; ctx.strokeStyle = dark; ctx.save(); ctx.translate(s * k, o.oeil === 'point' ? 8 : 0); ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x + s * 26, ey - 24); ctx.lineTo(x + s * 44, ey - 36); ctx.moveTo(x + s * 30, ey - 10); ctx.lineTo(x + s * 47, ey - 15); ctx.stroke(); ctx.restore(); }
     }
     // Sourcils
     const up = mood === 'surprise' ? -16 : 0, tilt = mood === 'triste' ? 14 : mood === 'surprise' ? 2 : -4;
-    ctx.strokeStyle = o.brow; ctx.lineWidth = 11; ctx.beginPath();
+    ctx.strokeStyle = o.brow; ctx.lineWidth = 11 * (o.sourcil || 1); ctx.beginPath();
     ctx.moveTo(x - s * 24, 188 + up - tilt); ctx.quadraticCurveTo(x, 176 + up, x + s * 26, 190 + up + tilt * .5); ctx.stroke();
   }
   // Bouche
@@ -48,20 +61,24 @@ function drawFace(ctx, o, mood, blink, talk) {
   else if (mood === 'joie') { ctx.beginPath(); ctx.moveTo(cx - 36, my - 8); ctx.quadraticCurveTo(cx, my - 2, cx + 36, my - 8); ctx.quadraticCurveTo(cx + 26, my + 32, cx, my + 32); ctx.quadraticCurveTo(cx - 26, my + 32, cx - 36, my - 8); ctx.fill(); ctx.fillStyle = '#f08484'; ctx.beginPath(); ctx.ellipse(cx, my + 23, 17, 8, 0, 0, 7); ctx.fill(); }
   else if (mood === 'surprise') { ctx.beginPath(); ctx.ellipse(cx, my + 6, 14, 18, 0, 0, 7); ctx.fill(); }
   else if (mood === 'triste') { ctx.beginPath(); ctx.moveTo(cx - 24, my + 12); ctx.quadraticCurveTo(cx, my - 14, cx + 24, my + 12); ctx.stroke(); }
+  else if (o.bouche === 'chat') { ctx.beginPath(); ctx.moveTo(cx - 32, my - 6); ctx.quadraticCurveTo(cx - 18, my + 16, cx, my - 2); ctx.quadraticCurveTo(cx + 18, my + 16, cx + 32, my - 6); ctx.stroke(); }
+  else if (o.bouche === 'coin') { ctx.beginPath(); ctx.moveTo(cx - 20, my + 5); ctx.quadraticCurveTo(cx + 12, my + 14, cx + 30, my - 10); ctx.stroke(); }
+  else if (o.bouche === 'dents') { ctx.beginPath(); ctx.moveTo(cx - 34, my - 8); ctx.quadraticCurveTo(cx, my, cx + 34, my - 8); ctx.quadraticCurveTo(cx + 20, my + 24, cx, my + 24); ctx.quadraticCurveTo(cx - 20, my + 24, cx - 34, my - 8); ctx.fillStyle = '#fffdf8'; ctx.fill(); ctx.lineWidth = 7; ctx.stroke(); }
   else { ctx.beginPath(); ctx.moveTo(cx - 26, my - 4); ctx.quadraticCurveTo(cx, my + 18, cx + 26, my - 4); ctx.stroke(); }
 }
 
 export class Character {
   constructor(o) {
     this.o = o; this.group = new THREE.Group(); this.mood = 'normal'; this.t = Math.random() * 9; this.pose = 'debout'; this.talk = 0; this.walk = 0;
-    const skin = mat(o.skin, { roughness: .7 }), top = mat(o.top), bottom = mat(o.bottom), shoes = mat(o.shoes);
+    const skin = mat(o.skin, { roughness: .7 }), top = mat(o.top), haut = o.motif && o.motif !== 'uni' ? mat('#ffffff', { map: motif(o.motif, o.top) }) : top, jambes = !o.robe && (!o.bas || o.bas === 'pantalon'), bottom = mat(o.bottom), shoes = mat(o.shoes);
     const add = (geo, m, p, parent, s) => { const x = new THREE.Mesh(geo, m); x.position.set(...p); if (s) x.scale.set(...s); x.castShadow = true; parent.add(x); return x; };
     const body = this.body = new THREE.Group(); this.group.add(body);
 
     // Jambes
     this.legs = [-1, 1].map(s => {
       const g = new THREE.Group(); g.position.set(s * .25, .62, 0); body.add(g);
-      add(new THREE.CapsuleGeometry(.165, .34, 4, 12), o.robe ? skin : bottom, [0, -.24, 0], g);
+      add(new THREE.CapsuleGeometry(.165, .34, 4, 12), jambes ? bottom : skin, [0, -.24, 0], g);
+      if (o.bas === 'short') add(new THREE.CylinderGeometry(.2, .235, .3, 16), bottom, [0, -.06, 0], g);
       add(new THREE.SphereGeometry(.2, 16, 12), shoes, [0, -.5, .07], g, [.95, .68, 1.35]);
       return g;
     });
@@ -69,13 +86,15 @@ export class Character {
     const prof = o.robe ? [[.0, 0], [.7, .0], [.72, .06], [.56, .45], [.42, .8], [.34, .98], [.0, 1.02]] : [[0, 0], [.47, .02], [.52, .12], [.48, .5], [.41, .8], [.33, .97], [0, 1.02]];
     const curve = new THREE.CatmullRomCurve3(prof.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal').getPoints(24).map(p => new THREE.Vector2(Math.max(0, p.x), p.y));
     this.torso = new THREE.Group(); this.torso.position.y = .42; body.add(this.torso);
-    add(new THREE.LatheGeometry(curve, 28), top, [0, 0, 0], this.torso, [1, 1, .88]);
-    if (!o.robe) add(new THREE.CylinderGeometry(.49, .46, .24, 24), bottom, [0, .09, 0], this.torso, [1.04, 1, .92]);
+    add(new THREE.LatheGeometry(curve, 28), haut, [0, 0, 0], this.torso, [1, 1, .88]);
+    if (o.bas === 'jupe') add(new THREE.CylinderGeometry(.47, .74, .46, 28), bottom, [0, .1, 0], this.torso, [1, 1, .9]);
+    else if (!o.robe) add(new THREE.CylinderGeometry(.49, .46, .24, 24), bottom, [0, .09, 0], this.torso, [1.04, 1, .92]);
     else add(new THREE.TorusGeometry(.7, .035, 8, 32), bottom, [0, .05, 0], this.torso, [1, .88, 1]).rotation.x = Math.PI / 2;
     if (o.apron) {
       const a = mat(o.apron);
-      add(new THREE.CylinderGeometry(.4, .56, .78, 24, 1, true, -1.0, 2.0), a, [0, .42, .03], this.torso, [1, 1, .95]).material.side = THREE.DoubleSide;
-      add(new THREE.BoxGeometry(.3, .16, .04), mat('#fff6e3'), [0, .3, .55], this.torso).rotation.x = -.18;
+      const ample = o.robe || o.bas === 'jupe';
+      add(new THREE.CylinderGeometry(.4, ample ? .76 : .56, .78, 24, 1, true, -1.0, 2.0), a, [0, .42, .03], this.torso, [1, 1, .95]).material.side = THREE.DoubleSide;
+      add(new THREE.BoxGeometry(.3, .16, .04), mat('#fff6e3'), [0, .3, ample ? .66 : .55], this.torso).rotation.x = ample ? -.42 : -.18;
     }
     // Bras
     this.arms = [-1, 1].map(s => {
@@ -91,7 +110,9 @@ export class Character {
     this.neck = add(new THREE.CylinderGeometry(.19, .22, .3, 16), skin, [0, -.98, 0], head);
     add(new THREE.SphereGeometry(1, 48, 32), skin, [0, 0, 0], head, E);
     for (const s of [-1, 1]) { add(new THREE.SphereGeometry(.17, 16, 12), skin, [s * 1.06, -.1, -.02], head, [.55, 1.05, .9]); }
-    add(new THREE.SphereGeometry(.085, 16, 12), skin, [0, -.17, 1.0], head, [1.1, .9, .9]);
+    add(new THREE.SphereGeometry(.085, 16, 12), skin, [0, -.17, 1.0], head, { petit: [.7, .65, .75], large: [1.65, 1.05, .95], long: [.95, 1.5, 1.15] }[o.nez] || [1.1, .9, .9]);
+    if (o.perles) for (const s of [-1, 1]) add(new THREE.SphereGeometry(.07, 14, 10), mat('#ffc94d', { roughness: .3 }), [s * 1.13, -.32, .02], head);
+    if (o.tete && o.tete !== 'rien') this.coiffe(o.tete, mat(o.teteC), add, head);
     this.canvas = document.createElement('canvas'); this.canvas.width = this.canvas.height = 512; this.ctx = this.canvas.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     const patch = new THREE.SphereGeometry(1.006, 32, 32, Math.PI / 2 - 1.05, 2.1, Math.PI / 2 - .95, 1.9);
@@ -102,8 +123,9 @@ export class Character {
     if (o.glasses) {
       const m = mat(o.glasses, { roughness: .4 });
       for (const s of [-1, 1]) {
-        const r = add(new THREE.TorusGeometry(.225, .024, 8, 32), m, [s * .39, -.02, .99], head); r.rotation.y = s * .36;
-        const b = add(new THREE.CylinderGeometry(.018, .018, .8, 6), m, [s * .86, .02, .5], head); b.rotation.set(Math.PI / 2, 0, s * -.62);
+        const carre = o.verres === 'carrees', soleil = o.verres === 'soleil', r = add(new THREE.TorusGeometry(carre ? .285 : .225, soleil ? .034 : .024, 8, carre ? 4 : 32), m, [s * .39, -.02, .99], head); r.rotation.set(0, s * .36, 0); if (carre) r.rotateZ(Math.PI / 4);
+        if (soleil) { const v = add(new THREE.CircleGeometry(.22, 28), new THREE.MeshLambertMaterial({ color: '#1f1a28', transparent: true, opacity: .93 }), [s * .392, -.02, 1.0], head); v.rotation.y = s * .36; v.castShadow = false; }
+        const b = add(new THREE.CylinderGeometry(.018, .018, .8, 6), m, [s * .85, 0, .45], head); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(s * .42, .02, -.8).normalize());
       }
       add(new THREE.CylinderGeometry(.02, .02, .34, 6), m, [0, 0, 1.07], head).rotation.z = Math.PI / 2;
     }
@@ -121,6 +143,15 @@ export class Character {
     this.hair = new Hair({ color: o.hair, skin: o.skin, curl: o.curl, coil: o.coil });
     head.add(this.hair.group);
     this.redraw();
+  }
+
+  // Accessoires posés sur les cheveux.
+  coiffe(k, m, add, head) {
+    const g = new THREE.Group(); head.add(g); const creme = mat('#fff7ea');
+    if (k === 'noeud') { g.position.set(.62, 1.02, .5); g.rotation.set(.35, .3, -.5); for (const s of [-1, 1]) { const b = add(new THREE.SphereGeometry(.24, 18, 12), m, [s * .24, .02, 0], g, [1.1, .85, .5]); b.rotation.z = s * .35; } add(new THREE.SphereGeometry(.12, 14, 10), creme, [0, 0, .06], g); }
+    else if (k === 'fleur') { g.position.set(.98, .52, .72); g.rotation.set(-.2, .85, 0); for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(.14, 14, 10), m, [Math.sin(i * 1.047) * .17, Math.cos(i * 1.047) * .17, 0], g, [1, 1, .45]); add(new THREE.SphereGeometry(.1, 14, 10), mat('#ffce54'), [0, 0, .06], g, [1, 1, .6]); }
+    else if (k === 'bandeau') { const t = add(new THREE.TorusGeometry(1.27, .085, 10, 48, Math.PI), m, [0, -.02, .12], g, [1.03, 1.0, 1.9]); t.rotation.x = -.12; if (this.o.coil) g.scale.set(1.13, 1.16, 1.1); }
+    else { g.position.set(.08, .97, -.04); g.rotation.set(-.1, 0, -.16); add(new THREE.SphereGeometry(1.02, 32, 20), m, [0, .1, 0], g, [1.1, .42, 1.08]); add(new THREE.TorusGeometry(.9, .09, 10, 40), m, [0, -.12, 0], g).rotation.x = Math.PI / 2; add(new THREE.CapsuleGeometry(.045, .12, 4, 8), m, [0, .56, 0], g); }
   }
 
   // Peignoir du salon, pour les gros plans.
@@ -155,6 +186,6 @@ export class Character {
   dispose() {
     this.group.removeFromParent();
     this.hair.dispose(); this.tex.dispose();
-    this.group.traverse(o => { if (o.isMesh && !this.hair.group.children.includes(o)) { o.geometry.dispose(); o.material.dispose(); } });
+    this.group.traverse(o => { if (o.isMesh && !this.hair.group.children.includes(o)) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
   }
 }

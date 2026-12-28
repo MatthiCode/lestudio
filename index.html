@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Le Studio</title>
-<meta name="claude:search" content="Jeu de salon de coiffure en 3D, en français : on accueille des clients humains, on fait shampoings, vraies coupes aux ciseaux et à la tondeuse, couleurs, lissages et boucles, mèche par mèche. Village pastel tout rond et dialogues en bulles, dans l'esprit d'une simulation de vie douillette (cozy game, hair salon game). Le salon se personnalise : meubles, tapis, papiers peints, sols, enseigne. Avec boutique, album photo et journées.">
+<meta name="claude:search" content="Jeu de salon de coiffure en 3D, en français : on accueille des clients humains, on fait shampoings, vraies coupes aux ciseaux et à la tondeuse, couleurs, lissages et boucles, mèche par mèche. Village pastel tout rond et dialogues en bulles, dans l'esprit d'une simulation de vie douillette (cozy game, hair salon game). On crée son personnage (visage, cheveux, tenue) et le salon se personnalise : meubles, tapis, papiers peints, sols, enseigne. Avec boutique, album photo et journées.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a9e0ee">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <canvas id="jeu" aria-label="Le salon de coiffure"></canvas>
@@ -24,7 +24,7 @@
 
 <header id="hud" hidden>
   <div class="pilules"><span class="pilule" id="h-jour">Jour 1</span><span class="pilule"><i id="h-piece"></i><b id="h-pieces">0</b></span><span class="pilule note"><i id="h-etoile"></i><b id="h-note">Nouveau</b></span></div>
-  <nav><button id="b-deco" class="rond" aria-label="Décorer le salon"></button><button id="b-boutique" class="rond" aria-label="Boutique"></button><button id="b-album" class="rond" aria-label="Album photo"></button><button id="b-son" class="rond"></button></nav>
+  <nav><button id="b-perso" class="rond" aria-label="Mon personnage"></button><button id="b-deco" class="rond" aria-label="Décorer le salon"></button><button id="b-boutique" class="rond" aria-label="Boutique"></button><button id="b-album" class="rond" aria-label="Album photo"></button><button id="b-son" class="rond"></button></nav>
 </header>
 <ul id="tickets" hidden aria-label="Clients en cours"></ul>
 
@@ -36,6 +36,15 @@
   <div class="at-bas"><div id="plateau"></div><button id="at-fin" class="btn">Terminer</button></div>
 </section>
 <div id="outil" hidden></div>
+
+<section id="perso" hidden aria-label="Création du personnage">
+  <button id="perso-hasard" class="btn doux petit">Au hasard</button>
+  <div id="perso-panneau">
+    <div class="perso-tete"><h2 id="perso-titre"></h2><label for="perso-nom">Prénom</label><input id="perso-nom" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="Alex"></div>
+    <div id="perso-onglets"></div><div id="perso-choix"></div>
+    <div class="perso-pied"><button id="perso-annuler" class="btn doux">Annuler</button><button id="perso-ok" class="btn">C'est moi !</button></div>
+  </div>
+</section>
 
 <section id="deco" hidden aria-label="Décoration du salon">
   <div class="deco-haut"><span class="pilule"><i id="deco-piece"></i><b id="deco-pieces">0</b></span><span class="pilule" id="deco-charme"></span><button id="deco-fin" class="btn">Terminé</button></div>
@@ -60,6 +69,6 @@
 addEventListener('error', function (e) { var c = document.getElementById('chargement'); if (c && !c.hidden) c.textContent = 'Le jeu n\'a pas pu démarrer. Il a besoin d\'un navigateur récent avec la 3D (WebGL 2).'; });
 addEventListener('unhandledrejection', function () {});
 </script>
-<script type="module" src="js/game.js?v=2"></script>
+<script type="module" src="js/game.js?v=3"></script>
 </body>
 </html>

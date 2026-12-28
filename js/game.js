@@ -1,16 +1,17 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=2';
-import { buildWorld } from './world.js?v=2';
-import { Room, PORTE } from './piece.js?v=2';
-import { DecoMode } from './deco.js?v=2';
-import { DEPART, M, tile } from './meubles.js?v=2';
-import { Atelier } from './atelier.js?v=2';
-import { CUTS, SERVICES, SHOP, makeDay, wish, reaction, verdict } from './data.js?v=2';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=2';
-import { ICON } from './icons.js?v=2';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=2';
-import { clamp, lerp, rand, reduceMotion } from './util.js?v=2';
+import { Character } from './character.js?v=3';
+import { buildWorld } from './world.js?v=3';
+import { Room, PORTE } from './piece.js?v=3';
+import { DecoMode } from './deco.js?v=3';
+import { Createur, creer } from './perso.js?v=3';
+import { DEPART, M, tile } from './meubles.js?v=3';
+import { Atelier } from './atelier.js?v=3';
+import { CUTS, SERVICES, SHOP, makeDay, wish, reaction, verdict } from './data.js?v=3';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=3';
+import { ICON } from './icons.js?v=3';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=3';
+import { clamp, lerp, rand, reduceMotion } from './util.js?v=3';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { try { save.album.length = Math.min(4, save.album.length); localStorage.setItem(KEY, JSON.stringify(save)); } catch {} } };
@@ -30,9 +31,10 @@ const SC = .43;
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false); }
 addEventListener('resize', resize); resize();
 
-const me = new Character({ skin: '#f3c39d', hair: '#e2604f', curl: .25, eyes: '#3f8f86', lashes: 1, top: '#fff7ea', bottom: '#46607d', shoes: '#ef7d57', apron: '#4fb6a8' });
-me.hair.setTarget({ ...CUTS.carre, zone: () => ({ y: -.62 }) }); me.hair.finishCut();
-me.group.scale.setScalar(SC); me.group.position.set(.4, 0, 1.4); scene.add(me.group);
+// Le personnage du joueur, recréé quand on change son apparence.
+let me; const createur = new Createur(atelier);
+function monPerso() { const p = me ? me.group.position.clone() : new THREE.Vector3(.4, 0, 1.4), r = me?.group.rotation.y || 0; me?.dispose(); me = creer(save.perso); me.group.scale.setScalar(SC); me.group.position.copy(p); me.group.rotation.y = r; scene.add(me.group); }
+monPerso();
 
 let mode = 'titre', clients = [], queue = [], spawnIn = 0, target = null, goal = null, results = [], total = 0, busy = false;
 const patience = () => save.owned.includes('cafe') ? 240 : 120;
@@ -98,7 +100,7 @@ async function interact(c) {
   try {
     if (c.state === 'attend') {
       await say(c.who, c.c.hello); await say(c.who, wish(c.o));
-      if (await say({ name: 'Toi', pitch: 1.2, tint: '#4fb6a8', actor: me }, c.o.services.includes('coupe') ? CUTS[c.o.cut].tip : 'Installe-toi, on va prendre soin de toi.', { choices: [['C\'est parti !', true], ['Un petit instant', false]] })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
+      if (await say({ name: save.perso?.nom || 'Toi', pitch: save.perso?.voix || 1.2, tint: save.perso?.tablier || '#4fb6a8', actor: me }, c.o.services.includes('coupe') ? CUTS[c.o.cut].tip : 'Installe-toi, on va prendre soin de toi.', { choices: [['C\'est parti !', true], ['Un petit instant', false]] })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
       tickets();
     } else if (c.state === 'pret') await serve(c);
   } finally { busy = false; }
@@ -138,6 +140,12 @@ async function endDay() {
   const show = () => { busy = true; next.onclick = modal('Fin de la journée', b, () => { busy = false; startDay(); }, true); }; show();
   shop.onclick = () => openShop(show); dec.onclick = () => { $('modale').hidden = true; busy = false; openDeco(show); };
 }
+async function openPerso(premier) {
+  if (busy || (mode !== 'salon' && !premier)) return; busy = true; hud(false); let choix; goal = target = null;
+  await iris(() => { mode = 'perso'; atelier.setDecor(tile(room.paper), room.paper.n); $('titre').hidden = true; clients.forEach(c => { c.mark.hidden = true; }); choix = createur.ouvrir(save.perso, premier); });
+  const p = await choix; if (p) { save.perso = p; store(); }
+  await iris(() => { createur.fermer(); if (p) monPerso(); mode = 'salon'; busy = false; if (premier) startDay(); else { hud(true); tickets(); } });
+}
 function openDeco(back) {
   if (busy || mode !== 'salon') return; mode = 'deco'; goal = target = null; hud(false); me.group.visible = false; clients.forEach(c => { c.actor.group.visible = false; c.mark.hidden = true; });
   deco.open(() => { mode = 'salon'; me.group.visible = true; const p = me.group.position, q = room.path(p.x, p.z, p.x, p.z)[0]; if (!room.free(p.x, p.z)) p.set(q[0], 0, q[1]); clients.slice().forEach(c => { c.actor.group.visible = true; c.refresh(); }); hud(true); tickets(); back?.(); });
@@ -152,6 +160,7 @@ function openShop(back) {
   const list = el('ul', 'boutique'); const draw = () => list.replaceChildren(...SHOP.map(s => { const li = el('li'), d = el('div'), own = save.owned.includes(s.id), b = el('button', own ? 'btn doux petit' : 'btn petit', own ? 'Installé' : String(s.price)); if (!own) b.append(icon('piece')); b.disabled = own || save.coins < s.price; d.append(el('b', '', s.name), el('span', '', s.desc)); li.append(d, b); b.onclick = () => { save.coins -= s.price; save.owned.push(s.id); const t = { fauteuil2: 'poste2', cafe: 'cafe' }[s.id]; if (t) { if (!room.place(t, t === 'cafe' ? [5.2, -1.75] : [1.75, -2.5])) { save.deco.stock[t] = 1; toast('Pas de place ! Il t\'attend dans le mode déco.'); } clients.forEach(c => c.route?.length && c.refresh()); } store(); play('piece'); hud(!$('hud').hidden); $('modale-titre').textContent = `Boutique : ${save.coins} pièces`; draw(); }; return li; })); draw();
   modal(`Boutique : ${save.coins} pièces`, list, back);
 }
+$('b-perso').onclick = () => { unlock(); play('tap'); openPerso(false); }; $('b-perso').insertAdjacentHTML('afterbegin', ICON.perso);
 $('b-deco').onclick = () => { if (!busy) { unlock(); play('tap'); openDeco(); } };
 $('b-boutique').onclick = () => { if (!busy) { play('tap'); openShop(); } };
 $('b-album').onclick = () => { if (busy) return; play('tap'); const g = el('div', 'album'); if (!save.album.length) g.append(el('p', 'vide', 'Ton album est vide. Termine une coiffure pour y coller la première photo.')); save.album.forEach(p => { const f = el('figure'), i = el('img'), k = el('figcaption', '', p.nom); i.src = p.img; i.alt = `${p.nom}, ${p.coupe}`; k.append(el('span', '', `${p.coupe}, jour ${p.jour}`), stars(p.n)); f.append(i, k); g.append(f); }); modal('Album photo', g); };
@@ -161,8 +170,8 @@ $('bulle').onclick = () => nextDialog();
 addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && dialogOpen() && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); nextDialog(); } });
 
 const start = $('jouer'); start.textContent = save.day > 1 ? `Continuer, jour ${save.day}` : 'Ouvrir le salon'; start.disabled = false; $('chargement').hidden = true;
-start.onclick = async () => { unlock(); play('porte'); start.disabled = true; await iris(() => { $('titre').hidden = true; startDay(); }); };
-if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART() }); store(); room.deco = save.deco; room.rebuild(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
+start.onclick = async () => { unlock(); play('porte'); start.disabled = true; if (!save.perso) return openPerso(true); await iris(() => { $('titre').hidden = true; startDay(); }); };
+if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART(), perso: null }); store(); room.deco = save.deco; room.rebuild(); monPerso(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
 
 // ---- Déplacements : toucher le sol ou flèches / ZQSD
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), keys = {}; let hold = false;
@@ -199,7 +208,7 @@ function camera(dt) {
 let prev = performance.now(), speed = 1;
 function loop(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-  if (mode === 'atelier' && atelier.active) atelier.update(dt);
+  if ((mode === 'atelier' || mode === 'perso') && atelier.active) { createur.update(); atelier.update(dt); }
   else {
     if (mode === 'salon' && $('modale').hidden && !busy) {
       spawnIn -= dt * speed; if (!clients.some(c => c.state !== 'part')) spawnIn = Math.min(spawnIn, 1.5); if (queue.length && spawnIn <= 0 && clients.filter(c => c.seat !== undefined).length < 3) { clients.push(new Client(queue.shift())); spawnIn = rand(14, 22); }
@@ -211,4 +220,4 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 // Accès pour les tests automatiques.
-window.__studio = { set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, me, room, deco, openDeco };
+window.__studio = { set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, get me() { return me; }, createur, openPerso, room, deco, openDeco };

@@ -1,11 +1,11 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=2';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=2';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=2';
-import { $, el, icon, toast, wait } from './ui.js?v=2';
-import { toolSvg } from './icons.js?v=2';
-import { play, loop, stopLoops } from './audio.js?v=2';
+import { BINS, GUARDS, MAXL } from './hair.js?v=3';
+import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=3';
+import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=3';
+import { $, el, icon, toast, wait } from './ui.js?v=3';
+import { toolSvg } from './icons.js?v=3';
+import { play, loop, stopLoops } from './audio.js?v=3';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -237,17 +237,24 @@ export class Atelier {
     return clamp(v - H.avg('burn') * 1.4);
   }
 
+  // --- Écran de création du personnage : aperçu qu'on fait tourner au doigt
+  pose(actor, pres) { this.actor = actor; this.hair = actor.hair; actor.group.position.set(0, -HEAD, 0); this.scene.add(actor.group); this.pres = pres; if (!this.creation) { this.creation = this.wide = this.active = true; this.locked = this.party = false; this.yaw = this.yawT = 0; this.cadre = null; this.setTool(null); this.bits.clear(); this.drops.clear(); if (this.foam) this.foam.visible = false; } }
+  finPose() { this.creation = this.wide = this.active = false; this.cadre = null; this.actor.group.removeFromParent(); }
+
   // --- Photo finale
   async reveal(actor, mood, good) { this.enter(actor, false); this.setTool(null); this.wide = true; actor.setMood(mood); this.party = good && !reduceMotion; $('atelier').hidden = true; }
 
   update(dt) {
     if (!this.active) return; const a = this.actor, H = this.hair, turn = reduceMotion ? 1 : 1 - Math.exp(-dt * 9);
-    if (this.wide && !reduceMotion) this.yawT = Math.sin((this.tt = (this.tt || 0) + dt) * .8) * .55;
+    if (this.wide && !this.creation && !reduceMotion) this.yawT = Math.sin((this.tt = (this.tt || 0) + dt) * .8) * .55;
     this.yaw += (this.yawT - this.yaw) * turn; this.vw = this.canvas.clientWidth; this.vh = this.canvas.clientHeight;
     // On cadre la coiffure dans l'espace laissé libre par les panneaux.
     const land = this.vw > this.vh * 1.15, vw = this.vw, vh = this.vh;
     const sum = this.wide && !land && !$('bilan').hidden;
-    if (this.wide && !sum) { this.frame(this.cam, this.yaw, land ? 5.6 : 8.6, 4.2, -.65); this.cam.setViewOffset(vw, vh, land ? vw * .2 : 0, land ? 0 : vh * .16, vw, vh); }
+    if (this.creation) {
+      const r = $('perso-panneau').getBoundingClientRect(), cote = r.left > 40, zone = cote ? [70, vh - 16, r.left] : [64, r.top - 6, vw], vise = [Math.max((this.pres ? 3.2 : 4.3) / (zone[1] - zone[0]), (this.pres ? 3.2 : 2.9) / zone[2]), (zone[0] + zone[1]) / 2, zone[2] / 2, this.pres ? -.1 : -.55], f = this.cadre ||= [...vise], k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7);
+      vise.forEach((v, i) => { f[i] += (v - f[i]) * k; }); this.frame(this.cam, this.yaw, f[0] * vh, .1, f[3], .7); this.cam.setViewOffset(vw, vh, vw / 2 - f[2], vh / 2 - f[1], vw, vh);
+    } else if (this.wide && !sum) { this.frame(this.cam, this.yaw, land ? 5.6 : 8.6, 4.2, -.65); this.cam.setViewOffset(vw, vh, land ? vw * .2 : 0, land ? 0 : vh * .16, vw, vh); }
     else {
       const mix = document.querySelector('.melange'), side = mix && land, bas = mix ? mix.getBoundingClientRect() : $('plateau').getBoundingClientRect(), open = !$('atelier').hidden;
       if (open) { const top = vw > 900 ? 24 : $('jauge').parentElement.getBoundingClientRect().bottom + 14, bot = side ? vh - 24 : (bas.height > 10 ? bas.top : $('at-fin').getBoundingClientRect().top) - 12; this.fit = [top, Math.max(bot, top + 120), side ? vw - bas.width - 30 : vw]; }
