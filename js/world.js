@@ -1,7 +1,7 @@
 // Le salon en « maison de poupée », posé dans un petit village.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { seeded, rand } from './util.js?v=11';
+import { seeded, rand } from './util.js?v=12';
 
 // Le monde s'enroule doucement vers l'horizon.
 THREE.ShaderChunk.project_vertex += `
@@ -57,7 +57,7 @@ export function buildWorld(scene) {
   for (let i = 0; i < 24; i++) { const x = -14 + i * 1.5, s = mesh(cyl(.92, .92, .07, 18), i % 2 ? path : '#e2cc95', x, -.035 + (i % 2) * .02, 7.3 + Math.sin(i) * .25, scene, false); s.scale.z = .8; }
   for (let i = 0; i < 3; i++) mesh(cyl(.8, .8, .07, 18), i % 2 ? path : '#e2cc95', 2.6 + 0, -.02 + (i % 2) * .02, 4.6 + i * 1.0, scene, false);
   const arbres = [], kinds = ['rond', 'fruit', 'cerisier', 'sapin'];
-  [[-8.2, -1, 1.2, 2], [-9.6, 3, 1, 1], [-8, 5.0, .8, 3], [8.4, 1.8, 1.15, 0], [9.6, -2.4, 1.3, 2], [7.7, 4.8, .8, 1], [-12.5, -4, 1.5, 0], [13, -4, 1.5, 3], [-6.4, -7, 1.5, 3], [6.8, -7, 1.5, 1], [-1.5, -8.5, 1.7, 2], [2.6, -8, 1.6, 0], [-12.4, 1.2, 1.1, 0], [12.5, 4, 1.2, 2]].forEach(([x, z, s, k]) => arbres.push(tree(x, z, s, scene, kinds[k], r)));
+  [[-8.2, -1, 1.2, 2], [-9.6, 3, 1, 1], [-8, 5.0, .8, 3], [8.4, 1.8, 1.15, 0], [9.6, -2.4, 1.3, 2], [7.7, 4.8, .8, 1], [-12.5, -4, 1.5, 0], [13, -4, 1.5, 3], [-6.4, -7, 1.5, 3], [6.8, -7, 1.5, 1], [-1.5, -8.5, 1.7, 2], [2.6, -8, 1.6, 0], [-12.4, 1.2, 1.1, 0], [11.4, .6, 1.2, 2]].forEach(([x, z, s, k]) => arbres.push(tree(x, z, s, scene, kinds[k], r)));
   for (let i = 0; i < 26; i++) { const a = -18 + r() * 36, z = -13 - r() * 16; tree(a * 1.6, z, 1.2 + r() * .9, scene, kinds[(r() * 4) | 0], r); }
   // Maisons du village
   [[-11.5, -10, '#fff1d6', '#5aa9c9'], [11.5, -10.5, '#ffe0dc', '#7e9f57'], [-20, -17, '#e6f0ff', '#e58a55'], [20, -18, '#fff1d6', '#c9657a']].forEach(([x, z, c, t]) => {
@@ -115,11 +115,11 @@ export function buildWorld(scene) {
   const feu = o => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...o }), flaqueM = feu({ map: rond }), haloM = new THREE.SpriteMaterial({ map: rond, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), vitreM = feu({ color: '#ffb84f' });
   const halo = (x, y, z, q) => { const h = new THREE.Sprite(haloM); h.position.set(x, y, z); h.scale.setScalar(q); feux.add(h); }, flaque = (x, z, q) => { const m = mesh(new THREE.PlaneGeometry(q, q), flaqueM, x, .06, z, feux, false); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; }, carreau = (x, y, z, w, h) => mesh(new THREE.PlaneGeometry(w, h), vitreM, x, y, z, feux, false);
   for (const s of [-1, 1]) { const x = s * 6.15; mesh(cyl(.06, .09, 1.5, 8), '#46607d', x, .75, 5.7, scene); mesh(sph(.2, 12), '#fff0b8', x, 1.6, 5.7, scene); mesh(new THREE.ConeGeometry(.27, .2, 10), '#46607d', x, 1.83, 5.7, scene); halo(x, 1.6, 5.8, 2); flaque(x, 6, 4.6); }
-  for (const x of [-12, 11.7, 28.3, -28.3]) { halo(x, 2.85, 6, 3); flaque(x, 6.6, 7); }
+  for (const x of [-12, 11.7, 28.3, -28.3, 39.6]) { halo(x, 2.85, 6, 3); flaque(x, 6.6, 7); }
   for (const x of [-17, 16.3]) { carreau(x - .75, 1.6, 3.26, 2.7, 1.2); carreau(x + 1.8, 1.5, 3.26, .7, .75); flaque(x - .4, 4.9, 6.5); }
   for (const [x, z] of [[-11.5, -10], [11.5, -10.5], [-20, -17], [20, -18]]) for (const s of [-1, 1]) carreau(x + s * 1.3, 1.6, z + 1.79, .78, .78);
   // Lucioles
-  const L = 46, lp = Array.from({ length: L }, (_, i) => [-26 + i * 1.16 + rand(1), rand(.4, 1.9), i % 3 ? rand(5.2, 11.6) : rand(-1, 4.6), rand(9)]).map(p => { if (p[2] < 5 && Math.abs(p[0]) < 9.6) p[2] = rand(5.2, 11.6); return p; }), lg = new THREE.BufferGeometry(), la = new THREE.Float32BufferAttribute(new Float32Array(L * 3), 3); lg.setAttribute('position', la); const lucM = new THREE.PointsMaterial({ map: rond, color: '#e8ff9a', size: .42, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), luc = new THREE.Points(lg, lucM); luc.frustumCulled = false; scene.add(luc);
+  const L = 46, lp = Array.from({ length: L }, (_, i) => [-26 + i * 1.42 + rand(1), rand(.4, 1.9), i % 3 ? rand(5.2, 11.6) : rand(-1, 4.6), rand(9)]).map(p => { if (p[2] < 5 && Math.abs(p[0]) < 9.6) p[2] = rand(5.2, 11.6); return p; }), lg = new THREE.BufferGeometry(), la = new THREE.Float32BufferAttribute(new Float32Array(L * 3), 3); lg.setAttribute('position', la); const lucM = new THREE.PointsMaterial({ map: rond, color: '#e8ff9a', size: .42, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), luc = new THREE.Points(lg, lucM); luc.frustumCulled = false; scene.add(luc);
   W.anim.push((dt, t) => { luc.visible = W.nuit > .05; if (!luc.visible) return; for (let i = 0; i < L; i++) { const p = lp[i], on = Math.sin(t * 1.3 + p[3] * 5) > -.45; la.setXYZ(i, p[0] + Math.sin(t * .5 + p[3]) * .9, on ? p[1] + Math.sin(t * .9 + p[3] * 2) * .4 : -9, p[2] + Math.cos(t * .4 + p[3]) * .6); } la.needsUpdate = true; });
   W.nuit = 0;
   // k : heure de la journée, de 0 (matin) à 1 (nuit). `clair` atténue la nuit (mode déco).

@@ -1,12 +1,12 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=11';
-import { CUTS, PIGMENTS, mixColor, colorMatch, usesClipper, usesScissors, verdict } from './data.js?v=11';
-import { clamp, lerp, rand, linToHex, reduceMotion } from './util.js?v=11';
-import { Techniques } from './techniques.js?v=11';
-import { $, el, icon, toast, wait } from './ui.js?v=11';
-import { toolSvg } from './icons.js?v=11';
-import { play, loop, stopLoops } from './audio.js?v=11';
+import { BINS, GUARDS, MAXL } from './hair.js?v=12';
+import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=12';
+import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=12';
+import { Techniques } from './techniques.js?v=12';
+import { $, el, icon, toast, wait } from './ui.js?v=12';
+import { toolSvg } from './icons.js?v=12';
+import { play, loop, stopLoops } from './audio.js?v=12';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -178,7 +178,7 @@ export class Atelier {
   // Objectif atteint : on le signale sans rien arrêter, pour laisser faire les finitions.
   pret(oui) {
     const f = this.phase; if (!!f.pret === oui) return; f.pret = oui; $('at-fin').classList.toggle('pret', oui);
-    if (oui) { f.conseil ??= $('at-conseil').textContent; $('at-conseil').textContent = 'C\'est réussi ! Fais tes finitions, puis touche «\u00a0Terminer\u00a0».'; if (!f.sonne) { f.sonne = true; play('etape'); } } else $('at-conseil').textContent = f.conseil;
+    if (oui) { f.conseil ??= $('at-conseil').textContent; $('at-conseil').textContent = f.bravo || 'C\'est réussi ! Fais tes finitions, puis touche «\u00a0Terminer\u00a0».'; if (!f.sonne) { f.sonne = true; play('etape'); } } else $('at-conseil').textContent = f.conseil;
   }
 
   // Lance une étape et attend que le joueur touche « Terminer ».
@@ -202,7 +202,7 @@ export class Atelier {
     say('Masse toute la tête en faisant de petits ronds.', 0);
     const a = await this.run({ tool: 'mains', value: () => H.avg('foam') / .93, tick: dt => { this.brush(.42, -2, (i, s, w) => { H.foam[i] = Math.min(1, H.foam[i] + dt * 2.6 * (.4 + w)); if (H.dirt[i] > 0) { H.dirt[i] = Math.max(0, H.dirt[i] - dt * 2.5); H.touch(i); } return false; }); if (Math.random() < dt * 9) play('bulle'); if (Math.random() < dt * 14) { const p = this.hit(); this.drops.add({ x: p[0], y: p[1], z: p[2], c: [1, 1, 1], g: -1.2, s: rand(.8, 2), vx: rand(-.6, .6), vy: rand(.3), vz: rand(-.3, .3), life: 1.6 }); } }, atEnd: .99 });
     say('Passe la douchette partout pour enlever la mousse.', 1);
-    const b = await this.run({ tool: 'douche', value: () => (1 - H.avg('foam')) / .985, tick: dt => { loop('eau', true); this.brush(.44, -2, (i, s, w) => { H.foam[i] = Math.max(0, H.foam[i] - dt * 3.4 * (.4 + w)); return false; }); const p = this.hit(); for (let k = 0; k < 3; k++) this.drops.add({ x: p[0] + rand(-.3, .3), y: p[1] + .1, z: p[2] + rand(-.2, .2), c: [.45, .8, 1], s: rand(.6, 1.1), sy: 2.2, sp: 0, rx: 0, rz: 0, vy: -1.5, life: .7 }); }, atEnd: .995 });
+    const b = await this.run({ tool: 'douche', value: () => (1 - H.avg('foam')) / .985, tick: dt => this.arroser(dt), atEnd: .995 });
     H.foam.fill(0); this.drawFoam(); say('Sèche les mèches. Attention, ça décoiffe !', 2);
     const c = await this.run({ tool: 'sechoir', value: () => (1 - H.avg('wet')) / .97, tick: dt => {
       loop('sechoir', true); const r = this.right, nx = clamp((this.ptr.x - this.cx) / this.unit / 1.5, -1, 1), ny = clamp((this.cy - this.ptr.y) / this.unit / 1.5, -1, 1), u = -nx || .3;
@@ -210,6 +210,7 @@ export class Atelier {
     }, atEnd: .99 });
     H.wet.fill(0); H.dirt.fill(0); H.touchAll(); return Math.min(1, (a + b + c) / 3);
   }
+  arroser(dt) { const H = this.hair; loop('eau', true); this.brush(.44, -2, (i, s, w) => { H.foam[i] = Math.max(0, H.foam[i] - dt * 3.4 * (.4 + w)); return false; }); const p = this.hit(); for (let k = 0; k < 3; k++) this.drops.add({ x: p[0] + rand(-.3, .3), y: p[1] + .1, z: p[2] + rand(-.2, .2), c: [.45, .8, 1], s: rand(.6, 1.1), sy: 2.2, sp: 0, rx: 0, rz: 0, vy: -1.5, life: .7 }); }
   makeFoam() {
     if (!this.foam) { this.foam = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshStandardMaterial({ color: '#fff', roughness: .35, emissive: '#dff1fa', emissiveIntensity: .25 }), this.hair.n * 2); this.foam.frustumCulled = false; this.scene.add(this.foam); }
     this.drawFoam();
@@ -310,20 +311,38 @@ export class Atelier {
     const f = this.peindre(color, tips); await this.run(f); const res = f.bilan();
     return clamp(match * .5 + clamp(res.fill / .97) * .5 - res.spill * .35);
   }
-  // --- Balayage : mélanger, poser sur une mèche sur deux, puis fondre le haut au peigne
+  // --- Balayage : poser le décolorant sur une mèche sur deux, laisser éclaircir (rouge, orange,
+  // jaune, blanc), rincer au ton voulu, puis fondre le haut au peigne
   async balayage(order) {
-    const H = this.hair, steps = ['Mélanger', 'Balayer', 'Fondre'], title = `Balayage : ${order.shade.name}`, { color, match } = await this.melanger(order, title, steps);
-    H.dyeColor = color; H.dye.fill(0); H.setDyeTarget('balayage', true); H.dyeGuide = true; H.touchAll();
-    this.ui({ title, tip: 'Fais glisser le pinceau de haut en bas sur les mèches blanchies. Les autres sont protégées.', steps, step: 1 });
-    const f = this.peindre(color, true); await this.run(f); const pose = clamp(f.bilan().fill / .97);
+    const H = this.hair, steps = ['Décolorer', 'Éclaircir', 'Rincer', 'Fondre'], envie = order.shade, title = `Balayage : ${envie.name}`, produit = lin('#7f9cf0');
+    H.dyeColor = produit; H.dye.fill(0); H.setDyeTarget('balayage', true); H.dyeGuide = true; H.touchAll();
+    this.ui({ title, tip: 'Pose le décolorant de haut en bas sur les mèches blanchies. Les autres sont protégées.', steps, step: 0 });
+    const f = this.peindre(produit, true); await this.run(f); const pose = clamp(f.bilan().fill / .97);
+    const { color, juste } = await this.eclaircissement(envie, title, steps, produit);
+    this.makeFoam(); const f0 = Float32Array.from({ length: H.n }, (_, i) => { let t = 0; for (let b = 0; b < BINS; b++) t += H.dye[i * BINS + b]; return t > .5 ? .8 : 0; }); H.foam.set(f0); this.drawFoam(); let n0 = 0; for (const v of f0) n0 += v; H.dyeColor = color; H.touchAll();
+    this.ui({ title, tip: 'Rince bien : il ne doit plus rester de décolorant.', steps, step: 2 });
+    const r = await this.run({ tool: 'douche', value: () => { if (!n0) return 1; let t = 0; for (const v of H.foam) t += v; return (1 - t / n0) / .98; }, atEnd: .995, part: i => f0[i] ? 1 - H.foam[i] / f0[i] : undefined,
+      manque: (i, p) => { if (H.foam[i] < .1) return; H.at(i, H.len[i] * .4 * H.shrink(i), p); return -1; }, tick: dt => this.arroser(dt), end: () => { H.foam.fill(0); this.drawFoam(); this.finGuide(); } });
     H.setDyeTarget('balayage'); const ecart = i => { let t = 0; for (let b = 0; b < BINS && (!b || b * MAXL / BINS <= H.len[i] - .02); b++) t += Math.abs(H.dye[i * BINS + b] - H.dyeT[i * BINS + b]); return t; }, e0 = Float32Array.from({ length: H.n }, (_, i) => { let t = 0; for (let b = 0; b < BINS; b++) t += H.dye[i * BINS + b]; return t ? ecart(i) : 0; });
     const part = i => e0[i] > .05 ? 1 - clamp(ecart(i) / e0[i]) : undefined, fondre = (i, q) => { if (e0[i] <= .05) return; for (let b = 0; b < BINS; b++) { const k = i * BINS + b; H.dye[k] = Math.abs(H.dye[k] - H.dyeT[k]) < .02 ? H.dyeT[k] : lerp(H.dye[k], H.dyeT[k], q); } H.touch(i); };
-    this.ui({ title, tip: 'Peigne les mèches colorées pour effacer la limite : le balayage doit se fondre tout seul.', steps, step: 2 });
+    this.ui({ title, tip: 'Peigne les mèches éclaircies pour effacer la limite : le balayage doit se fondre tout seul.', steps, step: 3 });
     const v = await this.run({ tool: 'peigne', atEnd: .99, part, fondre, end: () => this.finGuide(),
       value: () => { let t = 0, n = 0; for (let i = 0; i < H.n; i++) { const q = part(i); if (q !== undefined) { t += q; n++; } } return n ? t / n / .92 : 1; },
       manque: (i, p) => { const q = part(i); if (q === undefined || q > .6) return; H.at(i, H.len[i] * .5 * H.shrink(i), p); return -1; },
       tick: dt => { this.brush(this.doigt ? .42 : .34, -.35, i => { fondre(i, Math.min(1, dt * 16)); return false; }); if (Math.random() < dt * 7) play('pop'); } });
-    return clamp(match * .4 + pose * .4 + v * .2);
+    return clamp(juste * .4 + pose * .3 + r * .1 + v * .2);
+  }
+  // Le temps de pose : la couleur monte toute seule, c'est au joueur de l'arrêter au bon ton.
+  async eclaircissement(envie, title, steps, produit) {
+    const H = this.hair, n = tonNaturel(H.base), but = envie.ton, large = .055, prises = [...Array(H.n).keys()].filter(i => H.dye.subarray(i * BINS, i * BINS + BINS).some(v => v > 0)), pc = u => clamp((u - n) / (1 - n)) * 100; let u = n, dit = 0, vu = 0;
+    this.ui({ title, tip: 'Ça éclaircit : rouge, orange, jaune, puis blanc. Rince quand le curseur entre dans le cadre vert.', steps, step: 1 }); this.setTool(null); H.dyeGuide = false; H.touchAll(); $('jauge').hidden = true; $('at-fin').textContent = 'Rincer';
+    const box = el('div', 'montee'), duo = el('div', 'duo'), a = el('div', 'pastille'), b = el('div', 'pastille'), txt = el('p', 'accord'), barre = el('div', 'nuancier'), cadre = el('i', 'cadre'), cur = el('i', 'curseur'); txt.setAttribute('role', 'status');
+    a.append(el('span', '', 'Son envie')); b.append(el('span', '', 'Maintenant')); duo.append(a, b); a.style.setProperty('--c', linToHex(eclaircir(H.base, but)));
+    barre.style.background = `linear-gradient(90deg,${Array.from({ length: 13 }, (_, k) => linToHex(eclaircir(H.base, n + (1 - n) * k / 12))).join()})`; const g = pc(but - large), d = pc(but + large); cadre.style.left = g + '%'; cadre.style.width = d - g + '%'; barre.append(cadre, cur); box.append(duo, txt, barre); $('plateau').append(box);
+    const montrer = () => { const c = eclaircir(H.base, u), v = linToHex(c), q = clamp((u - n) / .12); H.dyeColor = c.map((x, k) => lerp(produit[k], x, .25 + .75 * q)); for (const i of prises) H.touch(i); b.style.setProperty('--c', v); cur.style.left = pc(u) + '%'; const t = u > but + large ? 'Trop clair, rince vite !' : u >= but - large ? 'C\'est le ton voulu : rince !' : u < n + .06 ? 'Le produit agit…' : fond(u); if (txt.textContent !== t) txt.textContent = t; };
+    montrer(); const note = () => clamp(1 - Math.max(0, Math.abs(u - but) - large) * 3.2);
+    await this.run({ value: note, atEnd: 1, bravo: 'C\'est exactement ce ton-là. Touche « Rincer » maintenant !', frame: dt => { if (u < 1) { u = Math.min(1, u + dt * .062); if ((vu += dt) > .07 || u === 1) { vu = 0; montrer(); } } if ((dit += dt) > .5) { dit = 0; play('bulle'); } } });
+    montrer(); return { color: eclaircir(H.base, u), juste: note() };
   }
 
   // --- Lissage et boucles : passer l'outil sans s'attarder
@@ -354,7 +373,7 @@ export class Atelier {
     if (this.wide && !this.creation && !reduceMotion) this.yawT = Math.sin((this.tt = (this.tt || 0) + dt) * .8) * .55;
     this.yaw += (this.yawT - this.yaw) * turn; this.pitch += (this.pitchT - this.pitch) * turn; if (this.zoomT) { this.zoom += (this.zoomT - this.zoom) * turn; this.pan = this.pan.map((v, i) => v + (this.panT[i] - v) * turn); } this.vw = this.canvas.clientWidth; this.vh = this.canvas.clientHeight;
     // On cadre la coiffure dans l'espace laissé libre par les panneaux.
-    const land = this.vw > this.vh * 1.15, vw = this.vw, vh = this.vh;
+    const land = this.vw > this.vh * 1.15, vw = this.vw, vh = this.vh, bas_ = couche();
     const sum = this.wide && !land && !$('bilan').hidden;
     if (this.creation) {
       const r = $('perso-panneau').getBoundingClientRect(), cote = r.left > 40, zone = cote ? [70, vh - 16, r.left] : [64, r.top - 6, vw], vise = [Math.max((this.pres ? 3.2 : 4.3) / (zone[1] - zone[0]), (this.pres ? 3.2 : 2.9) / zone[2]), (zone[0] + zone[1]) / 2, zone[2] / 2, this.pres ? -.1 : -.55], f = this.cadre ||= [...vise], k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7);
@@ -363,16 +382,18 @@ export class Atelier {
     else {
       const mix = document.querySelector('.melange'), side = mix && land, bas = mix ? mix.getBoundingClientRect() : $('plateau').getBoundingClientRect(), open = !$('atelier').hidden;
       if (open) { const top = vw > 900 ? 24 : $('jauge').parentElement.getBoundingClientRect().bottom + 14, bot = side ? vh - 24 : (bas.height > 10 ? bas.top : $('at-fin').getBoundingClientRect().top) - 12; this.fit = [top, Math.max(bot, top + 120), side ? vw - bas.width - 30 : vw]; }
-      if (sum) this.fit = [14, $('bilan').getBoundingClientRect().top - 8, vw];
-      const [t, b, w] = this.fit || [20, vh - 20, vw], upp = Math.max((sum ? 2.9 : 3.25) / (b - t), 3.8 / w); this.smoothFit ||= [upp, (t + b) / 2, w / 2];
-      const f = this.smoothFit, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7); [upp, (t + b) / 2, w / 2].forEach((v, i) => { f[i] += (v - f[i]) * k; });
+      let cx = 0; if (open && bas_ && !mix) { // téléphone couché : la tête prend toute la hauteur, entre les deux colonnes
+        const g = $('jauge').parentElement.getBoundingClientRect().right, d = Math.min(document.querySelector('.at-cote').getBoundingClientRect().left, $('at-fin').getBoundingClientRect().left); this.fit = [8, vh - 6, d - g + 46]; cx = (g + d) / 2; }
+      this.fitX = cx; if (sum) this.fit = [14, $('bilan').getBoundingClientRect().top - 8, vw];
+      const [t, b, w] = this.fit || [20, vh - 20, vw], upp = Math.max((sum ? 2.9 : 3.25) / (b - t), 3.8 / w); const mid = !sum && this.fitX ? this.fitX : w / 2; this.smoothFit ||= [upp, (t + b) / 2, mid];
+      const f = this.smoothFit, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7); [upp, (t + b) / 2, mid].forEach((v, i) => { f[i] += (v - f[i]) * k; });
       this.elev = lerp(this.elev ?? 1.5, this.tool === 'ciseaux' ? .1 : this.tool === 'tondeuse' ? 2.6 : 1.5, k);
       this.frame(this.cam, this.yaw, f[0] * vh / this.zoom, .1, -.22, this.elev, this.pitch); this.cam.setViewOffset(vw, vh, vw / 2 - f[2] - this.pan[0], vh / 2 - f[1] - this.pan[1], vw, vh);
     }
     this.cam.updateProjectionMatrix();
     this.light(this.yaw); this.vp = (this._vp ||= new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse); this.dir = (this._d ||= new THREE.Vector3()).copy(this.cam.position).normalize(); this.right = { x: Math.cos(this.yaw), z: -Math.sin(this.yaw) };
     const c = this.proj([0, 0, 0]); this.cx = c[0]; this.cy = c[1]; this.unit = Math.abs(this.proj([0, 1, 0])[1] - c[1]);
-    if (this.phase && !this.locked) { if (this.ptr.down && this.phase.tick) { // on suit tout le trajet du doigt, même rapide
+    if (this.phase && !this.locked) { this.phase.frame?.(dt); if (this.ptr.down && this.phase.tick) { // on suit tout le trajet du doigt, même rapide
         const P = this.ptr, x = P.x, y = P.y, lx = P.lx ?? x, ly = P.ly ?? y, n = clamp(Math.ceil(Math.hypot(x - lx, y - ly) / (this.unit * .22)), 1, 8);
         for (let k = 1; k <= n; k++) { P.x = lerp(lx, x, k / n); P.y = lerp(ly, y, k / n); this.phase.tick(dt * Math.min(1, 2 / n)); }
         P.lx = P.x = x; P.ly = P.y = y;

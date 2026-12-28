@@ -7,20 +7,24 @@ On accueille des clients, on écoute leur demande et on les coiffe **mèche par 
 - **Shampoing** : mousser, rincer, sécher.
 - **Coupe** : ciseaux pour les lignes, tondeuse et sabots pour les dégradés. 14 coupes : carré, plongeant, frange, long, bol, dégradé américain, pixie, brosse, rase, mulet, texturé décoiffé, afro…
 - **Couleur** : mélanger les pigments pour retrouver la teinte, puis l'appliquer en entier ou sur les pointes.
-- **Balayage** : colorer une mèche sur deux, puis fondre le haut au peigne.
+- **Balayage** : poser le décolorant sur une mèche sur deux, regarder la couleur monter (rouge, orange, jaune, blanc), rincer au ton voulu par la cliente, puis fondre le haut au peigne.
 - **Lissage et boucles** : passer le fer sans brûler les cheveux.
 
 Quand c'est fini, le client va **payer à la caisse**. La journée avance avec les clients : matin, fin d'après-midi dorée, puis la **nuit**.
 
 On crée son **personnage** : visage, yeux, coupe, tenue, accessoires, voix et prénom.
 
-Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Chaque **poste de coiffure** se compose pièce par pièce : miroir, cadre, lumières, meuble, bois, siège, objets. Un bouton annule le dernier changement. Plus la déco est variée, plus les pourboires montent.
+Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Chaque **poste de coiffure** se compose pièce par pièce : miroir, cadre, lumières, meuble, bois, siège, objets. Le salon a aussi son nom, à choisir. Un bouton annule le dernier changement. Plus la déco est variée, plus les pourboires montent.
 
 Dans la boutique, on **agrandit** le salon, on **recrute** (shampoings, coupes, couleurs, accueil) et on **améliore** bac, fauteuils, canapé et caisse. En mode déco, on **vend** ce qu'on ne veut plus.
 
 Le jeu s'**installe** comme une application (bouton « Installer le jeu » sur l'écran titre) et se lance ensuite sans connexion.
 
 Pendant un soin, on tourne autour de la tête avec les boutons, les flèches du clavier ou deux doigts, et on se rapproche avec la loupe, la molette ou en écartant deux doigts.
+
+## La maison
+
+Au bout de la rue, à droite, le personnage a sa **maison**. Le soir, on y rentre pour se recueillir au coin du feu, cuisiner, lire, prendre un bain et dormir. On l'agrandit et on l'améliore : ces petits moments donnent un coup de pouce le lendemain (pourboires, patience des clients).
 
 ## Au clavier
 
@@ -36,9 +40,13 @@ Tout se joue sans souris. L'aide des touches s'affiche dès qu'on appuie sur l'u
 | Lisseur, fer | Maintenir Espace, relâcher dans le vert |
 | Main libre (F) | Z Q S D pour bouger l'outil, Espace pour appuyer |
 
+Maj pour courir, Retour arrière pour annuler un geste, M pour améliorer la maison.
+
 ## Dehors
 
-On sort par la porte du salon : passants à inviter, boulangerie, brocante, kiosque, fontaine et fleurs à cueillir.
+On sort par la porte du salon : passants à inviter, boulangerie, brocante, kiosque et fontaine. Les fleurs se cueillent une par une pour en faire un bouquet.
+
+On touche les objets pour s'en servir : s'asseoir sur les bancs, le pouf ou le canapé, sentir les fleurs, danser devant le jukebox, se regarder dans le miroir…
 
 Entre deux clients : photos avant/après, album et boutique. La partie est gardée dans le navigateur.
 
@@ -56,6 +64,7 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 
 - Toucher le sol pour se déplacer (ou flèches / ZQSD), toucher une bulle pour parler ou coiffer.
 - Pendant un soin : glisser le doigt ou la souris, et tourner autour de la tête avec les boutons ou les flèches.
+- Sur téléphone, le jeu se tient debout ou couché : les commandes se rangent alors sur les côtés.
 
 ## Organisation du code
 

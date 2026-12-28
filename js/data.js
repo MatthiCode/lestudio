@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=11';
+import { lin, pick, shuffle, clamp } from './util.js?v=12';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -50,6 +50,21 @@ export function colorMatch(a, b) {
   return clamp(1 - Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) * 1.6);
 }
 
+// Le balayage éclaircit : sous le décolorant, les cheveux passent par le rouge, l'orange, le
+// jaune, puis le blanc. `ton` va de 0 (noir) à 1 (blanc).
+export const TONS = [
+  { name: 'rouge acajou', ton: .24 }, { name: 'orange cuivré', ton: .43 }, { name: 'blond doré', ton: .64 }, { name: 'blond clair', ton: .82 }, { name: 'blanc polaire', ton: 1 },
+];
+const FONDS = [[0, '#2a1610', 'Encore foncé'], [.22, '#93260f', 'Fond rouge'], [.42, '#d4581a', 'Fond orange'], [.62, '#eca033', 'Fond jaune orangé'], [.82, '#f6d67c', 'Fond jaune'], [1, '#fbf6ea', 'Blanc']].map(([u, hex, nom]) => ({ u, c: lin(hex), nom }));
+const clarte = c => Math.cbrt(.2126 * c[0] + .7152 * c[1] + .0722 * c[2]);
+export function tonNaturel(base) { const v = clarte(base); for (let k = 1; k < FONDS.length; k++) { const a = FONDS[k - 1], b = FONDS[k], x = clarte(a.c), y = clarte(b.c); if (v <= y) return a.u + (b.u - a.u) * clamp((v - x) / (y - x)); } return 1; }
+export function eclaircir(base, u) {
+  const k = Math.max(1, FONDS.findIndex(f => f.u >= u)), a = FONDS[k - 1], b = FONDS[k], t = clamp((u - a.u) / (b.u - a.u)), q = clamp((u - tonNaturel(base)) / .1);
+  return a.c.map((v, i) => { const f = Math.cbrt(v) + (Math.cbrt(b.c[i]) - Math.cbrt(v)) * t; return (Math.cbrt(base[i]) * (1 - q) + f * q) ** 3; });
+}
+export const fond = u => FONDS.reduce((m, f) => Math.abs(f.u - u) < Math.abs(m.u - u) ? f : m).nom;
+const envieClaire = c => { const n = tonNaturel(lin(c.hair)); return pick(TONS.filter(t => t.ton > n + .13)) || TONS.at(-1); };
+
 export const SERVICES = {
   shampoing: { name: 'Shampoing', icon: 'mousse', price: 15, place: 'bac' },
   coupe: { name: 'Coupe', icon: 'ciseaux', price: 30, place: 'fauteuil' },
@@ -93,7 +108,7 @@ export function commande(client) {
   if (Math.random() < .5) services.push(long && Math.random() < .45 ? 'balayage' : 'couleur');
   if (long && Math.random() < .55) services.push(client.curl > .3 ? 'lissage' : 'boucles');
   if (!services.length) services.push('coupe');
-  return { client, cut, services: services.slice(0, 3), shade: teinte(client), dye: long && Math.random() < .45 ? 'pointes' : 'tout' };
+  return { client, cut, services: services.slice(0, 3), shade: services.includes('balayage') ? envieClaire(client) : teinte(client), dye: long && Math.random() < .45 ? 'pointes' : 'tout' };
 }
 export function makeDay(day, plus = 0) {
   const by = id => CLIENTS.find(c => c.id === id), shade = n => SHADES.find(s => s.name === n);
@@ -104,7 +119,7 @@ export function makeDay(day, plus = 0) {
   ];
   const l = shuffle(CLIENTS).slice(0, Math.min(CLIENTS.length, Math.min(6, 2 + Math.ceil(day / 2)) + plus)).map(commande);
   // Le deuxième jour, on découvre le balayage.
-  if (day === 2 && !l.some(o => o.services.includes('balayage'))) { const c = by('camille'), k = l.findIndex(o => o.client === c), o = { client: c, cut: 'carre', services: ['coupe', 'balayage'], shade: shade('chocolat'), dye: 'tout' }; l[k < 0 ? 0 : k] = o; }
+  if (day === 2 && !l.some(o => o.services.includes('balayage'))) { const c = by('rose'), k = l.findIndex(o => o.client === c), o = { client: c, cut: 'long', services: ['coupe', 'balayage'], shade: TONS[2], dye: 'tout' }; l[k < 0 ? 0 : k] = o; }
   // Et Théo vient essayer la coupe texturée.
   if (day === 2) { const c = by('theo'), i = l.findIndex(o => o.client === c), k = i < 0 ? l.findIndex(o => !o.services.includes('balayage')) : i; if (k >= 0) l[k] = { client: c, cut: 'texture', services: ['shampoing', 'coupe'], shade: shade('chocolat'), dye: 'tout' }; }
   return l;

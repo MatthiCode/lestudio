@@ -35,6 +35,10 @@ const FX = {
   bof: t => [392, 370, 349, 262].forEach((f, i) => tone(f, t + i * .2, .32, { type: 'triangle', v: .16 })),
   aie: t => { noise(t, .3, 900, .2); tone(300, t, .3, { v: .16, to: 130, type: 'triangle' }); },
   porte: t => [1568, 1319].forEach((f, i) => tone(f, t + i * .16, .8, { v: .11 })),
+  renifle: t => { noise(t, .22, 1500, .12, .8); noise(t + .34, .3, 1900, .13, .8); },
+  tire: t => { noise(t, .12, 700, .16); noise(t + .2, .14, 900, .18); },
+  musique: t => [523, 659, 784, 659, 880, 784, 659, 587, 523, 659, 784, 1047].forEach((f, i) => { tone(f, t + i * .17, .2, { type: 'square', v: .05 }); if (i % 2 === 0) tone(f / 4, t + i * .17, .25, { type: 'triangle', v: .16 }); }),
+  dodo: t => [659, 587, 523, 440, 392].forEach((f, i) => tone(f, t + i * .34, .9, { type: 'sine', v: .13 })),
   flash: t => { noise(t, .06, 3000, .4); noise(t + .1, .12, 1800, .3); },
 };
 export function play(name) { if (ac && !muted) FX[name](ac.currentTime); }

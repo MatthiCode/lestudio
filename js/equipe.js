@@ -1,7 +1,7 @@
 // Le personnel : qui on peut recruter, et comment chacun travaille dans le salon.
-import { mixColor } from './data.js?v=11';
-import { creer } from './perso.js?v=11';
-import { rand } from './util.js?v=11';
+import { eclaircir, mixColor } from './data.js?v=12';
+import { creer } from './perso.js?v=12';
+import { rand } from './util.js?v=12';
 
 export const EQUIPE = [
   { id: 'sacha', nom: 'Sacha', role: 'Shampoings', desc: 'Lave, rince et sèche.', fait: ['shampoing'], prix: 150, paie: 10, coin: [-2.6, -.4],
@@ -19,7 +19,7 @@ export const places = taille => 2 + taille;
 // Le résultat du soin sur les vrais cheveux du client.
 function coiffer(c, k) {
   const H = c.actor.hair; if (k === 'shampoing') { H.dirt.fill(0); H.wet.fill(0); } else if (k === 'coupe') H.finishCut();
-  else if (k === 'couleur' || k === 'balayage') { H.dyeColor = mixColor(c.o.shade.mix); H.setDyeTarget(k === 'balayage' ? k : c.o.dye); H.dye.set(H.dyeT); } else if (k === 'lissage') { H.curl.fill(0); H.coil.fill(0); } else H.curl.fill(.95);
+  else if (k === 'couleur' || k === 'balayage') { H.dyeColor = k === 'balayage' ? eclaircir(H.base, c.o.shade.ton) : mixColor(c.o.shade.mix); H.setDyeTarget(k === 'balayage' ? k : c.o.dye); H.dye.set(H.dyeT); } else if (k === 'lissage') { H.curl.fill(0); H.coil.fill(0); } else H.curl.fill(.95);
   H.touchAll();
 }
 

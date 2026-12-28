@@ -1,7 +1,7 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=11';
-import { lerp } from './util.js?v=11';
+import { Hair, E } from './hair.js?v=12';
+import { lerp } from './util.js?v=12';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -170,9 +170,9 @@ export class Character {
 
   update(dt) {
     const t = this.t += dt, sit = this.pose === 'assis';
-    const b = (t % 3.7) < .13, m = this.talk > 0 ? Math.abs(Math.sin(t * 17)) > .45 ? 1 : .3 : 0; this.talk -= dt;
+    const b = this.dort || (t % 3.7) < .13, m = this.talk > 0 ? Math.abs(Math.sin(t * 17)) > .45 ? 1 : .3 : 0; this.talk -= dt;
     if (b !== !!this.blinking || m !== (this.mouth || 0)) { this.blinking = b; this.mouth = m; this.redraw(); }
-    const w = this.walk, c = w && this.course ? 1 : 0; this.elan = lerp(this.elan || 0, c, Math.min(1, dt * 8)); this.pas = (this.pas || 0) + dt * (11 + 6 * this.elan); const s = Math.sin(this.pas); if (!sit || this.elan) this.body.rotation.x = this.elan * .2;
+    const w = this.walk, c = w && this.course ? 1 : 0; this.elan = lerp(this.elan || 0, c, Math.min(1, dt * 8)); this.pas = (this.pas || 0) + dt * (11 + 6 * this.elan); const s = Math.sin(this.pas); this.body.rotation.x = this.elan * .2; this.head.rotation.x = 0;
     const am = (.85 + .3 * this.elan) * w; this.legs[0].rotation.x = sit ? -1.35 : s * am; this.legs[1].rotation.x = sit ? -1.35 : -s * am;
     const joy = this.mood === 'joie' && !sit && !w;
     this.arms[0].rotation.x = lerp(this.arms[0].rotation.x, sit ? -.6 : -s * .8 * w, .3); this.arms[1].rotation.x = lerp(this.arms[1].rotation.x, sit ? -.6 : s * .8 * w, .3);
@@ -181,7 +181,22 @@ export class Character {
     this.body.position.y = w ? Math.abs(Math.cos(this.pas)) * (.09 + .07 * this.elan) : joy ? Math.abs(Math.sin(t * 7)) * .22 : 0;
     this.body.scale.y = 1 + Math.sin(t * 2) * .008;
     this.head.rotation.z = w ? s * .05 : Math.sin(t * 1.3) * .02;
+    if (this.geste) this.gestuelle(dt);
     this.hair.update(dt);
+  }
+  // Gestes : cueillir, sentir, boire, danser, lire… `geste.fin` fait revenir le corps en douceur.
+  gestuelle(dt) {
+    const g = this.geste, t = g.t = (g.t || 0) + dt, e = g.e = lerp(g.e || 0, g.fin ? 0 : 1, Math.min(1, dt * 9)); if (g.fin && e < .04) { this.geste = null; this.body.rotation.y = this.head.rotation.y = 0; return; }
+    const B = this.body, H = this.head, [l0, l1] = this.legs, bras = (i, x, z) => { const b = this.arms[i].rotation; b.x = lerp(b.x, x, e); b.z = lerp(b.z, (i ? 1 : -1) * z, e); };
+    if (g.k === 'cueillir') { B.position.y -= .34 * e; B.rotation.x = .34 * e; l0.rotation.x = -1.45 * e; l1.rotation.x = 1.2 * e; bras(1, -1.15 + Math.sin(t * 26) * .12 * (g.tire || 0), .12); bras(0, -.5, .5); H.rotation.x = .16 * e; }
+    else if (g.k === 'brandir') { bras(1, -.25, 2.25); bras(0, 0, .7); B.position.y += Math.abs(Math.sin(t * 6)) * .1 * e; H.rotation.z = -.1 * e; }
+    else if (g.k === 'sentir') { const r = Math.sin(t * 5); B.rotation.x = .42 * e; H.rotation.x = (.1 + r * .05) * e; bras(0, .5, .35); bras(1, .5, .35); B.scale.y = 1 + r * .02 * e; }
+    else if (g.k === 'boire') { const r = Math.max(0, Math.sin(t * 3 - .6)); bras(1, -1.5 - r * .6, -.15); H.rotation.x = -.16 * r * e; }
+    else if (g.k === 'lire') { bras(0, -1.05, -.05); bras(1, -1.05, -.05); H.rotation.x = .2 * e; H.rotation.y = Math.sin(t * 1.6) * .1 * e; }
+    else if (g.k === 'danser') { const s = Math.sin(t * 8), c = Math.sin(t * 4); B.position.y += Math.abs(s) * .16 * e; B.rotation.y = c * .45 * e; H.rotation.z = c * .14 * e; bras(0, -.3, 1.2 + s); bras(1, -.3, 1.2 - s); l0.rotation.x = s * .35 * e; l1.rotation.x = -s * .35 * e; }
+    else if (g.k === 'admirer') { bras(1, -.7, 1.7); bras(0, 0, .8); H.rotation.z = Math.sin(t * 2.4) * .16 * e; }
+    else if (g.k === 'cuire') { bras(1, -1.2 + Math.sin(t * 7) * .15, .1 + Math.cos(t * 7) * .15); bras(0, -.7, .3); H.rotation.x = .12 * e; }
+    if (g.fin && g.k !== 'danser') H.rotation.y *= e; if (g.k === 'danser' && g.fin) B.rotation.y *= e;
   }
   dispose() {
     this.group.removeFromParent();

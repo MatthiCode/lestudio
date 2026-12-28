@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS } from './data.js?v=11';
+import { CUTS } from './data.js?v=12';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {
@@ -36,7 +36,7 @@ const RELANCE = ['Alors, c\'est à moi ?', 'Je suis toujours là ! Et mes cheveu
 const DEMANDES = ['Je voudrais {soins}, s\'il te plaît !', 'Alors pour moi, ce sera {soins}.', 'J\'ai bien réfléchi : {soins} !', 'Tu peux me faire {soins} ?', 'Au programme aujourd\'hui : {soins}.', 'J\'hésitais, mais c\'est décidé : {soins} !', 'Il me faudrait {soins}. C\'est possible ?', 'Fais-moi {soins}. Je te fais confiance !', 'Tu devines ? Non ? {Soins} !', 'J\'en ai rêvé cette nuit : {soins}.', 'On m\'a dit le plus grand bien de « {salon} ». Je voudrais {soins} !', 'Tout le monde parle de « {salon} » ! Pour moi, {soins}, s\'il te plaît.'];
 const SOINS = {
   shampoing: ['un bon shampoing', 'un shampoing tout doux', 'un shampoing plein de mousse'], coupe: ['{envie}'], tout: ['une couleur {teinte}', 'tous les cheveux en {teinte}'], pointes: ['les pointes en {teinte}', 'juste les pointes en {teinte}'],
-  balayage: ['un balayage {teinte}', 'un joli balayage {teinte}', 'des mèches fondues en {teinte}', 'un balayage {teinte} tout naturel'],
+  balayage: ['un balayage {teinte}', 'un joli balayage {teinte}', 'des mèches éclaircies en {teinte}', 'un balayage, éclairci jusqu\'à avoir un {teinte}'],
   lissage: ['un lissage bien brillant', 'un lissage impeccable', 'des cheveux bien lisses'], boucles: ['de jolies boucles', 'des boucles bien rebondies', 'plein de boucles'],
 };
 
@@ -45,7 +45,7 @@ const ENVIES = { carre: 'un carré droit', plongeant: 'un carré plongeant', fra
 const MOI = {
   coupe: ['Bonne idée, ça va bien t\'aller !', 'Je prépare mes ciseaux. Ne bouge plus !', 'J\'adore cette coupe. Installe-toi !', 'Je vois exactement ce qu\'il te faut.', 'On y va mèche par mèche, tranquillement.'],
   couleur: ['J\'ai tout ce qu\'il faut au bar à couleurs !', 'Je sors les pigments, ça va être beau.', 'Excellent choix. On mélange ça ensemble ?', 'Prépare-toi, ça va briller !'],
-  balayage: ['Un balayage ? Mon préféré ! Une mèche sur deux, et on fond le tout.', 'Je prépare le pinceau et le peigne. Ça va faire soleil !', 'Tu vas voir, on dirait un retour de vacances.', 'Tout l\'art, c\'est qu\'on ne voie pas où ça commence.'],
+  balayage: ['Un balayage ? Mon préféré ! Une mèche sur deux, et on fond le tout.', 'Je prépare le décolorant. Rouge, orange, jaune… on s\'arrête pile où tu veux !', 'Tu vas voir, on dirait un retour de vacances.', 'Tout l\'art, c\'est qu\'on ne voie pas où ça commence.'],
   shampoing: ['Installe-toi, on va prendre soin de toi.', 'L\'eau est tiède, la mousse est prête.', 'Ferme les yeux et détends-toi.', 'Un bon massage de tête, ça te dit ?'],
   lissage: ['On va dompter tout ça en douceur.', 'Le lisseur chauffe, installe-toi !', 'Pas un cheveu ne dépassera.'], boucles: ['Des boucles ? J\'en rêvais aussi !', 'Le fer est chaud, c\'est parti pour les boucles.', 'Ça va rebondir dans tous les sens !'],
 };
@@ -121,3 +121,25 @@ const RUE = {
   affiche2: ['Ton affiche est toujours là. Un oiseau la lit.', 'L\'affiche tient bon ! Attends demain.'],
 };
 export const rue = (save, cle, m = {}) => remplir(tirer(save, 'rue.' + cle, RUE[cle]), m);
+
+// ---- Avec les objets : de petites pensées, au-dessus de la tête du joueur
+const PENSEES = {
+  sentir: ['Mmm… ça sent le printemps.', 'Atchoum ! Pardon, les fleurs.', 'Une abeille est passée avant moi.', 'Ça sent meilleur que la laque.', 'Un parfum de miel et de pluie.', 'Il me faudrait ça en shampoing.'],
+  cueillie: ['Oh, quelle merveille !', 'Celle-ci, elle m\'attendait.', 'Hop ! Dans le bouquet.', 'Pardon, la coccinelle.', 'Doucement, par la tige…'],
+  repos: ['Ouf. Mes pieds me disent merci.', 'Cinq minutes. Peut-être dix.', 'On est bien, là.', 'Tiens, ce nuage a une frange.', 'J\'entends des ciseaux dans ma tête.', 'Je pourrais rester ici toute la journée.'],
+  siege: ['Alors c\'est ça que voient mes clients.', 'Ce fauteuil est drôlement confortable.', 'Et pour moi, ce sera… rien du tout.', 'Bonjour, moi. Tu as une petite mèche, là.'],
+  cafe: ['Un café, et c\'est reparti !', 'Aïe, chaud !', 'Bien serré, comme mes nattes.', 'Le meilleur moment de la journée.'],
+  bonbons: ['À la fraise ! Mes préférés.', 'Un seul. Bon, deux.', 'Ça colle aux dents, mais ça vaut le coup.'],
+  jukebox: ['Et un, deux, trois !', 'J\'adore cette chanson !', 'Mes ciseaux dansent tout seuls.'],
+  aquarium: ['Le petit orange me fait un clin d\'œil.', 'Blub.', 'Eux au moins, ils n\'ont jamais d\'épis.'],
+  table: ['« Dix coupes pour l\'été ». Je les connais toutes.', 'Ce magazine a trois ans. Les coupes aussi.', 'Oh, un article sur les franges !'],
+  perruque: ['Toi, tu ne bouges jamais. Client idéal.', 'Un petit coup de peigne, et voilà.', 'Tu es superbe, comme toujours.'],
+  miroir: ['Pas mal du tout.', 'Miroir, dis-moi : quelle est la plus belle coupe du village ?', 'Je me ferais bien une petite couleur.'],
+  soupe: ['Une bonne soupe, et tout va mieux.', 'Trop de sel ? Non. Parfait.', 'Ça mijote, ça sent bon, je suis chez moi.', 'La recette de mamie. Presque.'],
+  lecture: ['« Pour une frange droite, respire et coupe au ras du peigne. »', '« Une boucle ne se force pas, elle s\'apprivoise. »', '« Un bon coiffeur écoute avant de couper. »', '« Le balayage, c\'est le soleil avec un pinceau. »', '« Rincer tiède, toujours tiède. »', '« Il n\'y a pas de mauvais épi, seulement des épis pressés. »'],
+  bain: ['Aaah… de la mousse jusqu\'au menton.', 'Je me fais un shampoing, pour changer.', 'Mes doigts vont ressembler à des pruneaux.'],
+  jour: ['Il fait encore jour. Au travail !', 'Pas maintenant, on m\'attend au salon.'],
+  calme: ['Le feu crépite. Tout est calme.', 'Une bonne journée se finit au chaud.', 'Demain, je ferai encore mieux.', 'Respire. Tu as bien travaillé.', 'Merci, la journée.', 'J\'ai de la chance de faire ce métier.', 'Dehors, les lucioles font la fête.'],
+  souvenir: ['{nom} avait le sourire en repartant.', 'Je repense au sourire de {nom} devant le miroir.', '{nom}… quelle belle tête à coiffer !'],
+};
+export const pensee = (save, cle, m = {}) => remplir(tirer(save, 'pense.' + cle, PENSEES[cle]), m);

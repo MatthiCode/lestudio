@@ -17,4 +17,6 @@ export function seeded(seed) {
 export const lin = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export const linToHex = c => '#' + new THREE.Color(c[0], c[1], c[2]).getHexString();
 
+// Téléphone tenu couché : peu de hauteur, beaucoup de largeur (même règle dans la feuille de style).
+export const couche = () => innerHeight <= 520 && innerWidth > innerHeight * 1.3;
 export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
