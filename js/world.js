@@ -1,7 +1,7 @@
 // Le salon en « maison de poupée », posé dans un petit village.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { seeded, rand } from './util.js?v=10';
+import { seeded, rand } from './util.js?v=11';
 
 // Le monde s'enroule doucement vers l'horizon.
 THREE.ShaderChunk.project_vertex += `
@@ -73,9 +73,10 @@ export function buildWorld(scene) {
   }
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (6.7 + i * .9); mesh(rbox(.14, .8, .14, .05), '#fff7ea', x, .36, 5.7, scene); if (i < 4) { mesh(rbox(.9, .1, .07, .03), '#fff7ea', x + s * .45, .5, 5.7, scene); mesh(rbox(.9, .1, .07, .03), '#fff7ea', x + s * .45, .25, 5.7, scene); } }
   // Nuages
-  for (let i = 0; i < 6; i++) { const g = new THREE.Group(); g.position.set(-32 + i * 13, 11.5 + (i % 3) * 1.6, -30 - (i % 2) * 5); scene.add(g); const m = new THREE.MeshBasicMaterial({ color: '#fff', fog: false }); [[0, 0, 1.5], [1.5, -.2, 1.1], [-1.5, -.25, 1.15], [.6, .7, 1.05]].forEach(([x, y, q]) => mesh(sph(q, 14), m, x, y, 0, g, false)); W.anim.push((dt) => { g.position.x += dt * .25; if (g.position.x > 45) g.position.x = -45; }); }
+  W.nuages = new THREE.MeshBasicMaterial({ color: '#fff', fog: false }); W.papillons = [];
+  for (let i = 0; i < 6; i++) { const g = new THREE.Group(); g.position.set(-32 + i * 13, 11.5 + (i % 3) * 1.6, -30 - (i % 2) * 5); scene.add(g); const m = W.nuages; [[0, 0, 1.5], [1.5, -.2, 1.1], [-1.5, -.25, 1.15], [.6, .7, 1.05]].forEach(([x, y, q]) => mesh(sph(q, 14), m, x, y, 0, g, false)); W.anim.push((dt) => { g.position.x += dt * .25; if (g.position.x > 45) g.position.x = -45; }); }
   // Papillons
-  for (let i = 0; i < 3; i++) { const g = new THREE.Group(), c = ['#ffd84f', '#8ed3f5', '#ffa6c1'][i], wg = new THREE.CircleGeometry(.16, 12); scene.add(g); const a = mesh(wg, mat(c, { side: 2 }), 0, 0, 0, g, false), b = mesh(wg, a.material, 0, 0, 0, g, false); a.geometry = wg.clone().translate(.15, 0, 0); b.geometry = wg.clone().translate(-.15, 0, 0); const p = rand(9); W.anim.push((dt, t) => { const f = Math.sin(t * 18 + i) * 1.1; a.rotation.y = f; b.rotation.y = -f; g.rotation.x = -.8; g.position.set([-8, 7.6, -5][i] + Math.sin(t * .5 + p) * 1.6, 1.2 + Math.sin(t * 1.7 + p) * .35, [3, 3.6, 5.9][i] + Math.cos(t * .4 + p) * 1); }); }
+  for (let i = 0; i < 3; i++) { const g = new THREE.Group(), c = ['#ffd84f', '#8ed3f5', '#ffa6c1'][i], wg = new THREE.CircleGeometry(.16, 12); scene.add(g); W.papillons.push(g); const a = mesh(wg, mat(c, { side: 2 }), 0, 0, 0, g, false), b = mesh(wg, a.material, 0, 0, 0, g, false); a.geometry = wg.clone().translate(.15, 0, 0); b.geometry = wg.clone().translate(-.15, 0, 0); const p = rand(9); W.anim.push((dt, t) => { const f = Math.sin(t * 18 + i) * 1.1; a.rotation.y = f; b.rotation.y = -f; g.rotation.x = -.8; g.position.set([-8, 7.6, -5][i] + Math.sin(t * .5 + p) * 1.6, 1.2 + Math.sin(t * 1.7 + p) * .35, [3, 3.6, 5.9][i] + Math.cos(t * .4 + p) * 1); }); }
 
   // Salon : la coque est reconstruite quand on agrandit (hx = demi-largeur).
   const own = c => new THREE.MeshLambertMaterial({ color: c }), roofM = own('#e0697c'), signM = own('#c9566a'), woodM = own('#fff7ea'), mapped = () => new THREE.MeshLambertMaterial();
@@ -105,9 +106,30 @@ export function buildWorld(scene) {
   W.setWood = c => woodM.color.set(c);
   W.setRoof = (c, name) => { roofM.color.set(c); signM.color.set(c).multiplyScalar(.82); faceM.map?.dispose(); faceM.map = signTex(name, c); faceM.needsUpdate = true; };
 
-  // La lumière suit la journée : matin clair, fin d'après-midi dorée.
-  const cA = new THREE.Color('#a9e0ee'), cB = new THREE.Color('#ffd2a6'), sA = new THREE.Color('#fff0d0'), sB = new THREE.Color('#ffb877');
-  W.setTime = k => { k = k * k; scene.background.lerpColors(cA, cB, k); scene.fog.color.lerpColors(new THREE.Color('#c4ebef'), new THREE.Color('#ffe0bd'), k); sun.color.lerpColors(sA, sB, k); sun.position.set(-7 - 5 * k + W.cx, 15 - 5 * k, 11); };
+  // La lumière suit la journée : matin clair, fin d'après-midi dorée, puis la nuit.
+  const col = c => new THREE.Color(c), J = { ciel: col('#a9e0ee'), brume: col('#c4ebef'), sol: col('#fff0d0'), haut: col('#fff6e6'), bas: col('#cfdcae') }, C = { ciel: col('#ffd2a6'), brume: col('#ffe0bd'), sol: col('#ffb877'), haut: col('#ffeedd'), bas: col('#d9c9a0') }, N = { ciel: col('#1d2c57'), brume: col('#26396b'), sol: col('#9fb6ff'), haut: col('#8fa3ea'), bas: col('#5a6796') };
+  const mel = (out, k, or, n) => out.copy(J[k]).lerp(C[k], or).lerp(N[k], n), vJ = col('#c8effa'), vN = col('#31487f'), nJ = col('#ffffff'), nN = col('#4a5c92');
+  // Deux vraies lumières (le plafonnier, et une lueur qui suit le joueur dehors) ; le reste est peint.
+  const plafond = new THREE.PointLight('#ffdca8', 0, 16, 1.1), lueur = new THREE.PointLight('#ffcf8f', 0, 7, 1.2); plafond.position.set(0, 3.3, 2.6); scene.add(plafond, lueur);
+  const feux = new THREE.Group(); scene.add(feux); const rond = tex(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,214,140,1)'); g.addColorStop(.35, 'rgba(255,196,110,.42)'); g.addColorStop(1, 'rgba(255,180,90,0)'); c.clearRect(0, 0, 128, 128); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
+  const feu = o => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...o }), flaqueM = feu({ map: rond }), haloM = new THREE.SpriteMaterial({ map: rond, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), vitreM = feu({ color: '#ffb84f' });
+  const halo = (x, y, z, q) => { const h = new THREE.Sprite(haloM); h.position.set(x, y, z); h.scale.setScalar(q); feux.add(h); }, flaque = (x, z, q) => { const m = mesh(new THREE.PlaneGeometry(q, q), flaqueM, x, .06, z, feux, false); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; }, carreau = (x, y, z, w, h) => mesh(new THREE.PlaneGeometry(w, h), vitreM, x, y, z, feux, false);
+  for (const s of [-1, 1]) { const x = s * 6.15; mesh(cyl(.06, .09, 1.5, 8), '#46607d', x, .75, 5.7, scene); mesh(sph(.2, 12), '#fff0b8', x, 1.6, 5.7, scene); mesh(new THREE.ConeGeometry(.27, .2, 10), '#46607d', x, 1.83, 5.7, scene); halo(x, 1.6, 5.8, 2); flaque(x, 6, 4.6); }
+  for (const x of [-12, 11.7, 28.3, -28.3]) { halo(x, 2.85, 6, 3); flaque(x, 6.6, 7); }
+  for (const x of [-17, 16.3]) { carreau(x - .75, 1.6, 3.26, 2.7, 1.2); carreau(x + 1.8, 1.5, 3.26, .7, .75); flaque(x - .4, 4.9, 6.5); }
+  for (const [x, z] of [[-11.5, -10], [11.5, -10.5], [-20, -17], [20, -18]]) for (const s of [-1, 1]) carreau(x + s * 1.3, 1.6, z + 1.79, .78, .78);
+  // Lucioles
+  const L = 46, lp = Array.from({ length: L }, (_, i) => [-26 + i * 1.16 + rand(1), rand(.4, 1.9), i % 3 ? rand(5.2, 11.6) : rand(-1, 4.6), rand(9)]).map(p => { if (p[2] < 5 && Math.abs(p[0]) < 9.6) p[2] = rand(5.2, 11.6); return p; }), lg = new THREE.BufferGeometry(), la = new THREE.Float32BufferAttribute(new Float32Array(L * 3), 3); lg.setAttribute('position', la); const lucM = new THREE.PointsMaterial({ map: rond, color: '#e8ff9a', size: .42, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), luc = new THREE.Points(lg, lucM); luc.frustumCulled = false; scene.add(luc);
+  W.anim.push((dt, t) => { luc.visible = W.nuit > .05; if (!luc.visible) return; for (let i = 0; i < L; i++) { const p = lp[i], on = Math.sin(t * 1.3 + p[3] * 5) > -.45; la.setXYZ(i, p[0] + Math.sin(t * .5 + p[3]) * .9, on ? p[1] + Math.sin(t * .9 + p[3] * 2) * .4 : -9, p[2] + Math.cos(t * .4 + p[3]) * .6); } la.needsUpdate = true; });
+  W.nuit = 0;
+  // k : heure de la journée, de 0 (matin) à 1 (nuit). `clair` atténue la nuit (mode déco).
+  W.setTime = (k, clair = 0, qui) => {
+    const l = (a, b) => { const t = Math.min(1, Math.max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); }, or = l(.2, .72), n = W.nuit = l(.72, 1) * (1 - clair * .6);
+    mel(scene.background, 'ciel', or, n); mel(scene.fog.color, 'brume', or, n); mel(sun.color, 'sol', or, n); mel(W.hemi.color, 'haut', or, n); mel(W.hemi.groundColor, 'bas', or, n); sun.intensity = 2.3 - 1.2 * n; W.hemi.intensity = 2.35 - 1.05 * n; sun.position.set(-7 - 5 * or + 6 * n + W.cx, 15 - 5 * or + n, 11 + 4 * n);
+    plafond.intensity = 15 * n * larg / 11.6; plafond.distance = larg / 2 + 9; lueur.intensity = 6 * n; if (qui) lueur.position.set(qui.x, 1.9, qui.z + 2.6);
+    vitre.color.copy(vJ).lerp(vN, n); W.nuages.color.copy(nJ).lerp(nN, n); flaqueM.opacity = n * .55; haloM.opacity = n; vitreM.opacity = n * .8; lucM.opacity = n; feux.visible = plafond.visible = lueur.visible = n > .02; // le jour, ces lumières ne coûtent rien
+    W.papillons.forEach(p => { p.visible = n < .4; });
+  };
   // Dehors, les ombres suivent le joueur.
   W.suivre = x => { x = Math.round(x); if (x === W.cx) return; sun.position.x += x - W.cx; sun.target.position.x = W.cx = x; };
   return W;

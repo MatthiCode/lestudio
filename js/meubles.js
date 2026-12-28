@@ -1,34 +1,76 @@
 // Catalogue de décoration : meubles, tapis, objets muraux, papiers peints, sols, couleurs.
 // Chaque meuble est dessiné autour de son centre, face vers +z ; w et d = place occupée au sol.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=10';
-import { seeded } from './util.js?v=10';
+import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=11';
+import { seeded } from './util.js?v=11';
 
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 const PASTEL = ['#ef7d8e', '#6fc3df', '#ffc46b', '#8fcf63', '#b48bf0', '#fff1dc', '#5b6785'];
 const BOIS = ['#c98b58', '#fff1dc', '#8a5a3c', '#a9d8c8', '#f3b3bd', '#5b6785'];
 const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 
-function chair(z, c, g) {
-  mesh(cyl(.42, .48, .08), '#d8dee3', 0, .04, z, g); mesh(cyl(.08, .08, .34), '#c3ccd4', 0, .22, z, g);
-  mesh(rbox(.95, .2, .9, .1), c, 0, .46, z, g); mesh(rbox(.9, .62, .18, .09), c, 0, .82, z + .42, g);
-  for (const s of [-1, 1]) { mesh(rbox(.13, .1, .7, .05), '#fff3e0', s * .52, .74, z + .02, g); mesh(rbox(.08, .26, .08, .03), '#c3ccd4', s * .52, .6, z - .18, g); }
+const pied = (z, g) => { mesh(cyl(.42, .48, .08), '#d8dee3', 0, .04, z, g); mesh(cyl(.08, .08, .34), '#c3ccd4', 0, .22, z, g); };
+const bras = (z, g, c = '#fff3e0') => { for (const s of [-1, 1]) { mesh(rbox(.13, .1, .7, .05), c, s * .52, .74, z + .02, g); mesh(rbox(.08, .26, .08, .03), '#c3ccd4', s * .52, .6, z - .18, g); } };
+function chair(z, c, g, forme) {
+  pied(z, g);
+  if (forme === 'barbier') { mesh(rbox(1.0, .26, .94, .1), c, 0, .45, z, g); mesh(rbox(.94, .78, .22, .1), c, 0, .92, z + .42, g); mesh(rbox(.5, .22, .2, .09), shade(c, .8), 0, 1.4, z + .44, g); bras(z, g, '#3b3b46'); mesh(rbox(.6, .06, .26, .03), '#c3ccd4', 0, .16, z - .66, g); mesh(rbox(.08, .3, .08, .03), '#c3ccd4', 0, .28, z - .52, g); return; }
+  if (forme === 'rond') { mesh(cyl(.52, .48, .2, 28), c, 0, .46, z, g); mesh(cyl(.54, .54, .05, 28), shade(c, .8), 0, .37, z, g); for (let k = -3; k <= 3; k++) { const a = k * .3; mesh(rbox(.2, .46, .12, .06), c, Math.sin(a) * .5, .78, z + Math.cos(a) * .5, g).rotation.y = a; } return; }
+  if (forme === 'coque') { mesh(rbox(.98, .18, .92, .09), c, 0, .47, z, g); mesh(rbox(1.04, .74, .14, .07), shade(c, .9), 0, .84, z + .46, g); for (const s of [-1, 1]) mesh(rbox(.14, .44, .78, .07), shade(c, .9), s * .5, .66, z + .1, g); mesh(rbox(.7, .4, .1, .05), '#fff7ea', 0, .84, z + .37, g); return; }
+  mesh(rbox(.95, .2, .9, .1), c, 0, .46, z, g); mesh(rbox(.9, .62, .18, .09), c, 0, .82, z + .42, g); bras(z, g);
 }
 const OR = '#ffc94d', etoile = (g, x, y, z, s) => { for (let i = 0; i < 5; i++) { const a = i * 1.2566, m = mesh(rbox(.07 * s, .2 * s, .07 * s, .03), OR, x - Math.sin(a) * .09 * s, y + Math.cos(a) * .09 * s, z, g, false); m.rotation.z = a; } mesh(sph(.08 * s, 12), OR, x, y, z, g, false); };
-function poste(g, c, niv = 1) {
+// Poste de coiffure sur mesure : miroir, cadre, lumières, meuble, bois, siège et tablette.
+export const CADRES = ['#fff7ea', '#ffc94d', '#c98b58', '#ef7d8e', '#6fc3df', '#b48bf0', '#3b3b46'], BOIS_POSTE = ['#c98b58', '#fff1dc', '#8a5a3c', '#a9d8c8', '#f3b3bd', '#8fb8dc', '#5b6785'];
+export const STAND = {
+  m: ['Miroir', [['carre', 'Carré'], ['rond', 'Rond'], ['arche', 'Arche'], ['ovale', 'Ovale'], ['coeur', 'Cœur'], ['fleur', 'Fleur']]],
+  l: ['Lumières', [['ampoules', 'Ampoules'], ['neon', 'Néon'], ['non', 'Aucune']]],
+  f: ['Meuble', [['table', 'Tablette'], ['tiroirs', 'Commode'], ['suspendu', 'Suspendu'], ['colonnes', 'Colonnes']]],
+  a: ['Sur la tablette', [['flacons', 'Flacons'], ['plante', 'Plante'], ['fleurs', 'Fleurs'], ['bougies', 'Bougies']]],
+  s: ['Siège', [['classique', 'Classique'], ['barbier', 'Barbier'], ['rond', 'Rond'], ['coque', 'Coque']]],
+};
+const extrude = (s, d) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 20 }).translate(0, 0, -d / 2);
+function plaque(forme, k, d) { // k : échelle ; 1 = contour du cadre
+  const s = new THREE.Shape();
+  if (forme === 'rond') s.absarc(0, 0, .9 * k, 0, Math.PI * 2); else if (forme === 'ovale') s.absellipse(0, 0, .72 * k, .92 * k, 0, Math.PI * 2);
+  else if (forme === 'arche') { const w = .78 * k, b = -.88 * k; s.moveTo(-w, b); s.lineTo(w, b); s.lineTo(w, .1); s.absarc(0, .1, w, 0, Math.PI); s.lineTo(-w, b); }
+  else if (forme === 'coeur') { const q = v => v * k; s.moveTo(0, q(-.88)); s.bezierCurveTo(q(-.55), q(-.5), q(-1.02), q(-.1), q(-.96), q(.35)); s.bezierCurveTo(q(-.9), q(.88), q(-.22), q(.98), 0, q(.5)); s.bezierCurveTo(q(.22), q(.98), q(.9), q(.88), q(.96), q(.35)); s.bezierCurveTo(q(1.02), q(-.1), q(.55), q(-.5), 0, q(-.88)); }
+  else for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, r = (.8 + .12 * Math.abs(Math.cos(a * 3))) * k; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
+  return extrude(s, d);
+}
+function miroir(g, S, niv, z) {
+  const f = S.m || 'carre', cadre = CADRES[S.k || 0], verre = new THREE.MeshPhongMaterial({ color: '#bfe6f2', emissive: '#4a8ea8', emissiveIntensity: .35, shininess: 90 }), y = 1.95, carre = f === 'carre';
+  if (niv > 1) mesh(carre ? rbox(1.86, 1.91, .1, .34) : plaque(f, 1.09, .06), OR, 0, y, z - .03, g);
+  mesh(carre ? rbox(1.7, 1.75, .12, .3) : plaque(f, 1, .1), cadre, 0, y, z, g); mesh(carre ? rbox(1.42, 1.47, .06, .24) : plaque(f, .84, .03), verre, 0, y, z + .06, g, false);
+  for (const [x, w, h] of [[-.24, .14, .9], [-.06, .06, .72]]) mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .5 }), x, y + .01, z + .11, g, false).rotation.z = -.5;
+  const l = S.l || 'ampoules', bord = a => { const r = { rond: [.95, .95], ovale: [.77, .97], arche: [.86, .95], coeur: [.98, .88], fleur: [.95, .95] }[f]; return [Math.sin(a) * r[0], y + Math.cos(a) * r[1]]; };
+  if (l === 'ampoules') for (let i = 0; i < 5; i++) { const [x, h] = carre ? [-.6 + i * .3, 2.92] : bord((i - 2) * .42); mesh(sph(.075, 12), glow('#fff0b8'), x, f === 'coeur' ? 2.94 - Math.abs(i % 2 ? 0 : i === 2 ? .3 : .12) : h, z + .1, g, false); }
+  if (l === 'neon') { if (carre) for (const [w, h, x, k] of [[1.5, .05, 0, .79], [1.5, .05, 0, -.79], [.05, 1.55, .765, 0], [.05, 1.55, -.765, 0]]) mesh(rbox(w, h, .05, .02), glow('#ffd9f0'), x, y + k, z + .1, g, false); else { mesh(plaque(f, .93, .02), glow('#ffd9f0'), 0, y, z + .055, g, false); mesh(plaque(f, .85, .03), cadre, 0, y, z + .055, g, false); } }
+}
+function meuble(g, S, z) {
+  const f = S.f || 'table', b = BOIS_POSTE[S.b || 0], bouton = (x, y, q) => mesh(sph(.045, 10), OR, x, y, q, g);
+  mesh(rbox(1.8, .12, .5, .05), f === 'table' ? b : shade(b, 1.08), 0, .95, z + .22, g);
+  if (f === 'table') for (const s of [-1, 1]) mesh(rbox(.1, .95, .4, .04), b, s * .8, .46, z + .18, g);
+  if (f === 'tiroirs') { mesh(rbox(1.7, .82, .42, .05), b, 0, .5, z + .18, g); for (const s of [-1, 1]) for (const y of [.71, .34]) { mesh(rbox(.76, .32, .05, .04), shade(b, 1.12), s * .41, y, z + .4, g); bouton(s * .41, y, z + .45); } for (const s of [-1, 1]) mesh(cyl(.05, .04, .1, 10), shade(b, .7), s * .74, .05, z + .26, g); }
+  if (f === 'suspendu') { mesh(rbox(1.7, .26, .42, .05), b, 0, .78, z + .18, g); for (const s of [-1, 1]) { mesh(rbox(.78, .18, .04, .03), shade(b, 1.12), s * .41, .78, z + .4, g); bouton(s * .41, .78, z + .44); mesh(rbox(.06, .4, .06, .02), OR, s * .7, .5, z + .02, g); } }
+  if (f === 'colonnes') for (const s of [-1, 1]) { mesh(rbox(.46, .86, .44, .05), b, s * .65, .47, z + .18, g); for (const y of [.74, .48, .22]) { mesh(rbox(.36, .2, .04, .03), shade(b, 1.12), s * .65, y, z + .41, g); bouton(s * .65, y, z + .45); } }
+}
+function tablette(g, S, z) {
+  const a = S.a || 'flacons', y = 1.01, q = z + .24;
+  if (a === 'flacons') ['#ef7d8e', '#ffd166', '#6fc3df', '#8fcf63'].forEach((k, i) => { mesh(cyl(.07, .08, .22, 14), k, -.66 + i * .2, 1.12, q, g); mesh(cyl(.035, .035, .07, 10), '#fff7ea', -.66 + i * .2, 1.26, q, g); });
+  if (a === 'plante') { mesh(cyl(.13, .1, .2, 16), '#fff7ea', -.6, y + .1, q, g); for (let i = 0; i < 7; i++) { const m = mesh(sph(.1, 10), i % 2 ? '#6fb75a' : '#8fcf63', -.6 + Math.sin(i * 2.4) * .12, y + .28 + (i % 3) * .07, q + Math.cos(i * 2.4) * .07, g); m.scale.set(.8, 1.3, .6); } mesh(cyl(.07, .08, .22, 14), '#ef7d8e', -.2, 1.12, q, g); }
+  if (a === 'fleurs') { mesh(cyl(.07, .1, .24, 16), '#6fc3df', -.6, y + .12, q, g); [['#ef7d8e', -.72, .42], ['#ffd166', -.58, .5], ['#b48bf0', -.46, .4]].forEach(([k, x, h]) => { mesh(cyl(.014, .014, .26, 6), '#6fb75a', x * .5 - .3, y + .28, q, g); for (let i = 0; i < 5; i++) mesh(sph(.05, 8), k, x + Math.sin(i * 1.2566) * .06, y + h + Math.cos(i * 1.2566) * .06, q, g); mesh(sph(.04, 8), '#fff7ea', x, y + h, q + .03, g); }); mesh(cyl(.07, .08, .22, 14), '#ffd166', -.18, 1.12, q, g); }
+  if (a === 'bougies') [[-.68, .3, '#fff1dc'], [-.46, .2, '#f3b3bd'], [-.24, .26, '#fff1dc']].forEach(([x, h, k]) => { mesh(cyl(.08, .08, h, 16), k, x, y + h / 2, q, g); mesh(cyl(.1, .1, .03, 16), OR, x, y + .01, q, g); const m = mesh(sph(.035, 10), glow('#ffb84d'), x, y + h + .05, q, g, false); m.scale.y = 1.6; });
+  mesh(cyl(.1, .09, .2, 14), '#fff7ea', .55, 1.11, q, g); for (const [u, b] of [[-.03, .2], [.04, -.15]]) mesh(rbox(.04, .3, .04, .01), '#8a5a3c', .55 + u, 1.28, q, g).rotation.z = b;
+}
+// Une seule pièce du poste, pour sa vignette dans le catalogue.
+export const morceau = (k, S) => ({ cols: PASTEL, cat: 'stand', build: (g, c) => { if (k === 'm' || k === 'l') miroir(g, S, 1, 0); else if (k === 's') chair(0, c, g, S.s); else { meuble(g, S, 0); if (k === 'a') tablette(g, S, 0); } } });
+function poste(g, c, niv = 1, S = {}) {
   const z = -.96;
-  if (niv > 1) { mesh(rbox(1.86, 1.91, .1, .34), OR, 0, 1.95, z - .03, g); mesh(rbox(.98, .07, .06, .03), OR, 0, 1.14, .8, g); for (const s of [-1, 1]) mesh(sph(.08, 14), OR, s * .52, .82, -.34, g); mesh(rbox(.5, .24, .2, .1), shade(c, 1.1), 0, 1.2, .76, g); }
+  if (niv > 1) { mesh(rbox(.98, .07, .06, .03), OR, 0, 1.14, .8, g); for (const s of [-1, 1]) mesh(sph(.08, 14), OR, s * .52, .82, -.34, g); if (S.s !== 'barbier') mesh(rbox(.5, .24, .2, .1), shade(c, 1.1), 0, 1.2, .76, g); }
   if (niv > 2) { // casque chauffant et étoile
     mesh(cyl(.045, .045, 2.0, 10), '#d8dee3', .72, 1.0, .72, g); mesh(rbox(.66, .07, .07, .03), '#d8dee3', .42, 1.98, .72, g); mesh(new THREE.SphereGeometry(.44, 24, 12, 0, 6.3, 0, Math.PI / 2), mat(c, { side: 2 }), .02, 1.86, .62, g); mesh(new THREE.TorusGeometry(.44, .045, 8, 28), OR, .02, 1.86, .62, g).rotation.x = Math.PI / 2; etoile(g, 0, 3.02, z + .12, 1.5);
   }
-  mesh(rbox(1.7, 1.75, .12, .3), '#fff7ea', 0, 1.95, z, g);
-  mesh(rbox(1.42, 1.47, .06, .24), new THREE.MeshPhongMaterial({ color: '#bfe6f2', emissive: '#4a8ea8', emissiveIntensity: .35, shininess: 90 }), 0, 1.95, z + .06, g, false);
-  for (const [x, w, h] of [[-.3, .14, 1], [-.1, .06, .8]]) mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .5 }), x, 1.96, z + .1, g, false).rotation.z = -.5;
-  for (let i = 0; i < 5; i++) mesh(sph(.075, 12), glow('#fff0b8'), -.6 + i * .3, 2.92, z + .1, g, false);
-  mesh(rbox(1.8, .12, .5, .05), '#c98b58', 0, .95, z + .22, g); for (const s of [-1, 1]) mesh(rbox(.1, .95, .4, .04), '#c98b58', s * .8, .46, z + .18, g);
-  ['#ef7d8e', '#ffd166', '#6fc3df', '#8fcf63'].forEach((k, i) => { mesh(cyl(.07, .08, .22, 14), k, -.66 + i * .2, 1.12, z + .24, g); mesh(cyl(.035, .035, .07, 10), '#fff7ea', -.66 + i * .2, 1.26, z + .24, g); });
-  mesh(cyl(.1, .09, .2, 14), '#fff7ea', .55, 1.11, z + .24, g); for (const [a, b] of [[-.03, .2], [.04, -.15]]) mesh(rbox(.04, .3, .04, .01), '#8a5a3c', .55 + a, 1.28, z + .24, g).rotation.z = b;
-  chair(.35, c, g);
+  miroir(g, S, niv, z); meuble(g, S, z); tablette(g, S, z); chair(.35, c, g, S.s);
 }
 const CADRE = ['#ef7d8e', '#ffd166', '#6fc3df'];
 function pot(g, c, s = 1) { mesh(cyl(.3 * s, .22 * s, .42 * s), c, 0, .21 * s, 0, g); mesh(cyl(.27 * s, .27 * s, .04), '#6b4a34', 0, .42 * s, 0, g); }
@@ -45,9 +87,11 @@ export const MEUBLES = [
   { id: 'poste1', name: 'Fauteuil de coiffure', ...POSTE },
   { id: 'poste2', name: 'Deuxième fauteuil', ...POSTE, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')] },
   { id: 'poste3', name: 'Troisième fauteuil', ...POSTE, cols: ['#b48bf0', ...PASTEL.filter(c => c !== '#b48bf0')] },
-  { id: 'banquette', name: 'Banquette d\'attente', cat: 'poste', w: 3.6, d: 1.15, cols: ['#ffc46b', ...PASTEL.filter(c => c !== '#ffc46b')], seats: [[-1.15, .06, .2, 0], [0, .06, .2, 0], [1.15, .06, .2, 0]], spots: [], build(g, c) {
+  { id: 'banquette', name: 'Banquette d\'attente', cat: 'poste', w: 3.6, d: 1.15, cols: ['#ffc46b', ...PASTEL.filter(c => c !== '#ffc46b')], seats: [[-1.15, .06, .2, 0], [0, .06, .2, 0], [1.15, .06, .2, 0]], spots: [], build(g, c, niv = 1) {
     mesh(rbox(3.6, .36, 1.0, .14), c, 0, .3, .02, g); mesh(rbox(3.6, .95, .26, .13), shade(c, .88), 0, .62, -.44, g); for (const x of [-1.6, 1.6]) mesh(cyl(.06, .06, .2, 8), '#8a5a3c', x, .08, .34, g);
     for (const [x, k] of [[-.75, '#ef7d8e'], [1.55, '#6fc3df']]) mesh(rbox(.5, .5, .18, .09), k, x, .75, -.26, g).rotation.x = -.2;
+    if (niv > 1) { for (const x of [-1.72, 1.72]) mesh(rbox(.26, .62, 1.04, .12), shade(c, .8), x, .46, .02, g); for (const x of [-1.15, 0, 1.15]) mesh(rbox(1.08, .14, .82, .07), shade(c, 1.14), x, .5, .06, g); for (const x of [-1.6, 1.6]) mesh(cyl(.07, .07, .16, 10), OR, x, .08, .4, g); mesh(rbox(3.4, .06, .08, .03), OR, 0, 1.11, -.44, g); }
+    if (niv > 2) { for (const x of [-1.15, 0, 1.15]) { mesh(rbox(1.06, .62, .2, .1), shade(c, 1.02), x, 1.12, -.42, g); mesh(sph(.05, 10), OR, x, 1.16, -.31, g); } mesh(rbox(1.5, .07, .24, .03), OR, 0, 1.45, -.44, g); mesh(cyl(.03, .03, 1.5, 8), OR, 1.72, 1.1, -.42, g); mesh(cyl(.13, .27, .3, 18), glow('#fff0b8'), 1.72, 1.95, -.42, g); etoile(g, 0, 1.68, -.44, 1.5); }
   } },
   { id: 'cafe', name: 'Machine à café', cat: 'poste', w: .8, d: .65, cols: ['#e4574c', '#4fb6a8', '#ffc46b', '#5b6785'], build(g, c) {
     mesh(rbox(.8, .8, .6, .1), '#c98b58', 0, .4, 0, g); mesh(rbox(.5, .6, .42, .1), c, 0, 1.1, 0, g); mesh(rbox(.3, .2, .1, .03), '#3a2c24', 0, 1.0, .22, g); mesh(cyl(.07, .05, .12, 12), '#fff', .28, .87, .2, g); mesh(cyl(.07, .05, .12, 12), '#fff', -.3, .87, .16, g);
@@ -161,7 +205,7 @@ export const DEPART = () => ({
 
 // Postes améliorables : prix des niveaux 2 et 3, et ce que ça apporte.
 const FAUTEUIL = { prix: [120, 260], effet: 'Gestes plus précis, coiffures payées 15 % de plus.' };
-export const AMELIO = { bac: { prix: [100, 220], effet: 'Gestes plus larges, shampoings payés 25 % de plus.' }, poste1: FAUTEUIL, poste2: FAUTEUIL, poste3: FAUTEUIL, comptoir: { prix: [100, 220], effet: 'Pourboires +20 %, clients plus patients.' } };
+export const AMELIO = { bac: { prix: [100, 220], effet: 'Gestes plus larges, shampoings payés 25 % de plus.' }, poste1: FAUTEUIL, poste2: FAUTEUIL, poste3: FAUTEUIL, comptoir: { prix: [100, 220], effet: 'Pourboires +20 %, clients plus patients.' }, banquette: { prix: [80, 180], effet: 'Les clients patientent 50 % plus longtemps, pourboires +10 %.' } };
 const NEUF = { poste2: 120, poste3: 200, cafe: 90 };
 // Prix de revente : la moitié de tout ce qu'on y a mis. Rien pour ce qui est indispensable.
 export function reprise(it, items) {

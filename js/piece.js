@@ -1,6 +1,6 @@
 // La pièce : meubles posés, places libres et recherche de chemin.
 import * as THREE from '../vendor/three.module.min.js';
-import { M, MURS, SOLS, tile } from './meubles.js?v=10';
+import { M, MURS, SOLS, tile } from './meubles.js?v=11';
 
 const Z0 = -3.56, Z1 = 3.6, C = .2, NZ = 37, MARGE = .25;
 export const TAILLES = [5.8, 7.2, 8.6]; // demi-largeur du salon
@@ -11,8 +11,8 @@ const cellX = i => -BX + i * C, cellZ = j => -3.5 + j * C, idx = (x, z) => [Math
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3();
 
 // Regroupe les petites formes opaques d'un meuble en un seul maillage (bien plus léger à dessiner).
-export function build(def, color, niv = 1) {
-  const src = new THREE.Group(), out = new THREE.Group(), pos = [], nor = [], col = []; def.build(src, color, niv); src.updateMatrixWorld(true); const keep = [];
+export function build(def, color, niv = 1, style) {
+  const src = new THREE.Group(), out = new THREE.Group(), pos = [], nor = [], col = []; def.build(src, color, niv, style); src.updateMatrixWorld(true); const keep = [];
   src.traverse(o => {
     if (!o.isMesh) return; const m = o.material;
     if (!m.isMeshLambertMaterial || m.map || m.side || m.transparent || m.emissiveIntensity !== 1) return keep.push(o);
@@ -39,7 +39,7 @@ export class Room {
   rebuild() { this.taille(); for (const it of [...this.groups.keys()]) this.drop(it); this.deco.items = this.deco.items.filter(i => M[i.t]); this.deco.items.forEach(i => this.show(i)); this.style(); this.map(); }
   style() { const d = this.deco, p = MURS.find(m => m.id === d.mur) || MURS[0], s = SOLS.find(m => m.id === d.sol) || SOLS[0]; this.paper = p; this.W.setWall(tile(p), p.n); this.W.setFloor(tile(s), s.n); this.W.setWood(d.bois); this.W.setRoof(d.toit, d.nom || 'Le Studio'); }
   color(it) { const c = M[it.t].cols; return c[(it.c || 0) % c.length]; }
-  show(it) { this.drop(it); const g = build(M[it.t], this.color(it), it.niv || 1); g.traverse(o => { o.userData.item = it; }); this.groups.set(it, g); this.scene.add(g); this.pose(it); }
+  show(it) { this.drop(it); const g = build(M[it.t], this.color(it), it.niv || 1, it.s); g.traverse(o => { o.userData.item = it; }); this.groups.set(it, g); this.scene.add(g); this.pose(it); }
   drop(it) { const g = this.groups.get(it); if (!g) return; g.removeFromParent(); g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); if (o.material.vertexColors) o.material.dispose(); } }); this.groups.delete(it); }
   pose(it, lift = 0) {
     const g = this.groups.get(it), d = M[it.t];
@@ -87,6 +87,11 @@ export class Room {
   seat(t, i = 0) { const it = this.find(t), s = M[t].seats[i], [x, z] = this.world(it, s[0], s[2]); return { p: [x, s[1], z], rot: s[3] + it.r * Math.PI / 2 }; }
   spot(t, i = 0) { const it = this.find(t), d = M[t]; if (t === 'banquette') return this.world(it, d.seats[i][0], .95); const all = d.spots.map(s => this.world(it, ...s)); return all.find(this.reach) || all[0]; }
 
+  // La caisse : où se tient le client (rang i dans la file) et où l'on se place pour encaisser.
+  caisse(i = 0) {
+    const it = this.find('comptoir'), ou = l => { const all = l.map(p => this.world(it, ...p)); return all.find(this.reach) || this.path(...all[0], ...all[0]).at(-1); };
+    return { client: ou([[0, 1.1 + i * .8], [i % 2 ? 1.5 : -1.5, 1.1], [i % 2 ? -1.5 : 1.5, 1.1], [0, 1.6], [1.6, .2], [-1.6, .2]]), derriere: ou([[0, -.95], [.5, -.85], [-.5, -.85], [1.5, -.4], [-1.5, -.4], [1.55, .3], [-1.55, .3], [1, 1.2]]), centre: [it.x, it.z] };
+  }
   near(x, z) { const [a, b] = idx(x, z); if (this.D[b * NX + a] < 1e8) return [a, b]; let best = null, m = 1e9; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) if (this.D[j * NX + i] < 1e8) { const d = (cellX(i) - x) ** 2 + (cellZ(j) - z) ** 2; if (d < m) { m = d; best = [i, j]; } } return best || idx(...PORTE); }
   free(x, z) { const [i, j] = idx(x, z); return !this.g[j * NX + i]; }
   clear(a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .08); for (let k = 0; k <= n; k++) if (!this.free(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return false; return true; }

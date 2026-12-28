@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=10';
+import { lin, pick, shuffle, clamp } from './util.js?v=11';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -14,11 +14,12 @@ export const CUTS = {
   brosse: { name: 'Coupe en brosse', tip: 'Court partout, un peu plus sur le dessus.', style: { up: 1 }, zone: (x, y) => y < .4 ? g(1) : g(3) },
   ras: { name: 'Coupe rase', tip: 'Un seul sabot, partout pareil.', style: {}, zone: () => g(1) },
   mulet: { name: 'Mulet', tip: 'Court devant et sur les côtés, long dans la nuque.', style: { part: 0, fringe: true, up: .3 }, zone: (x, y, z, fr) => fr ? g(4) : z < -.25 && y < .55 ? { y: -1.25 } : y < .3 ? g(2) : g(4) },
+  texture: { name: 'Texturé décoiffé', tip: 'De la matière dessus, une frange souple, les oreilles dégagées et la nuque un peu plus longue.', style: { part: .1, fringe: true, up: .1, fou: 1 }, zone: (x, y, z, fr) => fr ? { len: .6 } : z < -.38 && y < .36 ? (y < -.3 ? g(3) : { len: .46 }) : y < .12 ? g(1) : y < .36 ? g(2) : y < .6 ? { len: .44 } : { len: .66 } },
   afro: { name: 'Afro dégradée', tip: 'Tempes et nuque courtes, une belle boule au-dessus.', coil: true, style: {}, zone: (x, y) => y < .02 ? g(1) : y < .3 ? g(2) : y < .5 ? g(3) : g(4) },
   taper: { name: 'Dégradé afro court', tip: 'À blanc sur les bords, court sur le dessus.', coil: true, style: {}, zone: (x, y) => y < .02 ? g(0) : y < .32 ? g(1) : y < .6 ? g(2) : g(3) },
 };
-export const usesClipper = id => /^(bol|fade|pixie|brosse|ras|mulet|afro|taper)$/.test(id);
-export const usesScissors = id => /^(carre|plongeant|frange|long|longfrange|bol|mulet)$/.test(id);
+export const usesClipper = id => /^(bol|fade|pixie|brosse|ras|mulet|texture|afro|taper)$/.test(id);
+export const usesScissors = id => /^(carre|plongeant|frange|long|longfrange|bol|mulet|texture)$/.test(id);
 
 export const PIGMENTS = [
   { id: 'clair', name: 'Clair', hex: '#fff0d2' },
@@ -53,6 +54,7 @@ export const SERVICES = {
   shampoing: { name: 'Shampoing', icon: 'mousse', price: 15, place: 'bac' },
   coupe: { name: 'Coupe', icon: 'ciseaux', price: 30, place: 'fauteuil' },
   couleur: { name: 'Couleur', icon: 'pinceau', price: 45, place: 'fauteuil' },
+  balayage: { name: 'Balayage', icon: 'balayage', price: 60, place: 'fauteuil' },
   lissage: { name: 'Lissage', icon: 'lisseur', price: 35, place: 'fauteuil' },
   boucles: { name: 'Boucles', icon: 'boucle', price: 35, place: 'fauteuil' },
 };
@@ -64,7 +66,7 @@ export const CLIENTS = [
     hello: 'Salut chef ! J\'ai un match ce soir. Si je perds, je veux au moins perdre bien coiffé.', bye: 'Trop frais ! Je te garde une place dans les gradins.' },
   { id: 'ines', name: 'Inès', skin: '#dba479', hair: '#2c1a14', curl: .95, eyes: '#4b2e1c', lashes: 1, top: '#4fb6a8', bottom: '#e9eef2', shoes: '#ef7d57', pitch: 1.1, cuts: ['long', 'plongeant', 'longfrange'],
     hello: 'Bonjour ! Ma sœur se marie et j\'ai promis d\'être « raisonnable ». On change tout ?', bye: 'Ma sœur va être jalouse. Merci, merci !' },
-  { id: 'theo', name: 'Théo', skin: '#fbdcc4', hair: '#c98a3c', curl: .35, eyes: '#4a7fb5', top: '#7aa95c', bottom: '#7a5a43', shoes: '#4b3a2e', glasses: '#3b3b46', pitch: .95, cuts: ['fade', 'mulet', 'brosse', 'bol'],
+  { id: 'theo', name: 'Théo', skin: '#fbdcc4', hair: '#c98a3c', curl: .35, eyes: '#4a7fb5', top: '#7aa95c', bottom: '#7a5a43', shoes: '#4b3a2e', glasses: '#3b3b46', pitch: .95, cuts: ['texture', 'fade', 'mulet', 'texture', 'brosse', 'bol'],
     hello: 'Euh, bonjour. J\'ai essayé de me couper les cheveux tout seul. On n\'en parle pas.', bye: 'Promis, je ne touche plus jamais à une paire de ciseaux.' },
   { id: 'mei', name: 'Mei', skin: '#f6d2ac', hair: '#17141a', curl: 0, eyes: '#2f2320', lashes: 1, robe: 1, top: '#7d6bc4', bottom: '#ffffff', shoes: '#3d3560', pitch: 1.3, cuts: ['frange', 'longfrange', 'plongeant', 'pixie'],
     hello: 'Hello ! Je dessine des BD et mon héroïne a une plus belle coupe que moi. C\'est injuste.', bye: 'Je vais la redessiner avec cette coupe !' },
@@ -72,7 +74,7 @@ export const CLIENTS = [
     hello: 'Bonjour mon petit. Comme d\'habitude ! Ah, c\'est la première fois que je viens ? Comme d\'habitude quand même.', bye: 'Ça me rajeunit de vingt ans. Il en reste encore soixante.' },
   { id: 'awa', name: 'Awa', skin: '#6b4129', hair: '#241713', curl: .5, coil: 1, eyes: '#2b1a12', lashes: 1, robe: 1, top: '#ff8c42', bottom: '#2f8f83', shoes: '#ffd166', pitch: 1.05, cuts: ['afro', 'taper'],
     hello: 'Coucou ! Je chante au kiosque samedi. Ma coiffure doit s\'entendre jusqu\'au dernier rang !', bye: 'Tu viens samedi, hein ? Je te dédie une chanson.' },
-  { id: 'bruno', name: 'Bruno', skin: '#e8b48e', hair: '#4a2c1c', curl: .2, eyes: '#4d5a36', top: '#5a7fb0', bottom: '#2f3a4c', shoes: '#6b4a33', beard: 1, pitch: .58, cuts: ['fade', 'ras', 'mulet', 'brosse'],
+  { id: 'bruno', name: 'Bruno', skin: '#e8b48e', hair: '#4a2c1c', curl: .2, eyes: '#4d5a36', top: '#5a7fb0', bottom: '#2f3a4c', shoes: '#6b4a33', beard: 1, pitch: .58, cuts: ['texture', 'fade', 'ras', 'mulet', 'brosse'],
     hello: 'Bonjour. Je suis boulanger. J\'ai de la farine dans les cheveux depuis 2009.', bye: 'Demain, je t\'apporte des croissants. Sans cheveux dedans.' },
   { id: 'lina', name: 'Lina', skin: '#f3c8a0', hair: '#a4552c', curl: .6, eyes: '#6a8f3f', lashes: 1, top: '#f5e05e', bottom: '#5f86c9', shoes: '#e4574c', pitch: 1.45, cuts: ['carre', 'long', 'frange', 'pixie'],
     hello: 'Bonjour bonjour ! J\'ai fait la sieste dans un tas de feuilles. Ça se voit beaucoup ?', bye: 'Plus une seule feuille ! Enfin, je crois.' },
@@ -80,15 +82,18 @@ export const CLIENTS = [
     hello: 'Bonjour ! Nouveau travail, nouvel appartement, même tête depuis dix ans. Aide-moi.', bye: 'Je me reconnais à peine, et c\'est parfait.' },
 ];
 
+// Une teinte qui se voit : assez différente des cheveux du client.
+const teinte = c => pick(SHADES.filter(s => colorMatch(mixColor(s.mix), lin(c.hair)) < .8)) || pick(SHADES);
+
 // La première journée présente chaque outil ; ensuite, les demandes varient.
 export function commande(client) {
   const cut = pick(client.cuts), long = /carre|plongeant|frange|long/.test(cut), services = [];
   if (Math.random() < .55) services.push('shampoing');
   if (Math.random() < .8) services.push('coupe');
-  if (Math.random() < .5) services.push('couleur');
+  if (Math.random() < .5) services.push(long && Math.random() < .45 ? 'balayage' : 'couleur');
   if (long && Math.random() < .55) services.push(client.curl > .3 ? 'lissage' : 'boucles');
   if (!services.length) services.push('coupe');
-  return { client, cut, services: services.slice(0, 3), shade: pick(SHADES), dye: long && Math.random() < .45 ? 'pointes' : 'tout' };
+  return { client, cut, services: services.slice(0, 3), shade: teinte(client), dye: long && Math.random() < .45 ? 'pointes' : 'tout' };
 }
 export function makeDay(day, plus = 0) {
   const by = id => CLIENTS.find(c => c.id === id), shade = n => SHADES.find(s => s.name === n);
@@ -97,7 +102,12 @@ export function makeDay(day, plus = 0) {
     { client: by('malik'), cut: 'taper', services: ['coupe'] },
     { client: by('ines'), cut: 'long', services: ['lissage', 'couleur'], shade: shade('cuivre'), dye: 'tout' },
   ];
-  return shuffle(CLIENTS).slice(0, Math.min(CLIENTS.length, Math.min(6, 2 + Math.ceil(day / 2)) + plus)).map(commande);
+  const l = shuffle(CLIENTS).slice(0, Math.min(CLIENTS.length, Math.min(6, 2 + Math.ceil(day / 2)) + plus)).map(commande);
+  // Le deuxième jour, on découvre le balayage.
+  if (day === 2 && !l.some(o => o.services.includes('balayage'))) { const c = by('camille'), k = l.findIndex(o => o.client === c), o = { client: c, cut: 'carre', services: ['coupe', 'balayage'], shade: shade('chocolat'), dye: 'tout' }; l[k < 0 ? 0 : k] = o; }
+  // Et Théo vient essayer la coupe texturée.
+  if (day === 2) { const c = by('theo'), i = l.findIndex(o => o.client === c), k = i < 0 ? l.findIndex(o => !o.services.includes('balayage')) : i; if (k >= 0) l[k] = { client: c, cut: 'texture', services: ['shampoing', 'coupe'], shade: shade('chocolat'), dye: 'tout' }; }
+  return l;
 }
 
 export const SHOP = [

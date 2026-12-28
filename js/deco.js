@@ -1,18 +1,22 @@
 // Mode décoration : poser, déplacer, tourner, recolorer ; murs, sols et enseigne.
 import * as THREE from '../vendor/three.module.min.js';
-import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, tile } from './meubles.js?v=10';
-import { build } from './piece.js?v=10';
-import { $, el, icon, toast } from './ui.js?v=10';
-import { ICON } from './icons.js?v=10';
-import { play } from './audio.js?v=10';
-import { clamp } from './util.js?v=10';
+import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, STAND, CADRES, BOIS_POSTE, morceau, tile } from './meubles.js?v=11';
+import { build } from './piece.js?v=11';
+import { $, el, icon, toast } from './ui.js?v=11';
+import { ICON } from './icons.js?v=11';
+import { play } from './audio.js?v=11';
+import { clamp } from './util.js?v=11';
 
+const PIECES = [['m', 'Miroir'], ['f', 'Meuble'], ['s', 'Siège'], ['a', 'Tablette']], estPoste = it => !!it?.t.startsWith('poste');
 const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Murs'], ['sol', 'Sol'], ['enseigne', 'Façade']];
 export class DecoMode {
   constructor({ renderer, canvas, cam, room, save, store, resize, occupe }) {
     Object.assign(this, { renderer, canvas, cam, room, save, store, resize, occupe }); this.panX = 0; this.active = false; this.tab = 'meuble'; this.sel = null; this.thumbs = {}; this.ray = new THREE.Raycaster(); this.t = 0;
     this.mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#4fc26a', transparent: true, opacity: .45, depthWrite: false })); this.mark.renderOrder = 2; this.mark.visible = false; room.scene.add(this.mark);
-    $('deco-onglets').replaceChildren(...TABS.map(([k, n]) => { const b = el('button', 'onglet', n); b.dataset.k = k; b.onclick = () => { play('tap'); this.show(k); }; return b; }));
+    this.onglets();
+    // Retour en arrière : chaque changement enregistré garde l'état d'avant.
+    this.store = () => { store(); const e = this.etat(); if (this.hist && e !== this.hist.at(-1)) { this.hist.push(e); if (this.hist.length > 40) this.hist.shift(); this.retour(); } };
+    $('deco-annuler').innerHTML = ICON.annuler; $('deco-annuler').onclick = () => this.annuler(); $('d-perso').onclick = () => { play('tap'); this.stand = 'm'; this.montrerStand(); };
     $('deco-fin').onclick = () => { play('etape'); this.close(); };
     $('deco-piece').innerHTML = ICON.piece; $('d-tourner').innerHTML = ICON.droite; $('d-ranger').innerHTML = ICON.ranger; $('d-ok').innerHTML = ICON.ok;
     $('d-tourner').onclick = () => this.rotate(); $('d-ranger').onclick = () => this.stow(); $('d-plus').onclick = () => this.ameliorer(); $('d-vendre').onclick = () => this.vendre(); $('d-ok').onclick = () => { play('tap'); this.select(null); };
@@ -21,7 +25,7 @@ export class DecoMode {
     for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { this.pan = null; if (this.active && this.drag) this.drop(); });
     addEventListener('keydown', e => {
       if (!this.active || e.target.tagName === 'INPUT') return; const it = this.sel, d = { ArrowLeft: [-.25, 0], ArrowRight: [.25, 0], ArrowUp: [0, -.25], ArrowDown: [0, .25] }[e.key];
-      if (e.key === 'Escape') { e.preventDefault(); return it ? this.select(null) : this.close(); } if (!it) return;
+      if (this.stand) { if (e.key === 'Escape') { e.preventDefault(); this.finStand(); } return; } if (e.key === 'Escape') { e.preventDefault(); return it ? this.select(null) : this.close(); } if (!it) return;
       if (d) { e.preventDefault(); const old = { ...it }; it.x += it.m && it.m !== 'b' ? (it.m === 'l' ? -d[0] : d[0]) : d[0]; it.m ? it.y -= d[1] : it.z += d[1]; this.settle(old); } else if (e.key.toLowerCase() === 'r') this.rotate(); else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.stow(); }
     });
   }
@@ -29,8 +33,29 @@ export class DecoMode {
   suivant(d) { const l = this.room.deco.items, i = l.indexOf(this.sel); if (l.length) { play('tap'); const it = l[(i + d + l.length) % l.length]; this.select(it); this.panX = this.borne(it.m && it.m !== 'b' ? (it.m === 'l' ? -9 : 9) : it.x); } }
   teinte() { const l = [...$('d-teintes').children]; if (l.length) l[(l.findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1) % l.length].click(); }
   borne(x) { const m = Math.max(0, this.room.hx + .6 - this.vue / 2); return clamp(x, -m, m); }
-  open(done) { this.active = true; this.panX = 0; this.done = done; $('deco').hidden = false; this.show(this.tab); this.info(); }
-  close() { this.select(null); this.revert(); this.active = false; this.mark.visible = false; $('deco').hidden = true; this.keep(); this.done?.(); }
+  onglets() { $('deco-onglets').replaceChildren(...TABS.map(([k, n]) => { const b = el('button', 'onglet', n); b.dataset.k = k; b.onclick = () => { play('tap'); this.show(k); }; return b; })); }
+  etat() { const { coins, owned, deco } = this.save; return JSON.stringify({ coins, owned, deco }); }
+  retour() { $('deco-annuler').disabled = !(this.hist?.length > 1); }
+  annuler() {
+    if (this.trying) { this.revert(); this.show(this.tab); play('tap'); return; } if (!(this.hist?.length > 1)) return; const garde = this.sel?.t, stand = this.stand; this.select(null); this.hist.pop(); const e = JSON.parse(this.hist.at(-1)), D = this.room.deco; this.save.coins = e.coins; this.save.owned = e.owned;
+    for (const k in D) if (!(k in e.deco)) delete D[k]; Object.assign(D, e.deco); this.room.rebuild(); play('tap'); this.store(); this.retour(); this.info(); const it = garde && D.items.find(i => i.t === garde); if (stand && it) { this.select(it); this.stand = stand; this.montrerStand(); } else this.show(this.tab);
+  }
+
+  // ---- Le poste de coiffure sur mesure
+  montrerStand() {
+    const it = this.sel, k = this.stand; if (!estPoste(it)) return this.finStand(); const S = it.s || {}, box = $('deco-cartes'), at = box.dataset.k === 'stand' + k ? box.scrollLeft : 0; box.dataset.k = 'stand' + k; this.panX = this.borne(it.x); $('deco').classList.add('stand');
+    const change = (cle, v) => { it.s = { ...it.s, [cle]: v }; play('pop'); this.room.show(it); this.store(); this.montrerStand(); };
+    const cartes = cle => STAND[cle][1].map(([id, nom], n) => { const on = (S[cle] || STAND[cle][1][0][0]) === id, b = el('button', 'carte'), i = el('img', 'vignette'); i.src = this.vignette(cle, id); i.alt = ''; b.append(i, el('span', 'nom', nom)); b.setAttribute('aria-pressed', on); b.onclick = () => change(cle, id); return b; });
+    const teintes = (nom, l, actif, act) => { const g = el('div', 'reglage'), r = el('div', 'teintes'); g.append(el('b', '', nom), r); l.forEach((c, n) => { const b = el('button', 'teinte'); b.style.setProperty('--c', c); b.setAttribute('aria-label', `${nom} ${n + 1}`); b.setAttribute('aria-pressed', actif === n); b.onclick = () => act(n); r.append(b); }); return g; };
+    const autres = this.room.deco.items.filter(i => estPoste(i) && i !== it), copie = el('button', 'btn doux petit', 'Copier sur tous les postes'); copie.onclick = () => { autres.forEach(i => { i.s = { ...it.s }; i.c = it.c; this.room.show(i); }); play('bravo'); toast('Tous les postes sont assortis !', 'bien'); this.store(); };
+    const l = { m: () => [...cartes('m'), teintes('Cadre', CADRES, S.k || 0, n => change('k', n)), ...cartes('l')], f: () => [...cartes('f'), teintes('Bois', BOIS_POSTE, S.b || 0, n => change('b', n))], s: () => [...cartes('s'), teintes('Couleur', M[it.t].cols, it.c || 0, n => { it.c = n; play('pop'); this.room.show(it); this.store(); this.montrerStand(); })], a: () => cartes('a') }[k](); if (autres.length) { const g = el('div', 'reglage'); g.append(copie); l.push(g); }
+    box.replaceChildren(...l); box.scrollLeft = at;
+    const fini = el('button', 'onglet fini', 'Retour'); fini.onclick = () => { play('tap'); this.finStand(); }; $('deco-onglets').replaceChildren(fini, ...PIECES.map(([c, n]) => { const b = el('button', 'onglet', n); b.setAttribute('aria-pressed', c === k); b.onclick = () => { play('tap'); this.stand = c; this.montrerStand(); }; return b; }));
+  }
+  finStand() { if (!this.stand) return; this.stand = null; $('deco').classList.remove('stand'); this.onglets(); this.show(this.tab); }
+  vignette(cle, v) { return this.thumb({ ...morceau(cle, { ...(cle === 'm' ? { l: 'non' } : {}), [cle]: v }), id: `stand-${cle}-${v}` }); }
+  open(done) { this.active = true; this.hist = [this.etat()]; this.retour(); this.panX = 0; this.done = done; $('deco').hidden = false; this.show(this.tab); this.info(); }
+  close() { this.finStand(); this.select(null); this.revert(); this.active = false; this.mark.visible = false; $('deco').hidden = true; this.keep(); this.done?.(); }
   keep() { this.room.map(); this.store(); }
   info() { const c = this.room.charm(); $('deco-pieces').textContent = this.save.coins; $('deco-charme').textContent = `Charme ${c} : pourboires +${c * 2} %`; }
   pay(price) { if (this.save.coins < price) { toast(`Il te manque ${price - this.save.coins} pièces`, 'mal'); play('bof'); return false; } this.save.coins -= price; play('piece'); return true; }
@@ -70,7 +95,8 @@ export class DecoMode {
 
   // ---- Manipulation dans la pièce
   select(it) {
-    if (this.sel && this.sel !== it && this.room.groups.has(this.sel)) this.room.pose(this.sel); this.sel = it; $('deco-outils').hidden = !it; $('deco-astuce').hidden = !!it; if (!it) { this.mark.visible = false; return; }
+    if (this.sel && this.sel !== it && this.room.groups.has(this.sel)) this.room.pose(this.sel); this.sel = it; $('deco-outils').hidden = !it; $('deco-astuce').hidden = !!it; if (!it) { this.mark.visible = false; this.finStand(); return; }
+    $('d-perso').hidden = !estPoste(it); if (this.stand) this.montrerStand();
     const d = M[it.t]; $('d-nom').textContent = d.name; $('d-tourner').hidden = !!it.m; $('d-ranger').hidden = !this.rangeable(it); this.boutons();
     $('d-teintes').replaceChildren(...d.cols.map((c, i) => { const b = el('button', 'teinte'); b.style.setProperty('--c', c); b.setAttribute('aria-label', `Couleur ${i + 1}`); b.setAttribute('aria-pressed', (it.c || 0) === i); b.onclick = () => { it.c = i; play('pop'); this.room.show(it); this.store(); [...$('d-teintes').children].forEach((x, k) => x.setAttribute('aria-pressed', k === i)); }; return b; }));
     $('d-teintes').scrollLeft = 0; this.bad = null; this.outline();

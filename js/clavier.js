@@ -1,6 +1,6 @@
 // Tout le jeu au clavier : menus, déplacements, soins. L'aide des touches n'apparaît que si
 // on se sert du clavier, et disparaît dès qu'on touche l'écran ou qu'on clique.
-import { $, el, dialogOpen, nextDialog } from './ui.js?v=10';
+import { $, el, dialogOpen, nextDialog } from './ui.js?v=11';
 
 const NOMS = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas', ' ': 'action', Enter: 'entree', Escape: 'retour', Backspace: 'retour' };
 const LIBRE = { q: 'x1', a: 'x1', d: 'x2', z: 'y1', w: 'y1', s: 'y2' };
@@ -18,7 +18,7 @@ export class Clavier {
 
   // Le menu ouvert le plus en avant, ou null si on est dans la scène.
   menu() {
-    const v = id => !$(id).hidden; if (v('modale')) return $('modale'); if (v('bulle')) return $('bulle-choix').children.length ? $('bulle-choix') : null; if (v('bilan')) return $('bilan'); if (v('perso')) return $('perso'); if (v('deco')) return this.jeu.deco.sel ? null : $('deco');
+    const v = id => !$(id).hidden; if (v('modale')) return $('modale'); if (v('bulle')) return $('bulle-choix').children.length ? $('bulle-choix') : null; if (v('bilan')) return $('bilan'); if (v('perso')) return $('perso'); if (v('deco')) return this.jeu.deco.sel && !this.jeu.deco.stand ? null : $('deco');
     if (!$('atelier').hidden && document.querySelector('.melange')) return $('atelier'); return v('titre') ? $('titre') : null;
   }
   liste(m) { return [...m.querySelectorAll('button, input, a[href]')].filter(visible); }
@@ -38,7 +38,7 @@ export class Clavier {
   fermer(m) { const b = m.id === 'modale' ? $('modale-fermer') : m.id === 'perso' ? $('perso-annuler') : null; if (b && visible(b)) b.click(); }
 
   bas(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) { if (e.key === 'z' && this.at.active) { e.preventDefault(); $('annuler').click(); } return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) { if (e.key === 'z' && e.target.tagName !== 'INPUT') { if (!$('deco').hidden) { e.preventDefault(); this.jeu.deco.annuler(); } else if (this.at.active) { e.preventDefault(); $('annuler').click(); } } return; }
     if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return; const texte = e.target.tagName === 'INPUT', t = NOMS[e.key];
     if (texte && !['haut', 'bas'].includes(t) && e.key !== 'Tab') { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); return; }
     this.activer(true); if (e.key === 'Tab' || e.defaultPrevented) return; const m = this.menu(), foc = document.activeElement, bouton = ['BUTTON', 'A'].includes(foc?.tagName) && (!m || m.contains(foc));
@@ -47,12 +47,12 @@ export class Clavier {
     if (m) {
       const n = chiffre(e), mel = m.querySelector('.melange'); if (mel && n && !mel.hidden) { mel.querySelectorAll('.pigment')[n - 1]?.click(); return; }
       if (t === 'action' || t === 'entree') { if (mel && t === 'entree') { e.preventDefault(); $('at-fin').click(); } else if (!bouton) { e.preventDefault(); const b = this.premier(m, this.liste(m)); m.id === 'deco' ? this.viser(b) : b?.click(); } else this.retrouver(m, foc); }
-      else if (t === 'retour') { if (m.id === 'deco') { if (e.key === 'Backspace') this.jeu.deco.close(); } else { e.preventDefault(); if (mel) mel.querySelector('.rang button').click(); else this.fermer(m); } }
+      else if (t === 'retour') { if (m.id === 'deco') { if (e.key === 'Backspace') this.jeu.deco.stand ? this.jeu.deco.finStand() : this.jeu.deco.close(); } else { e.preventDefault(); if (mel) mel.querySelector('.rang button').click(); else this.fermer(m); } }
       else if (t) { e.preventDefault(); this.aller(m, t); } else if (m.id === 'deco' && e.key.toLowerCase() === 'n') this.jeu.deco.suivant(1);
       return;
     }
     if (bouton) foc.blur();
-    if (!$('deco').hidden) { const D = this.jeu.deco, k = e.key.toLowerCase(); if (t === 'entree' || t === 'action') { e.preventDefault(); $('d-ok').click(); } else if (k === 'n') D.suivant(1); else if (k === 'v') $('d-vendre').click(); else if (k === 'e') { if (visible($('d-plus'))) $('d-plus').click(); } else if (k === 'c') D.teinte(); return; }
+    if (!$('deco').hidden) { const D = this.jeu.deco, k = e.key.toLowerCase(); if (t === 'entree' || t === 'action') { e.preventDefault(); $('d-ok').click(); } else if (k === 'n') D.suivant(1); else if (k === 'v') $('d-vendre').click(); else if (k === 'e') { if (visible($('d-plus'))) $('d-plus').click(); } else if (k === 'c') D.teinte(); else if (k === 'p' && visible($('d-perso'))) $('d-perso').click(); return; }
     if (this.jeu.mode() === 'salon') { const n = chiffre(e); if (t) e.preventDefault(); if (t === 'action' || t === 'entree') this.jeu.agir(); else if (n) this.jeu.raccourcis[n - 1]?.click(); return; }
     if (this.jeu.mode() === 'atelier' && !$('atelier').hidden) this.soin(e, t);
   }
@@ -73,8 +73,8 @@ export class Clavier {
     const m = this.menu(), F = [['← → ↑ ↓'], 'Choisir'], E = [['Entrée'], 'Valider'], X = [['Échap'], 'Fermer']; if (dialogOpen() && !m) return [[['Espace'], 'Suite']];
     if (m?.querySelector('.melange')) return [[['1', '5'], 'Ajouter un pigment'], [['Retour'], 'Retirer une dose'], F, [['Espace'], 'Valider le choix'], [['Entrée'], 'Appliquer']];
     if (m) return m.id === 'deco' ? [F, E, [['N'], 'Prendre un meuble posé'], X] : m.id === 'modale' && !$('modale-fermer').hidden || m.id === 'perso' && visible($('perso-annuler')) ? [F, E, X] : [F, E];
-    if (!$('deco').hidden) return [[['← → ↑ ↓'], 'Déplacer'], [['R'], 'Tourner'], [['C'], 'Couleur'], [['Entrée'], 'Poser'], [['N'], 'Objet suivant'], [['V'], 'Vendre'], ...(visible($('d-plus')) ? [[['E'], 'Améliorer']] : []), [['Suppr'], 'Ranger']];
-    if (this.jeu.mode() === 'salon' && !this.jeu.occupe()) { const l = this.jeu.libelle(); return [[['← → ↑ ↓'], 'Marcher'], ...(l ? [[['Espace'], l]] : []), [['1', '5'], 'Boutons du haut']]; }
+    if (!$('deco').hidden) return [[['← → ↑ ↓'], 'Déplacer'], [['R'], 'Tourner'], [['C'], 'Couleur'], ...(visible($('d-perso')) ? [[['P'], 'Personnaliser']] : []), [['Entrée'], 'Poser'], [['N'], 'Objet suivant'], [['V'], 'Vendre'], ...(visible($('d-plus')) ? [[['E'], 'Améliorer']] : []), [['Suppr'], 'Ranger']];
+    if (this.jeu.mode() === 'salon' && !this.jeu.occupe()) { const l = this.jeu.libelle(); return [[['← → ↑ ↓'], 'Marcher'], [['Maj'], 'Courir'], ...(l ? [[['Espace'], l]] : []), [['1', '5'], 'Boutons du haut']]; }
     return !$('atelier').hidden && this.at.phase && !this.at.locked ? this.at.tech.aides() : [];
   }
   update() {

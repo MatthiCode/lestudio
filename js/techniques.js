@@ -1,10 +1,10 @@
 // Les soins au clavier. Chaque outil a son propre geste : couper au bon moment, taper une
 // suite de flèches, relâcher la tondeuse à la bonne hauteur, garder l'eau tiède…
 // On travaille une section de la tête à la fois : il y en a huit, une tous les 45°.
-import { GUARDS, BINS, MAXL } from './hair.js?v=10';
-import { $, el } from './ui.js?v=10';
-import { play, loop } from './audio.js?v=10';
-import { clamp, lerp, rand, pick } from './util.js?v=10';
+import { GUARDS, BINS, MAXL } from './hair.js?v=11';
+import { $, el } from './ui.js?v=11';
+import { play, loop } from './audio.js?v=11';
+import { clamp, lerp, rand, pick } from './util.js?v=11';
 
 const Q = Math.PI / 4, FLECHES = { gauche: '←', droite: '→', haut: '↑', bas: '↓' }, SENS = { gauche: [-1, 0], droite: [1, 0], haut: [0, 1], bas: [0, -1] };
 const arc = k => { const a = (k - .43) * Q, b = (k + .43) * Q, p = (t, r) => `${(Math.sin(t) * r).toFixed(1)} ${(Math.cos(t) * r).toFixed(1)}`; return `M${p(a, 40)}A40 40 0 0 0 ${p(b, 40)}L${p(b, 25)}A25 25 0 0 1 ${p(a, 25)}Z`; };
@@ -20,12 +20,12 @@ export class Techniques {
   // Quel geste pour l'outil en main ?
   get geste() {
     const f = this.phase; if (!f) return null; if (this.libre) return 'libre'; if (f.coupe) return f.coupe.guard() >= 0 ? 'tondeuse' : this.effile ? 'effiler' : 'moment';
-    return { mains: 'masser', douche: 'rincer', sechoir: 'secher', pinceau: 'peindre', lisseur: 'fer', boucle: 'fer' }[f.tool] || null;
+    return { mains: 'masser', douche: 'rincer', sechoir: 'secher', pinceau: 'peindre', peigne: 'fondre', lisseur: 'fer', boucle: 'fer' }[f.tool] || null;
   }
   debut(phase) {
     this.phase = phase; this.libre = false; this.effile = false; this.tenu = false; this.dir = {}; this.t = 0; this.ph = 1.2; this.serie = 0; this.suite = null; this.temp = .7; this.derive = rand(6); this.chaud = 0; this.dernier = null; this.fait = Array(8).fill(1); this.vu = 0; this.sens = 1; this.avance = 0; this.sur = 0; this.mot('');
     if (!this.geste) return; this.secteurs(); if (phase.coupe) this.depart = this.surplus(); if (phase.tool === 'sechoir') this.nouvelleSuite(4);
-    if (phase.tool === 'pinceau') this.pointes = this.H.dyeT.some(v => v < .5); if (this.geste === 'fer') { this.c0 = Float32Array.from(this.H.curl); this.k0 = Float32Array.from(this.H.coil); }
+    if (phase.tool === 'pinceau') this.pointes = !this.H.meches && this.H.dyeT.some(v => v < .5); if (this.geste === 'fer') { this.c0 = Float32Array.from(this.H.curl); this.k0 = Float32Array.from(this.H.coil); }
     this.bilan(true); this.suivant(.7);
   }
   // Rien à peindre dans cette section : on passe à la suivante.
@@ -47,7 +47,7 @@ export class Techniques {
     const now = performance.now(); if (!force && now - this.vu < 160) return; this.vu = now; const H = this.H, f = this.phase; let v;
     if (f.coupe) { const s = this.surplus(); v = s.map((x, k) => this.depart[k] < .25 ? (x < .25 ? 1 : 0) : 1 - x / this.depart[k]); }
     else v = this.L.map(l => { if (!l.length) return 1; let t = 0, n = 0; for (const i of l) {
-      if (f.tool === 'mains') { t += H.foam[i]; n++; } else if (f.tool === 'douche') { t += 1 - H.foam[i]; n++; } else if (f.tool === 'sechoir') { t += 1 - H.wet[i]; n++; }
+      if (f.part) { const q = f.part(i); if (q !== undefined) { t += q; n++; } } else if (f.tool === 'mains') { t += H.foam[i]; n++; } else if (f.tool === 'douche') { t += 1 - H.foam[i]; n++; } else if (f.tool === 'sechoir') { t += 1 - H.wet[i]; n++; }
       else if (f.tool === 'pinceau') { for (let b = 0; b < BINS; b++) { if (b * MAXL / BINS > H.len[i] - .02 && b > 0) break; if (H.dyeT[i * BINS + b] > .5) { n++; t += H.dye[i * BINS + b]; } } }
       else { n++; t += f.tool === 'boucle' ? (H.curl[i] - this.c0[i]) / (.95 - this.c0[i]) : this.c0[i] + this.k0[i] < .02 ? 1 : 1 - (H.curl[i] + H.coil[i]) / (this.c0[i] + this.k0[i]); } }
     return n ? t / n : 1; });
@@ -55,7 +55,7 @@ export class Techniques {
     if (f.coupe) { const besoin = new Set((tond ? this.large : this.ici).filter(i => H.len[i] > H.tLen[i] + .05).map(i => H.tGuard[i])); [...$('plateau').children].forEach((b, n) => b.classList.toggle('besoin', besoin.has(n - 1))); }
   }
   // Section finie : on tourne vers la prochaine qui a encore besoin de nous.
-  suivant(delai = .35) { this.bilan(true); if (this.fait[this.k] <= .93 || this.fait.every(v => v > .93)) return; this.avance = delai; }
+  suivant(delai = .35) { this.bilan(true); if (this.fait[this.k] <= .93 || this.fait.every(v => v > .93)) return; this.avance = this.avance > 0 ? Math.min(this.avance, delai) : delai; }
   tourner() { for (let n = 1; n <= 4; n++) for (const s of [this.sens, -this.sens]) if (this.fait[((this.k + n * s) % 8 + 8) % 8] <= .93) { this.sens = s; this.at.yawT = (Math.round(this.at.yawT / Q) + n * s) * Q; this.at.tourne(); this.bilan(true); return; } }
   mot(t, cls = '') { this.motEl.textContent = t; this.motEl.className = 'g-mot ' + cls; if (t) { void this.motEl.offsetWidth; this.motEl.classList.add('pop'); } this.motT = 1.3; }
   bravo() { this.serie++; this.mot(this.serie > 2 ? `Parfait ! ×${this.serie}` : 'Parfait !', 'or'); play('etape'); }
@@ -65,15 +65,16 @@ export class Techniques {
   // ---- Touches : `t` vaut gauche, droite, haut, bas, action… Renvoie true si le geste s'en sert.
   touche(t, bas) {
     const g = this.geste, A = this.at; if (!g || A.locked) return false;
-    if (g === 'libre') { if (t !== 'action') return false; if (bas && !this.tenu) { this.tenu = true; A.ptr.lx = A.ptr.ly = undefined; A.ptr.down = true; this.phase.down?.(); } else if (!bas && this.tenu) this.lacher(); return true; }
+    if (g === 'libre') { if (t !== 'action') return false; if (bas && !this.tenu) { this.tenu = true; A.ptr.lx = A.ptr.ly = undefined; A.ptr.down = true; A.doigt = false; this.phase.down?.(); this.phase.touch?.(); } else if (!bas && this.tenu) this.lacher(); return true; }
     if (g === 'rincer' && (t === 'haut' || t === 'bas')) { this.dir[t] = bas; return true; }
     if (!bas) { if (t === 'action' && this.tenu) { this.tenu = false; this[g + 'Fin']?.(); } return t === 'action'; }
     if (this.tenu && FLECHES[t]) return true;
-    if (g === 'masser' && (t === 'gauche' || t === 'droite')) { this.masser(t); return true; }
-    if (this.suite && FLECHES[t]) { this.fleche(t); return true; }
+    if (g === 'masser' && (t === 'gauche' || t === 'droite')) { this.at.retenir(); this.masser(t); return true; }
+    if (g === 'fondre' && (t === 'haut' || t === 'bas')) { this.at.retenir(); this.peigner(t); return true; }
+    if (this.suite && FLECHES[t]) { if (g === 'secher') this.at.retenir(); this.fleche(t); return true; }
     if (t !== 'action') return false;
-    if (g === 'masser') { this.mot('Alterne ← et →'); return true; } if (g === 'secher') { this.mot('Suis les flèches'); return true; }
-    if (g === 'moment') this.couper(); else if (g === 'effiler') { if (!this.suite && this.reste(-1)) this.nouvelleSuite(4); } else { this.tenu = true; if (this[g + 'Debut']?.() === false) this.tenu = false; }
+    if (g === 'masser') { this.mot('Alterne ← et →'); return true; } if (g === 'fondre') { this.mot('Alterne ↑ et ↓'); return true; } if (g === 'secher') { this.mot('Suis les flèches'); return true; }
+    if (g === 'moment') this.couper(); else if (g === 'effiler') { if (!this.suite && this.reste(-1)) this.nouvelleSuite(4); } else { this.tenu = true; if (g !== 'tondeuse') this.at.retenir(); if (this[g + 'Debut']?.() === false) { this.tenu = false; if (g !== 'tondeuse') this.at.undo.pop(); } }
     return true;
   }
   // Y a-t-il de quoi faire ici avec les ciseaux ?
@@ -117,6 +118,8 @@ export class Techniques {
     if (t === this.dernier) { this.mot('Alterne ← et →'); return; } this.dernier = t; const H = this.H, A = this.at; for (let i = 0; i < H.n; i++) { const ici = this.S[i] === this.k; H.foam[i] = Math.min(1, H.foam[i] + (ici ? .36 : .03)); if (ici && H.dirt[i]) { H.dirt[i] = Math.max(0, H.dirt[i] - .4); H.touch(i); } }
     play('bulle'); const r = A.right; for (let n = 0; n < 3; n++) A.drops.add({ x: r.x * rand(-.8, .8) + A.dir.x, y: rand(-.1, .9), z: r.z * rand(-.8, .8) + A.dir.z, c: [1, 1, 1], g: -1.2, s: rand(.8, 2), vx: rand(-.6, .6), vy: rand(.3), life: 1.6 }); this.suivant(.01);
   }
+  // Balayage : peigner de haut en bas pour fondre la couleur.
+  peigner(t) { if (t === this.dernier) { this.mot('Alterne ↑ et ↓'); return; } this.dernier = t; for (const i of this.ici) this.phase.fondre(i, .5); play('pop'); this.suivant(.01); }
   // Fer : chauffer puis relâcher dans le vert.
   ferDebut() { if (this.fait[this.k] > .985) { this.mot('Déjà fait ici'); this.suivant(.2); return false; } this.chaud = 0; const H = this.H; this.c1 = Float32Array.from(H.curl); this.k1 = Float32Array.from(H.coil); }
   ferFin() {
@@ -147,6 +150,7 @@ export class Techniques {
         const f = v => 1 - (v + .66) / 1.72; jauge = [f(this.h), this.libreHaut ? 0 : f(this.haut + .1), f(this.haut - .03)]; if (this.h > 1.06) { this.tenu = false; this.tondeuseFin(); }
       } else jauge = [1, 0, 0]; const p = face(this.tenu ? this.h : -.55); outil = [p[0], p[1]];
     } else if (g === 'masser') { const s = this.dernier === 'gauche' ? -1 : 1; this.sur += (s - this.sur) * Math.min(1, dt * 18); outil = [A.cx + this.sur * u * .5, A.cy - u * .35]; }
+    else if (g === 'fondre') { const s = this.dernier === 'haut' ? -1 : 1; this.sur += (s - this.sur) * Math.min(1, dt * 18); outil = [A.cx + u * .1, A.cy + this.sur * u * .45]; }
     else if (g === 'rincer') {
       this.temp = clamp(this.temp + dt * ((Math.sin(this.t * .9 + this.derive) + Math.sin(this.t * 2.1 + this.derive * 2) * .6) * .5 + (this.dir.haut ? 1.3 : 0) - (this.dir.bas ? 1.3 : 0)), -1, 1); const bon = Math.abs(this.temp) < .34; jauge = [(1 - this.temp) / 2, .33, .67]; outil = [A.cx + Math.sin(this.t * 4) * u * .3, A.cy - u * .75];
       if (this.tenu) {
@@ -158,7 +162,7 @@ export class Techniques {
       const P = [0, 0, 0]; if (this.kb !== this.k || this.basY === undefined) { this.kb = this.k; this.basY = 9; for (const i of this.ici) { H.at(i, H.len[i] * H.shrink(i), P); this.basY = Math.min(this.basY, P[1]); } this.basY = Math.min(.3, this.basY) - .05; }
       const top = 1.15, bas = this.basY, d = (top - bas); this.ph = (this.ph + dt / 1.5) % 2; const p = this.ph < 1 ? this.ph : 2 - this.ph, y = top - d * p; jauge = [p, this.pointes ? (top - .25) / d : 0, 1]; const q = A.proj([Math.sin(yaw) * 1.15, y, Math.cos(yaw) * 1.15]); fil = [A.cx, q[1], 0]; outil = [A.cx + u * .35, q[1]];
       if (this.tenu) {
-        let bave = 0; for (const i of this.ici) { const sh = H.shrink(i); for (let b = 0; b < BINS; b++) { const s = (b + .5) * MAXL / BINS, k = i * BINS + b; if (b && b * MAXL / BINS > H.len[i]) break; if (H.dye[k] >= 1) continue; H.at(i, Math.min(s, H.len[i]) * sh, P); if (Math.abs(P[1] - y) > .2) continue; if (H.dyeT[k] > .5) H.dye[k] = 1; else if (P[1] > .42) { H.dye[k] = 1; bave++; } else continue; if (s > H.len[i] - .25) for (let n = b + 1; n < BINS; n++) H.dye[i * BINS + n] = 1; H.touch(i); } }
+        let bave = 0; for (const i of this.ici) { const sh = H.shrink(i); for (let b = 0; b < BINS; b++) { const s = (b + .5) * MAXL / BINS, k = i * BINS + b; if (b && b * MAXL / BINS > H.len[i]) break; if (H.dye[k] >= 1) continue; H.at(i, Math.min(s, H.len[i]) * sh, P); if (Math.abs(P[1] - y) > .2) continue; if (H.dyeT[k] > .5) H.dye[k] = 1; else if (P[1] > .42 && !H.meches) { H.dye[k] = 1; bave++; } else continue; if (s > H.len[i] - .25) for (let n = b + 1; n < BINS; n++) H.dye[i * BINS + n] = 1; H.touch(i); } }
         if (bave > 2 && this.motT <= 0) this.mot('Seulement les pointes !', 'non'); if (Math.random() < dt * 6) play('bulle'); this.finSection();
       }
     } else if (g === 'fer') {
@@ -181,15 +185,15 @@ export class Techniques {
 
   conseil() {
     return { moment: 'Une ligne va et vient sur les mèches. Appuie sur Espace quand elle passe sur la limite du rose : elle devient verte.', effiler: 'Lance l\'effilage, puis tape les flèches dans l\'ordre. Chaque bonne touche allège les mèches.', tondeuse: 'Prends le sabot de la couleur des mèches. Maintiens Espace : la tondeuse monte. Relâche dans le vert !',
-      masser: 'Appuie tour à tour sur ← et → pour faire mousser.', rincer: 'Maintiens Espace pour rincer, et corrige la température avec ↑ et ↓.', secher: 'Souffle dans le sens des flèches affichées.', peindre: this.pointes ? 'Le pinceau monte et descend. Maintiens Espace seulement sur les pointes.' : 'Le pinceau monte et descend. Maintiens Espace pour colorer la section.',
+      masser: 'Appuie tour à tour sur ← et → pour faire mousser.', fondre: 'Appuie tour à tour sur ↑ et ↓ pour peigner et fondre la couleur.', rincer: 'Maintiens Espace pour rincer, et corrige la température avec ↑ et ↓.', secher: 'Souffle dans le sens des flèches affichées.', peindre: this.pointes ? 'Le pinceau monte et descend. Maintiens Espace seulement sur les pointes.' : 'Le pinceau monte et descend. Maintiens Espace pour colorer la section.',
       fer: 'Maintiens Espace pour chauffer la mèche, relâche dans le vert. Trop tard, ça brûle !', libre: 'Déplace l\'outil avec Z, Q, S, D et maintiens Espace pour t\'en servir.' }[this.geste] || '';
   }
   // Ce qu'on affiche dans l'aide.
   aides() {
     const g = this.geste, tete = [['← → ↑ ↓'], 'Tourner autour'], fin = [[['Entrée'], 'Terminer']]; if (!g) return fin;
     const quoi = { libre: [[['Z Q S D'], 'Bouger l\'outil'], [['Espace'], 'Appuyer (maintenir)'], [['F'], 'Reprendre la technique']], moment: [[['Espace'], 'Couper quand la ligne est verte'], [['T'], 'Technique : effilage']], effiler: this.suite ? [[['← → ↑ ↓'], 'Suis la suite !']] : [[['Espace'], 'Lancer l\'effilage'], [['T'], 'Technique : coupe nette']],
-      tondeuse: [[['Espace'], 'Maintenir, relâcher dans le vert'], [['T'], 'Reprendre les ciseaux']], masser: [[['←', '→'], 'Alterner pour mousser']], rincer: [[['Espace'], 'Maintenir pour rincer'], [['↑', '↓'], 'Garder l\'eau tiède']], secher: [[['← → ↑ ↓'], 'Suivre les flèches']],
-      peindre: [[['Espace'], this.pointes ? 'Maintenir dans la zone verte' : 'Maintenir pour peindre']], fer: [[['Espace'], 'Chauffer, relâcher dans le vert']] }[g];
-    return [...quoi, ...(this.phase.coupe && g !== 'libre' ? [[['1', '6'], 'Ciseaux et sabots']] : []), ...(['masser', 'secher'].includes(g) || this.suite ? [] : g === 'rincer' ? [[['←', '→'], 'Tourner autour']] : [tete]), ...(g === 'libre' ? [] : [[['F'], 'Main libre']]), ...(this.phase.coupe ? [[['Retour'], 'Annuler le geste']] : []), ...fin];
+      tondeuse: [[['Espace'], 'Maintenir, relâcher dans le vert'], [['T'], 'Reprendre les ciseaux']], masser: [[['←', '→'], 'Alterner pour mousser']], fondre: [[['↑', '↓'], 'Alterner pour peigner']], rincer: [[['Espace'], 'Maintenir pour rincer'], [['↑', '↓'], 'Garder l\'eau tiède']], secher: [[['← → ↑ ↓'], 'Suivre les flèches']],
+      peindre: [[['Espace'], this.pointes ? 'Maintenir dans la zone verte' : 'Maintenir pour peindre']], fer: [[['Espace'], 'Chauffer, relâcher dans le vert']] }[g] || [];
+    return [...quoi, ...(this.phase.coupe && g !== 'libre' ? [[['1', '6'], 'Ciseaux et sabots']] : []), ...(['masser', 'secher'].includes(g) || this.suite ? [] : g === 'rincer' ? [[['←', '→'], 'Tourner autour']] : [tete]), ...(g === 'libre' ? [] : [[['F'], 'Main libre']]), [['Retour'], 'Annuler le geste'], ...fin];
   }
 }

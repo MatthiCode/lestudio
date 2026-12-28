@@ -14,7 +14,7 @@
 <script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.invite = e; });</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <canvas id="jeu" aria-label="Le salon de coiffure"></canvas>
@@ -31,9 +31,10 @@
 </main>
 
 <header id="hud" hidden>
-  <div class="pilules"><span class="pilule" id="h-jour">Jour 1</span><span class="pilule"><i id="h-piece"></i><b id="h-pieces">0</b></span><span class="pilule note"><i id="h-etoile"></i><b id="h-note">Nouveau</b></span></div>
+  <div class="pilules"><button id="h-salon" class="pilule" aria-label="Changer le nom du salon"><b></b></button><span class="pilule" id="h-jour">Jour 1</span><span class="pilule"><i id="h-piece"></i><b id="h-pieces">0</b></span><span class="pilule note"><i id="h-etoile"></i><b id="h-note">Nouveau</b></span></div>
   <nav><button id="b-perso" class="rond" aria-label="Mon personnage"></button><button id="b-deco" class="rond" aria-label="Décorer le salon"></button><button id="b-boutique" class="rond" aria-label="Boutique"></button><button id="b-album" class="rond" aria-label="Album photo"></button><button id="b-son" class="rond"></button></nav>
 </header>
+<button id="b-courir" class="rond" aria-label="Courir" aria-pressed="false" hidden></button>
 <button id="b-soir" class="btn" hidden>Finir la journée</button>
 <ul id="tickets" hidden aria-label="Clients en cours"></ul>
 
@@ -56,10 +57,10 @@
 </section>
 
 <section id="deco" hidden aria-label="Décoration du salon">
-  <div class="deco-haut"><span class="pilule"><i id="deco-piece"></i><b id="deco-pieces">0</b></span><span class="pilule" id="deco-charme"></span><button id="deco-fin" class="btn">Terminé</button></div>
+  <div class="deco-haut"><span class="pilule"><i id="deco-piece"></i><b id="deco-pieces">0</b></span><span class="pilule" id="deco-charme"></span><button id="deco-annuler" class="rond" aria-label="Annuler le dernier changement"></button><button id="deco-fin" class="btn">Terminé</button></div>
   <div id="deco-bas">
     <p id="deco-astuce">Touche un objet du salon pour le déplacer, ou choisis-en un nouveau.</p>
-    <div id="deco-outils" hidden><b id="d-nom"></b><div id="d-teintes" class="teintes"></div><button id="d-tourner" class="rond" aria-label="Tourner"></button><button id="d-ranger" class="rond" aria-label="Ranger dans le stock"></button><button id="d-ok" class="rond" aria-label="Valider"></button><span class="d-actions"><button id="d-plus" class="btn petit"></button><button id="d-vendre" class="btn doux petit"></button></span></div>
+    <div id="deco-outils" hidden><b id="d-nom"></b><div id="d-teintes" class="teintes"></div><button id="d-tourner" class="rond" aria-label="Tourner"></button><button id="d-ranger" class="rond" aria-label="Ranger dans le stock"></button><button id="d-ok" class="rond" aria-label="Valider"></button><span class="d-actions"><button id="d-perso" class="btn petit" hidden>Personnaliser</button><button id="d-plus" class="btn petit"></button><button id="d-vendre" class="btn doux petit"></button></span></div>
     <div id="deco-onglets"></div><div id="deco-cartes"></div>
   </div>
 </section>
@@ -67,7 +68,7 @@
 <section id="bilan" hidden aria-label="Résultat">
   <h2><span id="bilan-nom"></span> <em id="bilan-mot"></em></h2>
   <div class="photos"><figure><img id="bilan-avant" alt="Avant"><figcaption>Avant</figcaption></figure><figure><img id="bilan-apres" alt="Après"><figcaption>Après</figcaption></figure></div>
-  <div id="bilan-etoiles"></div><ul id="bilan-lignes"></ul><button id="bilan-ok" class="btn">Encaisser</button>
+  <div id="bilan-etoiles"></div><ul id="bilan-lignes"></ul><button id="bilan-ok" class="btn">Direction la caisse</button>
 </section>
 
 <div id="bulle" hidden><span id="bulle-nom"></span><p id="bulle-texte" aria-live="polite"></p><div id="bulle-choix"></div><span id="bulle-suite" hidden></span></div>
@@ -78,6 +79,6 @@
 addEventListener('error', function (e) { var c = document.getElementById('chargement'); if (c && !c.hidden) c.textContent = 'Le jeu n\'a pas pu démarrer. Il a besoin d\'un navigateur récent avec la 3D (WebGL 2).'; });
 addEventListener('unhandledrejection', function () {});
 </script>
-<script type="module" src="js/game.js?v=10"></script>
+<script type="module" src="js/game.js?v=11"></script>
 </body>
 </html>

@@ -5,15 +5,18 @@ Un jeu de salon de coiffure en 3D, tout rond et tout doux, jouable dans le navig
 On accueille des clients, on écoute leur demande et on les coiffe **mèche par mèche** :
 
 - **Shampoing** : mousser, rincer, sécher.
-- **Coupe** : ciseaux pour les lignes, tondeuse et sabots pour les dégradés. 13 coupes : carré, plongeant, frange, long, bol, dégradé américain, pixie, brosse, rase, mulet, afro…
+- **Coupe** : ciseaux pour les lignes, tondeuse et sabots pour les dégradés. 14 coupes : carré, plongeant, frange, long, bol, dégradé américain, pixie, brosse, rase, mulet, texturé décoiffé, afro…
 - **Couleur** : mélanger les pigments pour retrouver la teinte, puis l'appliquer en entier ou sur les pointes.
+- **Balayage** : colorer une mèche sur deux, puis fondre le haut au peigne.
 - **Lissage et boucles** : passer le fer sans brûler les cheveux.
+
+Quand c'est fini, le client va **payer à la caisse**. La journée avance avec les clients : matin, fin d'après-midi dorée, puis la **nuit**.
 
 On crée son **personnage** : visage, yeux, coupe, tenue, accessoires, voix et prénom.
 
-Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Plus la déco est variée, plus les pourboires montent.
+Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Chaque **poste de coiffure** se compose pièce par pièce : miroir, cadre, lumières, meuble, bois, siège, objets. Un bouton annule le dernier changement. Plus la déco est variée, plus les pourboires montent.
 
-Dans la boutique, on **agrandit** le salon, on **recrute** (shampoings, coupes, couleurs, accueil) et on **améliore** bac, fauteuils et caisse. En mode déco, on **vend** ce qu'on ne veut plus.
+Dans la boutique, on **agrandit** le salon, on **recrute** (shampoings, coupes, couleurs, accueil) et on **améliore** bac, fauteuils, canapé et caisse. En mode déco, on **vend** ce qu'on ne veut plus.
 
 Le jeu s'**installe** comme une application (bouton « Installer le jeu » sur l'écran titre) et se lance ensuite sans connexion.
 

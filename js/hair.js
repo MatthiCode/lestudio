@@ -1,7 +1,7 @@
 // Moteur de cheveux : ~400 mèches indépendantes, chacune avec sa longueur, sa boucle,
 // sa couleur, son humidité et sa mousse. Tous les soins du salon modifient ces valeurs.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, smooth, seeded, lin } from './util.js?v=10';
+import { clamp, lerp, smooth, seeded, lin } from './util.js?v=11';
 
 export const E = [1.06, 0.98, 1.0];      // demi-axes du crâne
 export const MAXL = 2.8;                 // longueur maximale
@@ -98,7 +98,7 @@ export class Hair {
   dispose() { this.geo.dispose(); this.cap.geometry.dispose(); this.mesh.material.dispose(); this.cap.material.dispose(); }
 
   // Sens de coiffage : raie, frange, plaqué en arrière…
-  setStyle({ part = 0, fringe = false, back = false, up = 0 }) {
+  setStyle({ part = 0, fringe = false, back = false, up = 0, fou = 0 }) {
     this.up = up; this.part = part;
     for (let i = 0; i < COUNT; i++) {
       const [x, y, z] = ROOTS[i].n, side = x + part * -1 + (ROOTS[i].r1 - .5) * .04 >= 0 ? 1 : -1;
@@ -107,6 +107,10 @@ export class Hair {
       this.fringe[i] = 0;
       if (fringe && z > 0.18 && Math.abs(x) < 0.56 && y < 0.93) { c = [x * .25, -.4, 1]; this.fringe[i] = 1; }
       else if (back) c = [x * .15, .1 - w * .1, -1];
+      if (fou) { // décoiffé : dessus rabattu devant, côtés balayés vers l'arrière, chaque mèche part un peu de travers
+        const R = ROOTS[i], a = (R.r1 - .5) * fou, b = (R.r2 - .5) * fou;
+        if (this.fringe[i]) c = [x * .3 + .35 + a * 1.5, -.3 + b * .4, .9]; else if (y > .5) c = [.25 + a * 2, b, z > -.2 ? .8 : -.5]; else if (z > -.4) c = [x * .15, -.45 + a, -1 + b * .5]; else c = [x * .4 + a, -.9, -.35 + b];
+      }
       const d = c[0] * x + c[1] * y + c[2] * z;
       c = [c[0] - d * x, c[1] - d * y, c[2] - d * z];
       const l = Math.hypot(...c) || 1;
@@ -191,7 +195,7 @@ export class Hair {
       cr = cr * k + shine * (cr * .7 + .05); cg = cg * k + shine * (cg * .7 + .045); cb = cb * k + shine * (cb * .7 + .04);
       if (this.dirt[i] > 0) { const q = this.dirt[i] * .4, m = (cr + cg + cb) / 3; cr = lerp(cr, m * .85 + .02, q); cg = lerp(cg, m * .8 + .02, q); cb = lerp(cb, m * .6, q); }
       if (over && (g >= 0 || sl > this.tLen[i] - .02)) { const q = g >= 0 ? .62 : .78; cr = lerp(cr, guideC[0], q); cg = lerp(cg, guideC[1], q); cb = lerp(cb, guideC[2], q); }
-      if (this.dyeGuide) { const tt = this.dyeT[i * BINS + bin]; if (tt > .5 && dy < .5) { cr = lerp(cr, .85, .3); cg = lerp(cg, .85, .3); cb = lerp(cb, .9, .3); } }
+      if (this.dyeGuide) { const tt = this.dyeT[i * BINS + bin]; if (tt > .5 && dy < .5) { const q = this.meches ? .62 : .42; cr = lerp(cr, .85, q); cg = lerp(cg, .85, q); cb = lerp(cb, .9, q); } }
       for (let q = 0; q < SIDES; q++) {
         const c = RING_COS[q], ss = RING_SIN[q], p = base + (j * SIDES + q) * 3, ra = r * .78, rb = r * 1.2;
         pos[p] = a[0] + ux * c * ra + vx * ss * rb + tx * adv; pos[p + 1] = a[1] + uy * c * ra + vy * ss * rb + ty * adv; pos[p + 2] = a[2] + uz * c * ra + vz * ss * rb + tz * adv;
@@ -240,9 +244,10 @@ export class Hair {
       const [x, y, z] = ROOTS[i].n, spec = cut.zone(x, y, z, this.fringe[i]);
       if (spec.guard !== undefined) { this.tGuard[i] = spec.guard; this.tLen[i] = GUARDS[spec.guard].len; continue; }
       this.tGuard[i] = -1;
-      const sh = this.shrink(i); let s = .2;
-      for (; s < MAXL * sh - .3; s += .02) { this.at(i, s, p); if (p[1] < spec.y + (spec.tilt || 0) * p[2]) break; }
-      this.tLen[i] = Math.min(MAXL - .3, s / sh);
+      if (spec.len) { this.tLen[i] = spec.len * (.88 + .24 * ROOTS[i].r1); continue; } // mèches effilées, sans ligne nette
+      const sh = this.shrink(i); let s = .2, ligne = false;
+      for (; s < MAXL * sh - .3; s += .02) { this.at(i, s, p); if (p[1] < spec.y + (spec.tilt || 0) * p[2]) { ligne = true; break; } }
+      this.tLen[i] = ligne ? Math.min(MAXL - .3, s / sh) : MAXL; // trop haut perchée pour atteindre la ligne : rien à couper
     }
     this.touchAll();
   }
@@ -260,20 +265,25 @@ export class Hair {
   // La frange compte davantage : c'est ce qu'on voit en premier.
   similarity() { let t = 0, n = 0; for (let i = 0; i < COUNT; i++) { const w = this.fringe[i] ? 4 : 1; n += w; t += w * clamp(1 - Math.abs(this.len[i] - this.tLen[i]) / .42); } return t / n; }
 
-  // Zones à colorer : tout, ou seulement les pointes.
-  setDyeTarget(kind) {
-    const p = [0, 0, 0];
-    for (let i = 0; i < COUNT; i++) for (let b = 0; b < BINS; b++) {
-      const s = (b + .5) * MAXL / BINS; let v = 1;
-      if (kind === 'pointes') { this.at(i, s * this.shrink(i), p); v = s > Math.max(.35, this.len[i] * .45) && p[1] < .25 ? 1 : 0; }
-      this.dyeT[i * BINS + b] = v;
+  // Zones à colorer : tout, seulement les pointes, ou un balayage (une mèche sur deux, en
+  // fondu vers les pointes). `franc` donne le bord net d'un balayage pas encore fondu.
+  setDyeTarget(kind, franc) {
+    const p = [0, 0, 0]; this.meches = kind === 'balayage';
+    for (let i = 0; i < COUNT; i++) {
+      const L = this.len[i], sh = this.shrink(i); let prise = true; if (this.meches) { this.at(i, L * sh * .55, p); prise = ((Math.floor((Math.atan2(p[0], p[2]) / 6.2832 + 1) * 18 + .5) % 2) === 0 || !!this.fringe[i]) && L > .3; }
+      for (let b = 0; b < BINS; b++) {
+        const s = (b + .5) * MAXL / BINS; let v = 1;
+        if (kind === 'pointes') { this.at(i, s * sh, p); v = s > Math.max(.35, L * .45) && p[1] < .25 ? 1 : 0; }
+        else if (this.meches) { v = prise ? smooth(.22, .78, s / L) : 0; if (franc) v = v > .35 ? 1 : 0; }
+        this.dyeT[i * BINS + b] = v;
+      }
     }
   }
   dyeScore() {
     let want = 0, got = 0, wrong = 0, off = 0;
-    for (let i = 0; i < COUNT; i++) for (let b = 0; b < BINS; b++) {
+    for (let i = 0; i < COUNT; i++) if (this.len[i] > .05) for (let b = 0; b < BINS; b++) { // les mèches rasées ne se voient pas
       if (b * MAXL / BINS > this.len[i] - .02 && b > 0) continue;
-      const k = i * BINS + b; if (this.dyeT[k] > .5) { want++; got += this.dye[k]; } else { off++; wrong += this.dye[k]; }
+      const k = i * BINS + b, t = this.dyeT[k]; if (t > .02) { want += t; got += Math.min(t, this.dye[k]); } else { off++; wrong += this.dye[k]; }
     }
     return { fill: want ? got / want : 1, spill: off ? wrong / off : 0 };
   }

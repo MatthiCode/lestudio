@@ -1,6 +1,6 @@
 // Installation sur l'écran d'accueil et fonctionnement hors ligne.
-import { $, el, modal, toast } from './ui.js?v=10';
-import { play, unlock } from './audio.js?v=10';
+import { $, el, modal, toast } from './ui.js?v=11';
+import { play, unlock } from './audio.js?v=11';
 
 const seul = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone, cadre = window.top !== window;
 const ua = navigator.userAgent, android = /Android/i.test(ua), apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);

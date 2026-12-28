@@ -153,3 +153,26 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 #b-soir{position:fixed;left:50%;bottom:calc(var(--b) + 6px);translate:-50% 0;z-index:3}
 @media(max-width:1000px) and (min-height:521px){#touches[data-ou=atelier]{bottom:calc(var(--b) + 170px)}}
 @media(max-height:520px){#touches[data-ou=atelier] li:nth-child(n+4){display:none}#touches{font-size:12px;padding:6px 10px;gap:3px}.g-suite kbd{width:44px;height:44px}.g-tour{width:72px!important;height:72px!important}}
+
+/* Dernières mèches à couper */
+#restes{position:absolute;inset:0;overflow:hidden;pointer-events:none}#restes i{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px var(--c),inset 0 0 0 3px var(--c);animation:bat .7s infinite alternate ease-in-out}#restes .autre{opacity:.75;border-style:dashed}@keyframes bat{to{scale:1.18}}
+.tour.reste{background:#ff5a7a;color:#fff;animation:signe .6s infinite alternate ease-in-out}@keyframes signe{to{box-shadow:0 4px 0 #dcc3a0,0 0 0 8px rgba(255,90,122,.4)}}
+/* Téléphone debout : les boutons quittent la chevelure */
+@media(max-width:600px) and (min-height:521px){.tour{top:auto;bottom:calc(var(--b) - 2px);width:52px;height:52px;margin:0!important}#tour-g{left:var(--l)}#tour-h{left:calc(var(--l) + 58px)}#tour-b{left:auto;right:calc(var(--r) + 58px)}#tour-d{right:var(--r)}.at-cote{top:calc(var(--t) + 140px);grid-auto-flow:column;gap:8px}#at-fin{padding-inline:16px}}
+@media(max-width:380px) and (min-height:521px){.tour{width:46px;height:46px;padding:11px}#tour-h{left:calc(var(--l) + 50px)}#tour-b{right:calc(var(--r) + 50px)}}
+
+/* Nom du salon, course */
+#h-salon{border:0;color:inherit;font-family:inherit;cursor:pointer;max-width:min(250px,56vw)}#h-salon b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#h-salon .ico{width:18px;height:18px;flex:none;opacity:.6}
+#b-courir{position:fixed;right:var(--r);bottom:calc(var(--b) + 4px);z-index:3;width:60px;height:60px;padding:13px}#b-courir[aria-pressed=true]{background:#ffd166}
+.nommer{display:grid;gap:14px;justify-items:center;text-align:center}.nommer input{width:min(320px,100%);height:54px;padding:0 16px;border:3px solid #dcc3a0;border-radius:18px;background:#fff;color:inherit;font:700 21px "Baloo 2",Nunito,sans-serif;text-align:center}.idees{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.outil-btn.besoin{box-shadow:0 4px 0 #dcc3a0,0 0 0 4px var(--menthe);animation:bat2 .6s infinite alternate ease-in-out}@keyframes bat2{to{translate:0 -5px}}
+@media(prefers-reduced-motion:reduce){#restes i,.tour.reste,.outil-btn.besoin{animation:none}}
+
+/* Poste sur mesure, retour en arrière */
+#deco-annuler{margin-left:auto;flex:none}#deco-annuler:disabled{opacity:.4}.deco-haut #deco-annuler+.btn{margin-left:0}.stand #d-teintes,.stand #d-tourner,.stand .d-actions{display:none}.onglet.fini{background:#fffaf0;box-shadow:inset 0 0 0 3px #dcc3a0}#d-perso{background:var(--menthe);box-shadow:0 5px 0 #1d6b60;color:#fff}
+@media(max-width:600px){.pilules{flex-direction:column;align-items:flex-start;flex-wrap:nowrap}#h-salon{position:absolute;top:calc(var(--t) + 47px);left:var(--l);max-width:88vw}#h-jour+.pilule{margin-top:46px}#tickets{top:calc(var(--t) + 188px)}}
+
+#h-jour .ico{width:22px;height:22px;flex:none}
+
+/* La note, à la caisse */
+.note-caisse{display:grid;gap:16px;justify-items:center}.note-caisse ul{list-style:none;margin:0;padding:14px 18px;width:min(320px,100%);background:#fff;border-radius:16px;display:grid;gap:8px}.note-caisse li{display:flex;justify-content:space-between;gap:14px;font-size:17px}.note-caisse li b{display:inline-flex;align-items:center;gap:5px}.note-caisse .ico{width:20px;height:20px}.note-caisse .total{border-top:3px dashed #dcc3a0;padding-top:10px;font-weight:800;font-size:20px}

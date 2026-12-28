@@ -1,22 +1,22 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { Character } from './character.js?v=10';
-import { buildWorld } from './world.js?v=10';
-import { Room, PORTE } from './piece.js?v=10';
-import { DecoMode } from './deco.js?v=10';
-import { Createur, creer } from './perso.js?v=10';
-import { installation } from './installer.js?v=10';
-import { EQUIPE, Equipe, places } from './equipe.js?v=10';
-import { AMELIO, DEPART, M, tile } from './meubles.js?v=10';
-import { Atelier } from './atelier.js?v=10';
-import { Village, VENDEURS, SEUIL, BORD } from './village.js?v=10';
-import { Clavier } from './clavier.js?v=10';
-import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict } from './data.js?v=10';
-import * as T from './textes.js?v=10';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=10';
-import { ICON } from './icons.js?v=10';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=10';
-import { clamp, lerp, rand, reduceMotion } from './util.js?v=10';
+import { Character } from './character.js?v=11';
+import { buildWorld } from './world.js?v=11';
+import { Room, PORTE } from './piece.js?v=11';
+import { DecoMode } from './deco.js?v=11';
+import { Createur, creer } from './perso.js?v=11';
+import { installation } from './installer.js?v=11';
+import { EQUIPE, Equipe, places } from './equipe.js?v=11';
+import { AMELIO, DEPART, M, tile } from './meubles.js?v=11';
+import { Atelier } from './atelier.js?v=11';
+import { Village, VENDEURS, SEUIL, BORD } from './village.js?v=11';
+import { Clavier } from './clavier.js?v=11';
+import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict } from './data.js?v=11';
+import * as T from './textes.js?v=11';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=11';
+import { ICON } from './icons.js?v=11';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=11';
+import { clamp, lerp, rand, reduceMotion } from './util.js?v=11';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Anciennes parties : l'album dit qui est déjà venu.
@@ -45,7 +45,7 @@ function monPerso() { const p = me ? me.group.position.clone() : new THREE.Vecto
 monPerso();
 
 let mode = 'titre', clients = [], queue = [], spawnIn = 0, target = null, goal = null, results = [], total = 0, busy = false;
-const caisse = () => room.niveau('comptoir') - 1, patience = () => (save.owned.includes('cafe') ? 240 : 120) * (1 + .25 * caisse());
+const caisse = () => room.niveau('comptoir') - 1, canape = () => room.niveau('banquette') - 1, patience = () => (save.owned.includes('cafe') ? 240 : 120) * (1 + .25 * caisse() + .5 * canape());
 const POSTES = ['poste1', 'poste2', 'poste3'], tarif = (k, niv) => SERVICES[k].price * (1 + (k === 'shampoing' ? .25 : .15) * (niv - 1));
 const markers = $('reperes'); let dehors = false, soir = null, fini = false;
 
@@ -65,11 +65,17 @@ class Client {
   way([x, z]) { const g = this.actor.group.position, out = g.z > 3.9; return [...(out ? [...(Math.abs(g.x - 2.6) > .5 ? [[2.6, 7]] : []), [2.6, 3.9]] : []), ...room.path(...(out ? PORTE : [g.x, g.z]), x, z)]; }
   goSeat() { this.walk(this.way(room.spot('banquette', this.seat)), () => { const s = room.seat('banquette', this.seat); this.state = 'attend'; this.sit(s.p, s.rot); play('pop'); if (dehors) toast(`${this.c.name} t'attend au salon`); }); }
   goStation() { this.state = 'marche'; this.walk(this.way(room.spot(this.station)), () => { const s = room.seat(this.station); this.sit(s.p, s.rot); this.state = 'pret'; play('pop'); }); }
+  // Coiffure finie : on va payer au comptoir, chacun son rang dans la file.
+  goCaisse() {
+    const g = this.actor.group.position; if (this.actor.pose === 'assis' && this.station) { const p = room.spot(this.station); g.set(p[0], 0, p[1]); } this.station = this.seat = undefined; this.state = 'caisse';
+    const pris = clients.filter(c => c !== this && ['caisse', 'fini'].includes(c.state)).map(c => c.rang); this.rang = [0, 1, 2, 3, 4].find(i => !pris.includes(i)) ?? 0; const k = room.caisse(this.rang);
+    this.walk(room.path(g.x, g.z, ...k.client), () => { this.state = 'fini'; this.actor.group.rotation.y = Math.atan2(k.centre[0] - g.x, k.centre[1] - g.z); play('pop'); tickets(); }); tickets();
+  }
   goOut() { this.state = 'part'; const g = this.actor.group.position; this.walk([...(g.z > 3.9 ? [] : [...room.path(g.x, g.z, ...PORTE), [2.6, 3.9]]), [2.6, 7], [-13, 7.3]], () => this.remove()); }
   // Après un changement de décoration, chacun retrouve sa place.
   refresh() {
     if (this.state === 'attend' || this.state === 'bloque') { const s = room.seat('banquette', this.seat); this.sit(s.p, s.rot); } else if (this.state === 'pret') { const s = room.seat(this.station); this.sit(s.p, s.rot); }
-    else if (this.state === 'arrive') this.goSeat(); else if (this.state === 'marche') this.goStation(); else if (this.state === 'part') this.goOut();
+    else if (this.state === 'arrive') this.goSeat(); else if (this.state === 'marche') this.goStation(); else if (this.state === 'caisse' || this.state === 'fini') this.goCaisse(); else if (this.state === 'part') this.goOut();
   }
   // Le poste libre pour le prochain soin, ou null.
   poste() {
@@ -108,7 +114,7 @@ function face(g, dx, dz, dt) { const t = Math.atan2(dx, dz); let d = (t - g.rota
 // ---- Actions du joueur
 function goTo(c) {
   if (busy || dialogOpen() || c.pris?.t >= 0) return; unlock(); play('tap'); target = c;
-  goal = chemin(...(c.state === 'attend' ? room.spot('banquette', c.seat) : room.spot(c.station)));
+  goal = chemin(...(c.state === 'attend' ? room.spot('banquette', c.seat) : c.state === 'fini' ? room.caisse().derriere : room.spot(c.station)));
 }
 async function interact(c) {
   if (busy || c.pris?.t >= 0) return target = goal = null; busy = true; c.enSoin = true; c.auto = false; goal = target = null; me.walk = 0; const mp = me.group.position, cp = c.actor.group.position; me.group.rotation.y = Math.atan2(cp.x - mp.x, cp.z - mp.z);
@@ -117,11 +123,11 @@ async function interact(c) {
       const deja = c.commande; await say(c.who, deja ? T.relance(save) : T.bonjour(save, c.c)); await say(c.who, c.commande ||= T.demande(save, c.o));
       if (await say(moi(), T.reponse(save, c.o), { choices: T.choix(save) })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
       tickets();
-    } else if (c.state === 'pret') await serve(c); else if (c.state === 'fini') await finish(c);
+    } else if (c.state === 'pret') await serve(c); else if (c.state === 'fini') await regler(c);
   } finally { busy = false; c.enSoin = false; }
 }
 // Photo « avant » ou « après » : prise dans l'atelier, sans que l'écran ne change.
-function decorAtelier() { if (atelier.papier !== room.paper.id) { atelier.papier = room.paper.id; atelier.setDecor(tile(room.paper), room.paper.n); } }
+function decorAtelier() { const nuit = tod > .84, k = room.paper.id + nuit; if (atelier.papier !== k) { atelier.papier = k; atelier.setDecor(tile(room.paper), room.paper.n, nuit); } }
 function portrait(c) { decorAtelier(); const v = c.actor.mood; atelier.enter(c.actor); const u = atelier.photo().toDataURL('image/jpeg', .8); atelier.leave(); c.actor.setMood(v); return u; }
 // Tous les soins demandés s'enchaînent, sans repasser par le salon.
 async function serve(c) {
@@ -137,7 +143,7 @@ async function serve(c) {
 }
 function compte(c) {
   const avg = Math.round(c.scores.reduce((a, b) => a + b, 0) / c.scores.length), n = avg >= 93 ? 5 : avg >= 80 ? 4 : avg >= 62 ? 3 : avg >= 40 ? 2 : 1, price = c.tarifs.reduce((a, b) => a + b, 0), calm = 1 - clamp(c.wait / patience());
-  return { avg, n, pay: Math.round(price * (.35 + .65 * avg / 100)), tip: Math.round(price * .25 * calm * (avg / 100) * (1 + room.charm() * .02) * (1 + .2 * caisse()) * (1 + (balade().croissants ? .2 : 0) + (balade().voeu ? .1 : 0))) };
+  return { avg, n, pay: Math.round(price * (.35 + .65 * avg / 100)), tip: Math.round(price * .25 * calm * (avg / 100) * (1 + room.charm() * .02) * (1 + .2 * caisse()) * (1 + .1 * canape()) * (1 + (balade().croissants ? .2 : 0) + (balade().voeu ? .1 : 0))) };
 }
 function encaisser(c, { n, pay, tip }, img) {
   save.coins += pay + tip; T.noter(save, c.c.id, n); results.push({ n, gain: pay + tip }); save.marks = [...save.marks, n].slice(-30);
@@ -148,29 +154,39 @@ const calme = k => { if (mode === 'salon') play(k); }; // pas de bruit de fond p
 const equipe = new Equipe({
   scene, room, save, SC, face, clients: () => clients, cible: () => target,
   installer(c) { c.commande ||= T.demande(save, c.o); if (!c.toStation()) c.state = 'bloque'; tickets(); },
-  fini(c, note, k, niv) { c.scores.push(note); c.tarifs.push(tarif(k, niv)); c.step++; c.avance = 0; calme('etape'); if (c.step < c.o.services.length) c.toStation(); else c.state = 'fini'; tickets(); },
-  encaisser(c) { if (mode !== 'salon' || busy) return false; const f = compte(c); encaisser(c, f, portrait(c)); c.actor.setMood('joie'); play('piece'); toast(`${c.c.name} : +${f.pay + f.tip} pièces`, 'bien'); const s = room.spot(c.station); c.actor.pose = 'debout'; c.actor.group.position.set(s[0], 0, s[1]); hud(true); auRevoir(c); return true; },
+  fini(c, note, k, niv) { c.scores.push(note); c.tarifs.push(tarif(k, niv)); c.step++; c.avance = 0; calme('etape'); if (c.step < c.o.services.length) c.toStation(); else c.goCaisse(); tickets(); },
+  encaisser(c) { if (mode !== 'salon' || busy) return false; const f = compte(c); encaisser(c, f, c.photo || portrait(c)); c.actor.setMood('joie'); play('piece'); toast(`${c.c.name} : +${f.pay + f.tip} pièces`, 'bien'); hud(true); auRevoir(c); return true; },
 });
 async function finish(c) {
-  const f = compte(c), { avg, n, pay, tip } = f; hud(false);
+  const { avg, n } = compte(c); hud(false);
   let after; await iris(() => { mode = 'atelier'; decorAtelier(); atelier.leave(); atelier.enter(c.actor); after = atelier.photo().toDataURL('image/jpeg', .8); atelier.leave(); atelier.reveal(c.actor, n >= 4 ? 'joie' : n === 3 ? 'normal' : 'triste', n >= 4); });
   play(n >= 4 ? 'bravo' : n === 3 ? 'etape' : 'bof');
   await say(c.who, T.avis(save, c.c, c.o, avg));
   const card = $('bilan'); $('bilan-nom').textContent = c.c.name; $('bilan-mot').textContent = verdict(avg); $('bilan-avant').src = c.before; $('bilan-apres').src = after; $('bilan-etoiles').replaceChildren(stars(n));
-  $('bilan-lignes').replaceChildren(...c.o.services.map((k, i) => { const li = el('li'); li.append(el('span', '', k === 'coupe' ? CUTS[c.o.cut].name : SERVICES[k].name), el('b', '', c.scores[i] + ' %')); return li; }), ...[['Prestation', pay], ['Pourboire', tip]].map(([t, v]) => { const li = el('li', 'sous'), b = el('b', '', '+' + v); b.append(icon('piece')); li.append(el('span', '', t), b); return li; }));
-  card.hidden = false; play('flash'); await new Promise(r => { $('bilan-ok').onclick = r; $('bilan-ok').focus({ preventScroll: true }); }); card.hidden = true; play('piece');
-  const mot = T.adieu(save, c.c, n); encaisser(c, f, after);
-  await iris(() => { atelier.party = false; atelier.leave(); mode = 'salon'; hud(true); const p = room.spot(c.station), g = c.actor.group; g.position.set(p[0], 0, p[1]); g.rotation.y = 0; c.station = undefined; c.actor.pose = 'debout'; c.actor.setMood(n >= 3 ? 'joie' : 'triste'); });
-  await say(c.who, mot);
-  auRevoir(c); hud(true);
+  $('bilan-lignes').replaceChildren(...c.o.services.map((k, i) => { const li = el('li'); li.append(el('span', '', k === 'coupe' ? CUTS[c.o.cut].name : SERVICES[k].name), el('b', '', c.scores[i] + ' %')); return li; }));
+  card.hidden = false; play('flash'); await new Promise(r => { $('bilan-ok').onclick = r; $('bilan-ok').focus({ preventScroll: true }); }); card.hidden = true; play('tap'); c.photo = after;
+  await iris(() => { atelier.party = false; atelier.leave(); mode = 'salon'; hud(true); const p = room.spot(c.station), g = c.actor.group; g.position.set(p[0], 0, p[1]); g.rotation.y = 0; c.actor.pose = 'debout'; c.actor.setMood(n >= 3 ? 'joie' : 'triste'); c.goCaisse(); });
+  goal = chemin(...room.caisse().derriere); toast(`${c.c.name} t'attend à la caisse`);
+}
+// À la caisse : le client règle, puis s'en va.
+async function regler(c) {
+  const f = compte(c); await say(c.who, T.regler(save)); hud(true);
+  const t = el('div', 'note-caisse'), l = el('ul'), somme = c.tarifs.reduce((a, b) => a + b, 0), li = (nom, v, cls = '') => { const x = el('li', cls), b = el('b', '', String(v)); b.append(icon('piece')); x.append(el('span', '', nom), b); l.append(x); };
+  let reste = f.pay; c.o.services.forEach((k, i) => { const v = i === c.o.services.length - 1 ? reste : Math.round(f.pay * c.tarifs[i] / somme); reste -= v; li(k === 'coupe' ? CUTS[c.o.cut].name : SERVICES[k].name, v); }); if (f.tip) li('Pourboire', f.tip); li('Total', f.pay + f.tip, 'total');
+  const ok = el('button', 'btn', 'Encaisser'); t.append(l, ok); await new Promise(r => { ok.onclick = modal(`La note de ${c.c.name}`, t, r, true); ok.focus({ preventScroll: true }); });
+  play('piece'); encaisser(c, f, c.photo || portrait(c)); toast(`+${f.pay + f.tip} pièces`, 'bien'); hud(true); await say(c.who, T.adieu(save, c.c, f.n)); auRevoir(c); hud(true);
 }
 
 // ---- Journée
 function startDay() {
   clients.slice().forEach(c => c.remove()); queue = makeDay(save.day, (save.deco.taille || 0) + (equipe.gens.length > 1 ? 1 : 0) + (save.affiche ? 1 : 0)); fini = false; soir = null; save.affiche = 0;
   for (const id of save.invites || []) { const c = CLIENTS.find(x => x.id === id); if (c && !queue.some(o => o.client === c)) queue.push(commande(c)); } save.invites = []; store(); village.jour(save.day, queue.map(o => o.client)); equipe.replacer(); total = queue.length; results = []; spawnIn = .3; mode = 'salon'; hud(true); tickets();
-  const [px, pz] = room.path(.4, 1.6, .4, 1.6).at(-1); me.group.position.set(px, 0, pz); me.group.rotation.y = 0; W.setTime(0); toast(`Jour ${save.day} : ${total} clients`);
+  const [px, pz] = room.path(.4, 1.6, .4, 1.6).at(-1); me.group.position.set(px, 0, pz); me.group.rotation.y = 0; toast(`Jour ${save.day} : ${total} clients`);
 }
+// L'heure avance avec les clients : le dernier arrive au crépuscule, et la nuit tombe quand il repart.
+let phase = '';
+function heure() { const n = results.length, reste = total - n; return fini || reste <= 0 ? 1 : reste === 1 && total > 1 ? .87 : n / total * .85; }
+function moment() { const p = tod > .84 ? 'lune' : tod > .42 ? 'couchant' : 'soleil'; if (p === phase) return; phase = p; const i = $('h-jour').querySelector('.ico'); if (i) i.replaceWith(icon(p)); $('h-jour').title = { lune: 'Nuit', couchant: 'Fin d\'après-midi', soleil: 'Matin' }[p]; }
 async function endDay() {
   if (fini || queue.length || clients.some(x => x.state !== 'part')) return; if (mode !== 'salon' || busy) { setTimeout(endDay, 500); return; } busy = true; fini = true; const paie = Math.min(save.coins, equipe.paie()); save.coins -= paie; const b = el('div', 'fin-jour'), gain = results.reduce((t, r) => t + r.gain, 0), moy = results.reduce((t, r) => t + r.n, 0) / results.length;
   b.append(stars(Math.round(moy)), el('p', 'gros', `+${gain}`), el('p', '', T.bilanJour(save, moy))); b.querySelector('.gros').append(icon('piece')); if (paie) b.append(el('p', '', `Salaires de l'équipe : ${paie} pièces`));
@@ -183,7 +199,15 @@ async function openPerso(premier) {
   if (busy || (mode !== 'salon' && !premier)) return; busy = true; hud(false); let choix; goal = target = null;
   await iris(() => { mode = 'perso'; decorAtelier(); $('titre').hidden = true; clients.forEach(c => { c.mark.hidden = true; }); choix = createur.ouvrir(save.perso, premier); });
   const p = await choix; if (p) { save.perso = p; store(); }
-  await iris(() => { createur.fermer(); if (p) monPerso(); mode = 'salon'; busy = false; if (premier) startDay(); else { hud(true); tickets(); } });
+  await iris(() => { createur.fermer(); if (p) monPerso(); mode = 'salon'; busy = false; if (premier) nommer(startDay); else { hud(true); tickets(); } });
+}
+// Le nom du salon, choisi au début de la partie et modifiable à tout moment.
+const IDEES = ['Chez {nom}', 'Mèche rebelle', 'L\'Hair du temps', 'Tif et Tondeuse', 'Boucle d\'or', 'Au bon poil', 'L\'Atelier de {nom}', 'Coup de peigne', 'Les Ciseaux dorés', 'Hair libre', 'Mille et une mèches', 'Le Petit Salon'];
+function nommer(suite) {
+  if (busy) return; busy = true; goal = target = null; const f = el('form', 'nommer'), l = el('label', '', suite ? 'C\'est ce que tout le village lira sur ton enseigne.' : 'Il s\'affiche sur ton enseigne.'), i = el('input'), r = el('div', 'idees'), ok = el('button', 'btn', suite ? 'Ouvrir le salon' : 'Valider'); i.id = 'nom-choix'; l.htmlFor = i.id; i.maxLength = 22; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.placeholder = 'Le Studio'; i.value = suite && save.deco.nom === 'Le Studio' ? '' : save.deco.nom;
+  const idees = () => { const l = IDEES.map(t => t.replace('{nom}', n => save.perso?.nom || 'toi').replace(/ de (?=[AEIOUYHÉÈÊÀÂÎÏÔŒaeiouyhéèêàâîïôœ])/, ' d\'')).filter(t => t.length <= 22 && t !== i.value); r.replaceChildren(...[0, 1, 2].map(() => l.splice(Math.random() * l.length | 0, 1)[0]).map(t => { const b = el('button', 'btn doux petit', t); b.type = 'button'; b.onclick = () => { play('pop'); i.value = t; idees(); }; return b; })); }; idees();
+  f.append(l, i, r, ok); const fini = () => { busy = false; suite ? suite() : hud(true); }, fermer = modal(suite ? 'Comment s\'appelle ton salon ?' : 'Le nom du salon', f, fini, !!suite);
+  f.onsubmit = e => { e.preventDefault(); i.blur(); save.deco.nom = i.value.trim() || 'Le Studio'; room.style(); store(); if (!suite) toast(`Bienvenue chez « ${save.deco.nom} » !`, 'bien'); fermer(); };
 }
 function openDeco(back) {
   if (busy || mode !== 'salon') return; mode = 'deco'; goal = target = null; hud(false); me.group.visible = false; equipe.montrer(false); village.montrer(false); clients.forEach(c => { c.actor.group.visible = false; c.mark.hidden = true; });
@@ -191,9 +215,9 @@ function openDeco(back) {
 }
 
 // ---- Interface
-function hud(v) { $('b-soir').hidden = !v || !soir; $('hud').hidden = !v; $('tickets').hidden = !v; $('h-jour').textContent = `Jour ${save.day}`; $('h-pieces').textContent = save.coins; const m = save.marks.length ? save.marks.reduce((a, b) => a + b, 0) / save.marks.length : 0; $('h-note').textContent = m ? m.toFixed(1).replace('.', ',') : 'Nouveau'; }
+function hud(v) { $('b-courir').hidden = !v; $('h-salon').firstChild.textContent = save.deco.nom || 'Le Studio'; $('h-salon').setAttribute('aria-label', `Salon « ${save.deco.nom || 'Le Studio'} » : changer le nom`); $('b-soir').hidden = !v || !soir; $('hud').hidden = !v; $('tickets').hidden = !v; $('h-jour').textContent = `Jour ${save.day - (fini ? 1 : 0)}`; $('h-jour').prepend(icon(phase || 'soleil')); $('h-pieces').textContent = save.coins; const m = save.marks.length ? save.marks.reduce((a, b) => a + b, 0) / save.marks.length : 0; $('h-note').textContent = m ? m.toFixed(1).replace('.', ',') : 'Nouveau'; }
 function tickets() {
-  $('tickets').replaceChildren(...clients.filter(c => ['marche', 'pret', 'bloque', 'fini'].includes(c.state)).map(c => { const t = el('li'), n = el('b', '', c.c.name), r = el('span', 'svc'); n.style.setProperty('--c', c.c.top); c.o.services.forEach((k, i) => { const s = icon(i < c.step ? 'ok' : SERVICES[k].icon, 'ico' + (i < c.step ? ' fait' : i === c.step ? ' actif' : '')); s.title = SERVICES[k].name; r.append(s); }); t.append(n, r); return t; }));
+  $('tickets').replaceChildren(...clients.filter(c => ['marche', 'pret', 'bloque', 'caisse', 'fini'].includes(c.state)).map(c => { const t = el('li'), n = el('b', '', c.c.name), r = el('span', 'svc'); n.style.setProperty('--c', c.c.top); c.o.services.forEach((k, i) => { const s = icon(i < c.step ? 'ok' : SERVICES[k].icon, 'ico' + (i < c.step ? ' fait' : i === c.step ? ' actif' : '')); s.title = SERVICES[k].name; r.append(s); }); t.append(n, r); return t; }));
 }
 const visages = {};
 function visage(d) { // petit portrait de la personne à recruter
@@ -220,14 +244,16 @@ function openShop(back) {
       li.append(b); out.push(li);
     }
     titre('Améliorer les postes');
-    for (const t of ['bac', ...POSTES, 'comptoir']) {
-      const it = D.items.filter(i => i.t === t).sort((a, b) => (b.niv || 1) - (a.niv || 1))[0]; if (!it) continue; const a = AMELIO[t], v = it.niv || 1, [li, h] = ligne(t === 'comptoir' ? 'Caisse' : M[t].name, a.effet), s = el('span', 'niveaux', '★★★'.slice(0, v) + '☆☆☆'.slice(v)), b = v > 2 ? el('button', 'btn doux petit', 'Maximum') : prix(el('button', 'btn petit'), a.prix[v - 1]);
+    for (const t of ['bac', ...POSTES, 'comptoir', 'banquette']) {
+      const it = D.items.filter(i => i.t === t).sort((a, b) => (b.niv || 1) - (a.niv || 1))[0]; if (!it) continue; const a = AMELIO[t], v = it.niv || 1, [li, h] = ligne(t === 'comptoir' ? 'Caisse' : t === 'banquette' ? 'Canapé d\'attente' : M[t].name, a.effet), s = el('span', 'niveaux', '★★★'.slice(0, v) + '☆☆☆'.slice(v)), b = v > 2 ? el('button', 'btn doux petit', 'Maximum') : prix(el('button', 'btn petit'), a.prix[v - 1]);
       s.setAttribute('aria-label', `niveau ${v} sur 3`); h.append(s); if (v > 2) b.disabled = true; b.onclick = () => { payer(a.prix[v - 1]); it.niv = v + 1; room.show(it); play('bravo'); fin(); }; li.append(b); out.push(li);
     }
     list.replaceChildren(...out);
   }
   draw(); modal(`Boutique : ${save.coins} pièces`, list, back);
 }
+$('h-salon').onclick = () => { if (!busy && mode === 'salon') { unlock(); play('tap'); nommer(); } }; $('h-salon').append(icon('crayon'));
+const allure = () => $('b-courir').setAttribute('aria-pressed', !!save.courir); $('b-courir').innerHTML = ICON.courir; $('b-courir').onclick = () => { unlock(); save.courir = !save.courir; store(); allure(); play('tap'); }; allure();
 $('b-perso').onclick = () => { unlock(); play('tap'); openPerso(false); }; $('b-perso').insertAdjacentHTML('afterbegin', ICON.perso);
 $('b-deco').onclick = () => { if (!busy) { unlock(); play('tap'); openDeco(); } };
 $('b-boutique').onclick = () => { if (!busy) { play('tap'); openShop(); } };
@@ -256,7 +282,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 function movePlayer(dt) {
   const g = me.group.position; let dx = 0, dz = 0; me.walk = 0; if (busy || mode !== 'salon' || !$('modale').hidden) return;
   if (keys.arrowleft || keys.q || keys.a) dx--; if (keys.arrowright || keys.d) dx++; if (keys.arrowup || keys.z || keys.w) dz--; if (keys.arrowdown || keys.s) dz++;
-  const v = 3.7 * dt;
+  me.course = !!(save.courir || keys.shift); const v = (me.course ? 6.6 : 3.7) * dt;
   if (dx || dz) { // au clavier : on glisse le long des meubles
     goal = target = null; const d = Math.hypot(dx, dz), nx = g.x + dx / d * v, nz = g.z + dz / d * v, coince = !passe(g.x, g.z), va = (x, z) => passe(x, z) || (coince && Math.abs(x) < room.hx - .3 && z > -3.4 && z < 3.6); if (va(nx, g.z)) g.x = nx; if (va(g.x, nz)) g.z = nz;
   } else if (goal) { // au doigt : on suit le chemin calculé
@@ -316,13 +342,14 @@ function reperesDehors() {
 }
 function seuil() { const o = mode === 'salon' && me.group.position.z > 4.2; if (o === dehors || (mode !== 'salon' && !dehors)) return; if (mode !== 'salon') return; dehors = o; village.ouvrir(o); if (o) play('porte'); }
 
-const look = new THREE.Vector3(0, 1.2, 0); let camO = 0, camK = 0, camE = 0, panS = 0, tod = 0;
+const look = new THREE.Vector3(0, 1.2, 0); let camO = 0, camK = 0, camE = 0, camS = 0, panS = 0, tod = 0;
 function camera(dt) {
   const a = innerWidth / innerHeight, tall = a < 1.05; cam.aspect = a; const intro = mode === 'titre' ? 1 : 0, edit = mode === 'deco' ? 1 : 0; camE = reduceMotion ? edit : lerp(camE, edit, 1 - Math.exp(-dt * 5)); camK = reduceMotion ? intro : lerp(camK, intro, 1 - Math.exp(-dt * 2.2));
-  const wideNeed = tall ? 7.4 : room.hx * 2 + 1.6, vue = deco.vue = tall ? 12.8 : room.hx * 2 + 1.2, dist = clamp(Math.max(wideNeed / 2 / Math.tan(13 * Math.PI / 180) / a, 21), 21, 42), pan = edit ? $('deco-bas').offsetHeight : 0, out = dehors && !edit && !intro ? 1 : 0, room_ = Math.max(.35, 1 - (pan + 70) / innerHeight), far = clamp(Math.max(vue / 2 / Math.tan(13 * Math.PI / 180) / a, 8.6 / 2 / Math.tan(13 * Math.PI / 180) / room_), 21, 70), z = lerp(lerp(lerp(dist, tall ? 25 : 23, camO = reduceMotion ? out : lerp(camO, out, 1 - Math.exp(-dt * 3))), dist * 1.25, camK), far, camE);
+  const wideNeed = tall ? 7.4 : room.hx * 2 + 1.6, vue = deco.vue = tall ? 12.8 : room.hx * 2 + 1.2, dist = clamp(Math.max(wideNeed / 2 / Math.tan(13 * Math.PI / 180) / a, 21), 21, 42), pan = edit ? $('deco-bas').offsetHeight : 0, out = dehors && !edit && !intro ? 1 : 0, room_ = Math.max(.35, 1 - (pan + 70) / innerHeight), far = clamp(Math.max(vue / 2 / Math.tan(13 * Math.PI / 180) / a, 8.6 / 2 / Math.tan(13 * Math.PI / 180) / room_), 21, 70); let z = lerp(lerp(lerp(dist, tall ? 25 : 23, camO = reduceMotion ? out : lerp(camO, out, 1 - Math.exp(-dt * 3))), dist * 1.25, camK), far, camE);
+  const st = edit && deco.stand ? 1 : 0; camS = reduceMotion ? st : lerp(camS, st, 1 - Math.exp(-dt * 5)); z = lerp(z, tall ? 17 : 14, camS); // on s'approche du poste qu'on personnalise
   scene.fog.near = Math.max(38, z + 18); scene.fog.far = scene.fog.near + 40; cam.far = 160;
-  const mx = room.hx - 2.9, fx = edit ? deco.panX : out ? clamp(me.group.position.x, -25.5, 25.5) : tall && !intro ? clamp(me.group.position.x, -mx, mx) : 0, fz = out ? me.group.position.z - 4 : tall && !intro && !edit ? me.group.position.z * .25 : 0; look.x = lerp(look.x, fx, 1 - Math.exp(-dt * 4)); look.z = lerp(look.z, fz, 1 - Math.exp(-dt * 4)); look.y = lerp(tall ? .3 : 1.0, tall ? 2.2 : 2.7, camK);
-  const sway = reduceMotion ? 0 : Math.sin(performance.now() / 5200) * .9 * camK, el_ = lerp(lerp(.52, .3, camK), .68, camE); W.suivre(camO > .02 ? look.x : 0); cam.position.set(look.x + sway, look.y + Math.sin(el_) * z, look.z + Math.cos(el_) * z); cam.lookAt(look); panS = lerp(panS, pan / 2 - (edit ? 28 : 0), reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); if (panS > .5) cam.setViewOffset(innerWidth, innerHeight, 0, panS, innerWidth, innerHeight); else cam.clearViewOffset(); cam.updateProjectionMatrix();
+  const mx = room.hx - 2.9, fx = st ? deco.sel?.x ?? 0 : edit ? deco.panX : out ? clamp(me.group.position.x, -25.5, 25.5) : tall && !intro ? clamp(me.group.position.x, -mx, mx) : 0, fz = st ? deco.sel?.z ?? 0 : out ? me.group.position.z - 4 : tall && !intro && !edit ? me.group.position.z * .25 : 0; look.x = lerp(look.x, fx, 1 - Math.exp(-dt * 4)); look.z = lerp(look.z, fz, 1 - Math.exp(-dt * 4)); look.y = lerp(lerp(tall ? .3 : 1.0, tall ? 2.2 : 2.7, camK), 1.3, camS);
+  const sway = reduceMotion ? 0 : Math.sin(performance.now() / 5200) * .9 * camK, el_ = lerp(lerp(.52, .3, camK), lerp(.68, .3, camS), camE); W.suivre(camO > .02 ? look.x : 0); cam.position.set(look.x + sway, look.y + Math.sin(el_) * z, look.z + Math.cos(el_) * z); cam.lookAt(look); panS = lerp(panS, pan / 2 - (edit ? 28 : 0), reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); if (panS > .5) cam.setViewOffset(innerWidth, innerHeight, 0, panS, innerWidth, innerHeight); else cam.clearViewOffset(); cam.updateProjectionMatrix();
 }
 
 // La vie du salon continue pendant qu'on coiffe : l'équipe travaille.
@@ -337,7 +364,7 @@ function loop(now) {
       const c = clients.find(c => !c.before && c.state === 'attend'); if (c) c.before = portrait(c);
       const s = clients.find(c => c.auto && c.state === 'pret' && !c.pris); if (s && !dehors && !dialogOpen()) interact(s);
     }
-    if (mode === 'deco') deco.update(dt); else for (let k = 0; k < speed; k++) { movePlayer(dt); me.update(dt); vivre(dt); village.update(dt, look.x, busy || !$('modale').hidden); } seuil(); W.anim.forEach(f => f(dt, now / 1000)); if (total) { tod = lerp(tod, results.length / total, dt * .4); W.setTime(tod); }
+    if (mode === 'deco') deco.update(dt); else for (let k = 0; k < speed; k++) { movePlayer(dt); me.update(dt); vivre(dt); village.update(dt, look.x, busy || !$('modale').hidden); } seuil(); W.anim.forEach(f => f(dt, now / 1000)); if (total) { tod = lerp(tod, heure(), Math.min(1, dt * .5)); W.setTime(tod, camE, me.group.position); moment(); }
     camera(dt); reperesDehors(); renderer.render(scene, cam);
   }
   clavier.update(); requestAnimationFrame(loop);
@@ -345,4 +372,4 @@ function loop(now) {
 const clavier = new Clavier(atelier, { mode: () => mode, occupe: () => busy, deco, libelle, agir() { unlock(); const c = cible(); if (c && !busy) c.nom ? allerVoir(c) : goTo(c); }, raccourcis: ['b-perso', 'b-deco', 'b-boutique', 'b-album', 'b-son', 'b-soir'].map($) });
 requestAnimationFrame(loop);
 // Accès pour les tests automatiques.
-window.__studio = { set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, get me() { return me; }, createur, openPerso, openShop, equipe, room, deco, openDeco, village, clavier, get dehors() { return dehors; }, allerVoir, lieux };
+window.__studio = { set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, get me() { return me; }, createur, openPerso, openShop, equipe, room, deco, openDeco, village, clavier, get dehors() { return dehors; }, set heure(v) { tod = v; }, get heure() { return tod; }, finir() { queue.length = 0; clients.slice().forEach(c => c.remove()); results = Array.from({ length: total }, () => ({ n: 5, gain: 20 })); endDay(); }, allerVoir, lieux };

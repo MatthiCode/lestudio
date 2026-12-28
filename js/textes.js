@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS } from './data.js?v=10';
+import { CUTS } from './data.js?v=11';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {
@@ -33,17 +33,19 @@ const SOUVENIR = {
 };
 const RELANCE = ['Alors, c\'est à moi ?', 'Je suis toujours là ! Et mes cheveux aussi.', 'Ta banquette est très confortable, mais bon…', 'J\'ai compté les carreaux du sol. Deux fois.', 'Prends ton temps. Mais pas trop quand même !', 'On y va, maintenant ?'];
 
-const DEMANDES = ['Je voudrais {soins}, s\'il te plaît !', 'Alors pour moi, ce sera {soins}.', 'J\'ai bien réfléchi : {soins} !', 'Tu peux me faire {soins} ?', 'Au programme aujourd\'hui : {soins}.', 'J\'hésitais, mais c\'est décidé : {soins} !', 'Il me faudrait {soins}. C\'est possible ?', 'Fais-moi {soins}. Je te fais confiance !', 'Tu devines ? Non ? {Soins} !', 'J\'en ai rêvé cette nuit : {soins}.'];
+const DEMANDES = ['Je voudrais {soins}, s\'il te plaît !', 'Alors pour moi, ce sera {soins}.', 'J\'ai bien réfléchi : {soins} !', 'Tu peux me faire {soins} ?', 'Au programme aujourd\'hui : {soins}.', 'J\'hésitais, mais c\'est décidé : {soins} !', 'Il me faudrait {soins}. C\'est possible ?', 'Fais-moi {soins}. Je te fais confiance !', 'Tu devines ? Non ? {Soins} !', 'J\'en ai rêvé cette nuit : {soins}.', 'On m\'a dit le plus grand bien de « {salon} ». Je voudrais {soins} !', 'Tout le monde parle de « {salon} » ! Pour moi, {soins}, s\'il te plaît.'];
 const SOINS = {
   shampoing: ['un bon shampoing', 'un shampoing tout doux', 'un shampoing plein de mousse'], coupe: ['{envie}'], tout: ['une couleur {teinte}', 'tous les cheveux en {teinte}'], pointes: ['les pointes en {teinte}', 'juste les pointes en {teinte}'],
+  balayage: ['un balayage {teinte}', 'un joli balayage {teinte}', 'des mèches fondues en {teinte}', 'un balayage {teinte} tout naturel'],
   lissage: ['un lissage bien brillant', 'un lissage impeccable', 'des cheveux bien lisses'], boucles: ['de jolies boucles', 'des boucles bien rebondies', 'plein de boucles'],
 };
 
-const ENVIES = { carre: 'un carré droit', plongeant: 'un carré plongeant', frange: 'un carré à frange', long: 'les pointes rafraîchies', longfrange: 'une coupe longue à frange', bol: 'une coupe au bol', fade: 'un dégradé américain', pixie: 'une coupe pixie', brosse: 'une coupe en brosse', ras: 'une coupe rase', mulet: 'un mulet', afro: 'une afro dégradée', taper: 'un dégradé afro court' };
+const ENVIES = { carre: 'un carré droit', plongeant: 'un carré plongeant', frange: 'un carré à frange', long: 'les pointes rafraîchies', longfrange: 'une coupe longue à frange', bol: 'une coupe au bol', fade: 'un dégradé américain', pixie: 'une coupe pixie', brosse: 'une coupe en brosse', ras: 'une coupe rase', mulet: 'un mulet', texture: 'une coupe texturée, un peu décoiffée', afro: 'une afro dégradée', taper: 'un dégradé afro court' };
 
 const MOI = {
   coupe: ['Bonne idée, ça va bien t\'aller !', 'Je prépare mes ciseaux. Ne bouge plus !', 'J\'adore cette coupe. Installe-toi !', 'Je vois exactement ce qu\'il te faut.', 'On y va mèche par mèche, tranquillement.'],
   couleur: ['J\'ai tout ce qu\'il faut au bar à couleurs !', 'Je sors les pigments, ça va être beau.', 'Excellent choix. On mélange ça ensemble ?', 'Prépare-toi, ça va briller !'],
+  balayage: ['Un balayage ? Mon préféré ! Une mèche sur deux, et on fond le tout.', 'Je prépare le pinceau et le peigne. Ça va faire soleil !', 'Tu vas voir, on dirait un retour de vacances.', 'Tout l\'art, c\'est qu\'on ne voie pas où ça commence.'],
   shampoing: ['Installe-toi, on va prendre soin de toi.', 'L\'eau est tiède, la mousse est prête.', 'Ferme les yeux et détends-toi.', 'Un bon massage de tête, ça te dit ?'],
   lissage: ['On va dompter tout ça en douceur.', 'Le lisseur chauffe, installe-toi !', 'Pas un cheveu ne dépassera.'], boucles: ['Des boucles ? J\'en rêvais aussi !', 'Le fer est chaud, c\'est parti pour les boucles.', 'Ça va rebondir dans tous les sens !'],
 };
@@ -57,6 +59,7 @@ const AVIS = [
 ];
 const AVIS_SOIN = {
   couleur: ['Ce {teinte}, je ne m\'en lasse pas !', 'Regarde comme ce {teinte} attrape la lumière !'], coupe: ['« {coupe} », hein ? Ça porte bien son nom !', 'Les bords sont si nets ! On dirait de la magie.'],
+  balayage: ['On dirait que j\'ai passé l\'été à la plage !', 'C\'est tellement fondu ! On ne voit pas où ça commence.', 'Ces reflets {teinte}, c\'est du soleil en mèches !'],
   lissage: ['C\'est si lisse que mes doigts glissent dedans !', 'On pourrait se voir dedans !'], boucles: ['Boing ! Regarde comme ça rebondit !', 'Ces boucles ont plus d\'énergie que moi !'], shampoing: ['Mmm, ça sent bon jusqu\'à la rivière !', 'Je n\'ai jamais eu la tête aussi légère.'],
 };
 const ADIEU_TRISTE = ['Bon… au revoir. Je passe par la ruelle.', 'Je vais rentrer très vite. Et sans me retourner.', 'Au revoir. Si on te demande, on ne se connaît pas.', 'Merci quand même. C\'est l\'intention qui compte.', 'Tu n\'aurais pas un sac en papier, par hasard ?'];
@@ -68,7 +71,7 @@ export function tirer(save, cle, liste) {
   const libres = liste.map((_, i) => i).filter(i => !v.includes(i)), k = libres[Math.random() * libres.length | 0]; vus[cle] = [...v, k]; return liste[k];
 }
 const remplir = (t, m) => t.replace(/\{(\w+)\}/g, (_, k) => m[k] ?? '');
-const mots = (save, o) => ({ nom: save.perso?.nom || 'toi', coupe: CUTS[o.cut]?.name, envie: ENVIES[o.cut], teinte: o.shade?.name });
+const mots = (save, o) => ({ nom: save.perso?.nom || 'toi', salon: save.deco?.nom || 'Le Studio', coupe: CUTS[o.cut]?.name, envie: ENVIES[o.cut], teinte: o.shade?.name });
 const palier = (table, n) => { const i = table.findIndex(([min]) => n >= min); return [i, table[i][1]]; };
 
 export function bonjour(save, c) {
@@ -77,6 +80,8 @@ export function bonjour(save, c) {
   const h = HISTOIRES[c.id].retour, cle = 'retour.' + c.id, vus = (save.vu ||= {})[cle] || [], suite = h.findIndex((_, i) => !vus.includes(i));
   if (suite < 0) return tirer(save, cle, h); save.vu[cle] = [...vus, suite]; return h[suite]; // l'histoire avance dans l'ordre
 }
+const REGLER = ['Combien je te dois ?', 'J\'ai préparé mes pièces !', 'Je règle tout de suite. Avec le sourire !', 'Voilà, j\'ai vidé la tirelire. Ça suffira ?', 'Je peux payer en boutons ? Non ? Bon, en pièces alors.', 'Ta caisse fait « ding » ? J\'adore quand ça fait « ding ».', 'Alors, la note ?'];
+export const regler = save => tirer(save, 'regler', REGLER);
 export const relance = save => tirer(save, 'relance', RELANCE);
 export function demande(save, o) {
   const m = mots(save, o), s = o.services.map(k => { const q = k === 'couleur' ? (o.dye === 'pointes' ? 'pointes' : 'tout') : k; return remplir(tirer(save, 'soin.' + q, SOINS[q]), m); });

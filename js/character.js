@@ -1,7 +1,7 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=10';
-import { lerp } from './util.js?v=10';
+import { Hair, E } from './hair.js?v=11';
+import { lerp } from './util.js?v=11';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -172,13 +172,13 @@ export class Character {
     const t = this.t += dt, sit = this.pose === 'assis';
     const b = (t % 3.7) < .13, m = this.talk > 0 ? Math.abs(Math.sin(t * 17)) > .45 ? 1 : .3 : 0; this.talk -= dt;
     if (b !== !!this.blinking || m !== (this.mouth || 0)) { this.blinking = b; this.mouth = m; this.redraw(); }
-    const w = this.walk, s = Math.sin(t * 11);
-    this.legs[0].rotation.x = sit ? -1.35 : s * .85 * w; this.legs[1].rotation.x = sit ? -1.35 : -s * .85 * w;
+    const w = this.walk, c = w && this.course ? 1 : 0; this.elan = lerp(this.elan || 0, c, Math.min(1, dt * 8)); this.pas = (this.pas || 0) + dt * (11 + 6 * this.elan); const s = Math.sin(this.pas); if (!sit || this.elan) this.body.rotation.x = this.elan * .2;
+    const am = (.85 + .3 * this.elan) * w; this.legs[0].rotation.x = sit ? -1.35 : s * am; this.legs[1].rotation.x = sit ? -1.35 : -s * am;
     const joy = this.mood === 'joie' && !sit && !w;
     this.arms[0].rotation.x = lerp(this.arms[0].rotation.x, sit ? -.6 : -s * .8 * w, .3); this.arms[1].rotation.x = lerp(this.arms[1].rotation.x, sit ? -.6 : s * .8 * w, .3);
     const az = joy ? 2.3 + Math.sin(t * 9) * .2 : .42 + Math.sin(t * 2) * .03;
     this.arms[0].rotation.z = lerp(this.arms[0].rotation.z, -az, .2); this.arms[1].rotation.z = lerp(this.arms[1].rotation.z, az, .2);
-    this.body.position.y = w ? Math.abs(Math.cos(t * 11)) * .09 : joy ? Math.abs(Math.sin(t * 7)) * .22 : 0;
+    this.body.position.y = w ? Math.abs(Math.cos(this.pas)) * (.09 + .07 * this.elan) : joy ? Math.abs(Math.sin(t * 7)) * .22 : 0;
     this.body.scale.y = 1 + Math.sin(t * 2) * .008;
     this.head.rotation.z = w ? s * .05 : Math.sin(t * 1.3) * .02;
     this.hair.update(dt);
