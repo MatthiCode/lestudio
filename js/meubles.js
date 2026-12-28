@@ -1,8 +1,8 @@
 // Catalogue de décoration : meubles, tapis, objets muraux, papiers peints, sols, couleurs.
 // Chaque meuble est dessiné autour de son centre, face vers +z ; w et d = place occupée au sol.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=12';
-import { seeded } from './util.js?v=12';
+import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=13';
+import { seeded } from './util.js?v=13';
 
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 const PASTEL = ['#ef7d8e', '#6fc3df', '#ffc46b', '#8fcf63', '#b48bf0', '#fff1dc', '#5b6785'];

@@ -1,6 +1,6 @@
 // La pièce : meubles posés, places libres et recherche de chemin.
 import * as THREE from '../vendor/three.module.min.js';
-import { M, MURS, SOLS, tile } from './meubles.js?v=12';
+import { M, MURS, SOLS, tile } from './meubles.js?v=13';
 
 const Z0 = -3.56, Z1 = 3.6, C = .2, NZ = 37, MARGE = .25;
 export const TAILLES = [5.8, 7.2, 8.6]; // demi-largeur du salon

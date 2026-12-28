@@ -1,12 +1,12 @@
 // Dehors : la rue du village, ses boutiques, ses passants et ses fleurs à cueillir.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=12';
-import { build } from './piece.js?v=12';
-import { M, MEUBLES } from './meubles.js?v=12';
-import { CLIENTS } from './data.js?v=12';
-import { Character } from './character.js?v=12';
-import { creer } from './perso.js?v=12';
-import { seeded, rand, pick, shuffle } from './util.js?v=12';
+import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=13';
+import { build } from './piece.js?v=13';
+import { M, MEUBLES } from './meubles.js?v=13';
+import { CLIENTS } from './data.js?v=13';
+import { Character } from './character.js?v=13';
+import { creer } from './perso.js?v=13';
+import { seeded, rand, pick, shuffle } from './util.js?v=13';
 
 export const SEUIL = [2.6, 5], OUEST = -30, EST = 41, MAISON = 34.5;
 const KIOSQUE = -24, FONTAINE = 24.5, BANCS = [-20.8, 20.8, 29.6], BACS = [[-13.6, '#ff8fa3'], [-20.2, '#ffd84f'], [12.9, '#b48bf0'], [19.6, '#ff8fa3']];

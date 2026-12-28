@@ -1,9 +1,9 @@
 // L'intérieur de la maison du joueur : une petite scène à part, avec ses meubles qui s'améliorent.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph } from './world.js?v=12';
-import { build } from './piece.js?v=12';
-import { MURS, SOLS, tile } from './meubles.js?v=12';
-import { clamp, couche, lerp, reduceMotion } from './util.js?v=12';
+import { mesh, rbox, cyl, sph } from './world.js?v=13';
+import { build } from './piece.js?v=13';
+import { MURS, SOLS, tile } from './meubles.js?v=13';
+import { clamp, couche, lerp, reduceMotion } from './util.js?v=13';
 
 export const MAISON0 = () => ({ n: 1, lit: 1, feu: 1, cuisine: 1, biblio: 0, bain: 0, mur: 'creme', sol: 'clair' });
 // Ce qui s'améliore : prix pour passer au niveau suivant (à partir du niveau 0 ou 1).

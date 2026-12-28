@@ -1,7 +1,7 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=12';
-import { lerp } from './util.js?v=12';
+import { Hair, E } from './hair.js?v=13';
+import { lerp } from './util.js?v=13';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -172,7 +172,7 @@ export class Character {
     const t = this.t += dt, sit = this.pose === 'assis';
     const b = this.dort || (t % 3.7) < .13, m = this.talk > 0 ? Math.abs(Math.sin(t * 17)) > .45 ? 1 : .3 : 0; this.talk -= dt;
     if (b !== !!this.blinking || m !== (this.mouth || 0)) { this.blinking = b; this.mouth = m; this.redraw(); }
-    const w = this.walk, c = w && this.course ? 1 : 0; this.elan = lerp(this.elan || 0, c, Math.min(1, dt * 8)); this.pas = (this.pas || 0) + dt * (11 + 6 * this.elan); const s = Math.sin(this.pas); this.body.rotation.x = this.elan * .2; this.head.rotation.x = 0;
+    const w = this.walk, c = w && this.course ? 1 : 0; this.elan = lerp(this.elan || 0, c, Math.min(1, dt * 8)); this.pas = (this.pas || 0) + dt * (11 + 6 * this.elan) * (this.allure || 1); const s = Math.sin(this.pas); this.body.rotation.x = this.elan * .2; this.head.rotation.x = 0;
     const am = (.85 + .3 * this.elan) * w; this.legs[0].rotation.x = sit ? -1.35 : s * am; this.legs[1].rotation.x = sit ? -1.35 : -s * am;
     const joy = this.mood === 'joie' && !sit && !w;
     this.arms[0].rotation.x = lerp(this.arms[0].rotation.x, sit ? -.6 : -s * .8 * w, .3); this.arms[1].rotation.x = lerp(this.arms[1].rotation.x, sit ? -.6 : s * .8 * w, .3);

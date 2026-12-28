@@ -62,7 +62,8 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 
 ## Commandes
 
-- Toucher le sol pour se déplacer (ou flèches / ZQSD), toucher une bulle pour parler ou coiffer.
+- Au doigt : un **joystick** en bas à gauche. On peut aussi glisser n'importe où, il vient sous le doigt. Plus on pousse, plus on va vite.
+- Toucher un endroit pour y aller, toucher une bulle ou un objet pour parler, coiffer ou s'en servir. Sur ordinateur : souris, flèches ou ZQSD.
 - Pendant un soin : glisser le doigt ou la souris, et tourner autour de la tête avec les boutons ou les flèches.
 - Sur téléphone, le jeu se tient debout ou couché : les commandes se rangent alors sur les côtés.
 
@@ -78,6 +79,7 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/piece.js` | Placement des meubles et recherche de chemin |
 | `js/deco.js` | Le mode décoration |
 | `js/installer.js`, `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
+| `js/manette.js` | Le joystick tactile |
 | `js/techniques.js`, `js/clavier.js` | Gestes des soins au clavier, menus et raccourcis |
 | `js/village.js` | La rue, les boutiques, les passants |
 | `js/equipe.js` | Personnel : recrutement et travail en salon |

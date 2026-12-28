@@ -1,12 +1,12 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=12';
-import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=12';
-import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=12';
-import { Techniques } from './techniques.js?v=12';
-import { $, el, icon, toast, wait } from './ui.js?v=12';
-import { toolSvg } from './icons.js?v=12';
-import { play, loop, stopLoops } from './audio.js?v=12';
+import { BINS, GUARDS, MAXL } from './hair.js?v=13';
+import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=13';
+import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=13';
+import { Techniques } from './techniques.js?v=13';
+import { $, el, icon, toast, wait } from './ui.js?v=13';
+import { toolSvg } from './icons.js?v=13';
+import { play, loop, stopLoops } from './audio.js?v=13';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();

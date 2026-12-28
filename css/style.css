@@ -185,7 +185,13 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 #b-maison{position:fixed;left:50%;bottom:calc(var(--b) + 6px);translate:-50% 0;z-index:3;background:#7a5bb5;box-shadow:0 5px 0 #573d8a}
 [data-lieu=maison] #h-salon,[data-lieu=maison] .pilule.note,[data-lieu=maison] #b-perso,[data-lieu=maison] #b-deco,[data-lieu=maison] #b-boutique{display:none}[data-lieu=maison] #h-jour+.pilule{margin-top:0}
 .boutique .motifs{justify-content:flex-start;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px}.boutique .motifs .carte{flex:none;width:104px}.boutique .motifs .carte .nom{display:grid}.boutique .motifs .carte .prix{display:inline-flex}.boutique .motifs .carte:disabled{opacity:.55}
-body:has(#bulle:not([hidden])) #b-courir,body:has(#bulle:not([hidden])) #b-maison,body:has(#bulle:not([hidden])) #b-soir{visibility:hidden}
+/* Joystick, au doigt seulement */
+#manette{position:fixed;left:calc(var(--l) + 4px);bottom:calc(var(--b) + 6px);z-index:3;width:124px;height:124px;border-radius:50%;display:none;place-items:center;touch-action:none;-webkit-touch-callout:none;background:rgb(255 250 240/.5);border:4px solid rgb(255 250 240/.9);box-shadow:0 0 0 2px rgb(90 61 53/.22);opacity:.85}
+#manette::before{content:"";position:absolute;inset:9px;background:conic-gradient(var(--encre) 0 0);opacity:.32;clip-path:polygon(50% 0,57% 8%,43% 8%,50% 0,50% 100%,57% 92%,43% 92%,50% 100%,50% 50%,0 50%,8% 43%,8% 57%,0 50%,100% 50%,92% 43%,92% 57%,100% 50%,50% 50%)}
+#manette i{width:58px;height:58px;border-radius:50%;background:var(--creme);border:4px solid var(--rose);box-shadow:0 4px 0 #dcc3a0;pointer-events:none}#manette.tenu{opacity:1}#manette.tenu i{background:#ffe3d6}
+.tactile:not(.clavier) #manette:not([hidden]){display:grid}.tactile:not(.clavier) #b-courir{width:66px;height:66px;padding:15px}
+@media(max-width:620px) and (max-aspect-ratio:13/10){.tactile:not(.clavier) :is(#b-soir,#b-maison){left:auto;right:var(--r);translate:none;bottom:calc(var(--b) + 86px)}}
+body:has(#bulle:not([hidden])) #manette,body:has(#bulle:not([hidden])) #b-courir,body:has(#bulle:not([hidden])) #b-maison,body:has(#bulle:not([hidden])) #b-soir{visibility:hidden}
 
 /* Téléphone couché : tout se range sur les côtés, le jeu garde la hauteur */
 @media(max-height:520px) and (min-aspect-ratio:13/10){
