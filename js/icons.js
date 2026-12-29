@@ -3,6 +3,8 @@ const svg = (vb, body) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidden="true">${b
 const S = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
 export const ICON = {
   ciseaux: svg(24, `<g ${S}><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 15.8 16.5 3M16 15.8 7.5 3"/></g>`),
+  rasoir: svg(24, `<g ${S}><path d="M3.500 8.500 15 3l2.500 5-11 5.500zM15 6l-2 10.500a3 3 0 0 0 2.500 3.500l3 .5L20 9"/><circle cx="17" cy="7" r=".6"/></g>`),
+  moustache: svg(24, `<path d="M12 10.500c-1.500-2.500-5-2.500-6.200.3C5.200 12.300 3.800 13 2 12.200c1 3.300 3.700 4.600 6 4.200 2-.3 3.300-1.500 4-2.900.7 1.400 2 2.600 4 2.900 2.300.4 5-.9 6-4.200-1.800.8-3.200.1-3.800-1.400C17 8 13.500 8 12 10.500z" fill="currentColor"/>`),
   tondeuse: svg(24, `<g ${S}><rect x="8" y="8" width="8" height="13" rx="3"/><path d="M7 8V5h10v3M9 5V3M12 5V3M15 5V3M12 13v2"/></g>`),
   mousse: svg(24, `<g ${S}><circle cx="9" cy="14" r="5.5"/><circle cx="17" cy="9" r="3.6"/><circle cx="8" cy="4.5" r="1.6"/><path d="M6.5 13a3 3 0 0 1 2-2"/></g>`),
   pinceau: svg(24, `<g ${S}><path d="M14 10 20.5 3.5M9 9l6 6-3 3c-2 2-5 3-8 3 0-3 1-6 3-8z"/></g>`),
@@ -46,6 +48,8 @@ export const ICON = {
   aide: svg(24, `<g ${S}><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></g>`),
   fleur: svg(24, `<path d="M12 11v10.500M12 18.500c1-3 3.500-3.500 5.500-3.500 0 2.500-2 4.500-5.500 4.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><g fill="#ff7f9c"><circle cx="12.0" cy="5.0" r="2.7"/><circle cx="15.4" cy="7.5" r="2.7"/><circle cx="14.1" cy="11.5" r="2.7"/><circle cx="9.9" cy="11.5" r="2.7"/><circle cx="8.6" cy="7.5" r="2.7"/></g><circle cx="12" cy="8.600" r="2.300" fill="#ffd84f"/>`),
   assis: svg(24, `<g ${S}><path d="M6 4v9.500h9a2 2 0 0 1 2 2V20M6 13.500V20M6 9.500h7"/></g>`),
+  bateau: svg(24, `<g ${S}><path d="M3 16h18l-2.500 4.500h-13zM11 3v13M11 4.500 18 13h-7M9 7.500 5 13h4"/></g>`),
+  photo: svg(24, `<g ${S}><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></g>`),
   coeur: svg(24, `<g ${S}><path d="M12 20S4 15 4 9.200C4 4.500 10 4 12 8c2-4 8-3.500 8 1.200C20 15 12 20 12 20z"/></g>`),
   note: svg(24, `<g ${S}><circle cx="7.500" cy="17.500" r="2.800"/><circle cx="17.500" cy="15.500" r="2.800"/><path d="M10.300 17.500V6l10-2v11.500"/></g>`),
   tasse: svg(24, `<g ${S}><path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10.500h1.500a2.500 2.500 0 0 1 0 5H17M9 3v2.500M13 3v2.500"/></g>`),
@@ -72,6 +76,8 @@ export const TOOL = {
   lisseur: `<g transform="rotate(28)"><rect x="-10" y="-34" width="9" height="102" rx="4.500" fill="#4a4a58"/><rect x="1" y="-34" width="9" height="102" rx="4.500" fill="#5e5e70"/><rect x="-6" y="-30" width="12" height="32" rx="2" fill="#ff9d5c"/><circle cy="60" r="6" fill="#ffd166"/></g>`,
   bigoudi: `<path d="M-34-11C-20-34 20-34 34-11" fill="none" stroke="#8a5a3c" stroke-width="7" stroke-linecap="round"/><rect x="-34" y="-12" width="68" height="26" rx="13" fill="var(--bigoudi,#ef8fa6)" stroke="#5a3d35" stroke-width="2.500"/><path d="M-19-12v26M-6-12v26M7-12v26M20-12v26" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>`,
   flacon: `<g transform="rotate(24)"><path d="M-4-14h8v18h-8z" fill="#fff7ea" stroke="#5a3d35" stroke-width="2.500"/><rect x="-15" y="4" width="30" height="52" rx="9" fill="#8fd3c4" stroke="#5a3d35" stroke-width="2.500"/><rect x="-15" y="20" width="30" height="18" fill="#fff7ea"/><path d="M-7 29c3-5 6 5 9 0s4-3 5 0" fill="none" stroke="#ef7d8e" stroke-width="3" stroke-linecap="round"/></g>`,
+  blaireau: `<path d="M-17-6c-4-16-2-26 2-31 5 4 9-3 15-3s10 7 15 3c4 5 6 15 2 31z" fill="#fff"/><path d="M-15-4c-3-10-1-17 1-21l4 8 5-10 5 9 6-9 4 10 4-8c2 4 4 11 1 21z" fill="#e8d3b0"/><rect x="-14" y="-5" width="28" height="11" rx="4" fill="#ffd166" stroke="#d99a2b" stroke-width="2"/><path d="M-11 6h22c-4 10-4 14 1 25 4 10 3 22-12 22s-16-12-12-22c5-11 5-15 1-25z" fill="#8a4b32" stroke="#5a3d35" stroke-width="2.500"/><circle cx="-20" cy="-24" r="6" fill="#fff"/><circle cx="21" cy="-16" r="5" fill="#fff"/>`,
+  rasoir: `<path d="M-30-8h52c5 0 7 4 5 8l-3 9h-50c-6 0-8-12-4-17z" fill="#eef3f6" stroke="#7b8b99" stroke-width="2.500"/><path d="M-30-8h52" stroke="#fff" stroke-width="4"/><path d="M18 4c8 4 12 12 12 24l-2 34c-1 9-14 9-14 0l1-30c0-9-2-14-6-17z" fill="#b5485e" stroke="#7d2f41" stroke-width="2.500"/><circle cx="20" cy="14" r="3.500" fill="#ffd166"/>`,
   boucle: `<g transform="rotate(24)"><rect x="-7" y="-36" width="14" height="50" rx="7" fill="#ffb76b" stroke="#c97a2f" stroke-width="2"/><rect x="-9" y="12" width="18" height="56" rx="9" fill="#8d6bc4"/><circle cy="30" r="4" fill="#ffd166"/></g>`,
 };
 TOOL.derouler = TOOL.mains;

@@ -25,6 +25,7 @@ function noise(t, d, f, v, q = 1, type = 'bandpass') {
 }
 const FX = {
   snip: t => { noise(t, .035, 5200, .5, 3); noise(t + .045, .05, 7400, .55, 4); tone(2600, t + .045, .05, { type: 'triangle', v: .05 }); },
+  rasoir: t => noise(t, .13, 3300, .16, 1.4),
   pop: t => tone(420, t, .12, { v: .22, to: 900 }),
   tap: t => tone(620, t, .07, { v: .14, to: 480 }),
   bulle: t => tone(500 + Math.random() * 700, t, .08, { v: .07, to: 1500 }),

@@ -1,10 +1,10 @@
 // Les soins au clavier. Chaque outil a son propre geste : couper au bon moment, taper une
 // suite de flèches, relâcher la tondeuse à la bonne hauteur, garder l'eau tiède…
 // On travaille une section de la tête à la fois : il y en a huit, une tous les 45°.
-import { GUARDS, BINS, MAXL } from './hair.js?v=14';
-import { $, el } from './ui.js?v=14';
-import { play, loop } from './audio.js?v=14';
-import { clamp, lerp, rand, pick } from './util.js?v=14';
+import { GUARDS, BINS, MAXL } from './hair.js?v=15';
+import { $, el } from './ui.js?v=15';
+import { play, loop } from './audio.js?v=15';
+import { clamp, lerp, rand, pick } from './util.js?v=15';
 
 const Q = Math.PI / 4, FLECHES = { gauche: '←', droite: '→', haut: '↑', bas: '↓' }, SENS = { gauche: [-1, 0], droite: [1, 0], haut: [0, 1], bas: [0, -1] };
 const arc = k => { const a = (k - .43) * Q, b = (k + .43) * Q, p = (t, r) => `${(Math.sin(t) * r).toFixed(1)} ${(Math.cos(t) * r).toFixed(1)}`; return `M${p(a, 40)}A40 40 0 0 0 ${p(b, 40)}L${p(b, 25)}A25 25 0 0 1 ${p(a, 25)}Z`; };
@@ -20,7 +20,7 @@ export class Techniques {
   // Quel geste pour l'outil en main ?
   get geste() {
     const f = this.phase; if (!f) return null; if (this.libre) return 'libre'; if (f.coupe) return f.coupe.guard() >= 0 ? 'tondeuse' : this.effile ? 'effiler' : 'moment';
-    return { mains: 'masser', douche: 'rincer', sechoir: 'secher', pinceau: 'peindre', peigne: 'fondre', bigoudi: 'fondre', flacon: 'fondre', derouler: 'fondre', lisseur: 'fer', boucle: 'fer' }[f.tool] || null;
+    return { mains: 'masser', douche: 'rincer', sechoir: 'secher', pinceau: 'peindre', peigne: 'fondre', bigoudi: 'fondre', flacon: 'fondre', derouler: 'fondre', blaireau: 'fondre', rasoir: 'fondre', lisseur: 'fer', boucle: 'fer' }[f.tool] || null;
   }
   debut(phase) {
     this.phase = phase; this.libre = false; this.effile = false; this.tenu = false; this.dir = {}; this.t = 0; this.ph = 1.2; this.serie = 0; this.suite = null; this.temp = .7; this.derive = rand(6); this.chaud = 0; this.dernier = null; this.fait = Array(8).fill(1); this.vu = 0; this.sens = 1; this.avance = 0; this.sur = 0; this.mot('');
@@ -106,7 +106,7 @@ export class Techniques {
   }
   // Tondeuse : elle monte tant qu'on appuie ; relâcher en haut de la zone.
   tondeuseDebut() {
-    const H = this.H, g = this.len = GUARDS[this.phase.coupe.guard()].len; this.haut = Math.max(-9, ...this.large.filter(i => H.tLen[i] <= g + .02).map(i => H.root(i).n[1])); this.libreHaut = !this.large.some(i => H.tLen[i] > g + .02 && H.root(i).n[1] > this.haut);
+    const H = this.H, g = this.len = H.sabot(this.phase.coupe.guard()); this.haut = Math.max(-9, ...this.large.filter(i => H.tLen[i] <= g + .02).map(i => H.root(i).n[1])); this.libreHaut = !this.large.some(i => H.tLen[i] > g + .02 && H.root(i).n[1] > this.haut);
     if (this.haut < -1) { this.rate('Ce sabot ne va pas ici'); return false; } if (!this.large.some(i => H.len[i] > g + .02 && H.tLen[i] <= g + .02)) { this.mot('Déjà fait ici'); this.suivant(.2); return false; }
     this.h = -.66; this.degats = 0; this.phase.down();
   }
@@ -194,6 +194,6 @@ export class Techniques {
     const quoi = { libre: [[['Z Q S D'], 'Bouger l\'outil'], [['Espace'], 'Appuyer (maintenir)'], [['F'], 'Reprendre la technique']], moment: [[['Espace'], 'Couper quand la ligne est verte'], [['T'], 'Technique : effilage']], effiler: this.suite ? [[['← → ↑ ↓'], 'Suis la suite !']] : [[['Espace'], 'Lancer l\'effilage'], [['T'], 'Technique : coupe nette']],
       tondeuse: [[['Espace'], 'Maintenir, relâcher dans le vert'], [['T'], 'Reprendre les ciseaux']], masser: [[['←', '→'], 'Alterner pour mousser']], fondre: [[['↑', '↓'], `Alterner pour ${(this.phase.pour || 'peigner').split(' ')[0]}`]], rincer: [[['Espace'], 'Maintenir pour rincer'], [['↑', '↓'], 'Garder l\'eau tiède']], secher: [[['← → ↑ ↓'], 'Suivre les flèches']],
       peindre: [[['Espace'], this.pointes ? 'Maintenir dans la zone verte' : 'Maintenir pour peindre']], fer: [[['Espace'], 'Chauffer, relâcher dans le vert']] }[g] || [];
-    return [...quoi, ...(this.phase.coupe && g !== 'libre' ? [[['1', '6'], 'Ciseaux et sabots']] : []), ...(['masser', 'secher'].includes(g) || this.suite ? [] : g === 'rincer' ? [[['←', '→'], 'Tourner autour']] : [tete]), ...(g === 'libre' ? [] : [[['F'], 'Main libre']]), [['Retour'], 'Annuler le geste'], ...fin];
+    return [...quoi, ...(this.phase.coupe && g !== 'libre' ? [[['1', `${[...$('plateau').children].filter(b => !b.hidden).length}`], 'Outils']] : []), ...(['masser', 'secher'].includes(g) || this.suite ? [] : g === 'rincer' ? [[['←', '→'], 'Tourner autour']] : [tete]), ...(g === 'libre' ? [] : [[['F'], 'Main libre']]), [['Retour'], 'Annuler le geste'], ...fin];
   }
 }

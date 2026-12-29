@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS, PERMS } from './data.js?v=14';
+import { CUTS, PERMS, BARBES } from './data.js?v=15';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {
@@ -19,6 +19,10 @@ const HISTOIRES = {
     bye: ['La la la… Pardon, c\'est la joie qui sort.', 'Je t\'envoie une place au premier rang !', 'Je vais chanter tout le long du chemin.'], ravi: ['Ça, c\'est une coiffure qui chante juste !', 'Bravo, bravo ! Une autre, une autre !'] },
   bruno: { retour: ['Je t\'avais promis des croissants. Je les ai mangés en route. Pardon.', 'J\'ai inventé un pain au fromage et au miel. Je n\'en dors plus.', 'Debout à trois heures tous les matins. Mes cheveux, eux, se lèvent à midi.', 'Un client a trouvé que ma baguette était trop cuite. Je m\'en remets doucement.', 'J\'ai fait un gâteau en forme de salon de coiffure. Il s\'est un peu affaissé.'],
     bye: ['Passe demain, la première fournée est pour toi.', 'Je retourne à mon four. Avec style.', 'Merci. C\'est du travail soigné. Je m\'y connais.'], ravi: ['Doré comme il faut, croustillant sur les bords. Parfait.', 'C\'est beau comme une brioche qui sort du four.'] },
+  samir: { retour: ['J\'ai fait un vase si beau que je n\'ose pas y mettre de fleurs.', 'J\'ai retrouvé la petite cuillère. Elle était bien dans la barbe.', 'Mon four a chauffé toute la nuit. Moi aussi, un peu.', 'Un chat dort dans mon plus grand bol. Je crois qu\'il est vendu avec.', 'J\'ai voulu faire une tasse. C\'est devenu une assiette. J\'assume.'],
+    bye: ['Je retourne à mon tour. Il tourne, lui aussi.', 'Passe à l\'atelier, tu repartiras avec un bol.', 'Merci. C\'est du travail de la main, ça se voit.'], ravi: ['C\'est tourné comme un beau vase !', 'Une pièce unique ! Je la signe.'] },
+  anton: { retour: ['J\'ai distribué cent trois lettres. Et une carte postale pour moi, de ma part.', 'Le chien du kiosque m\'aime bien, maintenant. Il ne mord plus que le sac.', 'J\'ai pédalé contre le vent. Ma moustache a freiné tout le long.', 'Quelqu\'un a écrit « au plus gentil du village ». J\'ai sonné partout.', 'J\'ai un timbre rare. Il était collé sur ma chaussure.'],
+    bye: ['Je reprends ma tournée. Dring dring !', 'Tu n\'as pas de courrier aujourd\'hui, mais tu as mon sourire.', 'Avec ça, même les factures seront bien reçues.'], ravi: ['Affranchi, tamponné, parfait !', 'À livrer d\'urgence à tout le village !'] },
   lina: { retour: ['J\'ai grimpé au plus grand arbre du village ! Redescendre, c\'était moins rigolo.', 'J\'ai une collection de cailloux. Tu veux voir ? J\'en ai au moins un.', 'J\'ai fabriqué une cabane. Il manque les murs, et le toit aussi.', 'J\'ai couru après un papillon jusqu\'à la rivière. Devine qui est tombé dedans.', 'J\'ai mis du miel sur ma tartine. Et un petit peu ailleurs.'],
     bye: ['Je vais faire la roue pour voir si ça tient !', 'Le dernier arrivé à la rivière a perdu !', 'Je t\'ai laissé un caillou sur le comptoir. C\'est mon préféré.'], ravi: ['Wouah ! On dirait une princesse pirate !', 'C\'est trop trop trop trop bien !'] },
   camille: { retour: ['Mon nouveau travail se passe bien ! J\'ai déjà trouvé la machine à café.', 'J\'ai monté une étagère sans aucune aide. Il reste onze vis. C\'est normal ?', 'Mes collègues me demandent qui me coiffe. Je réponds « une légende ».', 'J\'ai une présentation demain. Si ma voix tremble, ils regarderont mes cheveux.', 'J\'ai fini de vider mes cartons. J\'ai retrouvé ma brosse, trois ans après.'],
@@ -37,6 +41,7 @@ const DEMANDES = ['Je voudrais {soins}, s\'il te plaît !', 'Alors pour moi, ce 
 const SOINS = {
   shampoing: ['un bon shampoing', 'un shampoing tout doux', 'un shampoing plein de mousse'], coupe: ['{envie}'], tout: ['une couleur {teinte}', 'tous les cheveux en {teinte}'], pointes: ['les pointes en {teinte}', 'juste les pointes en {teinte}'],
   balayage: ['un balayage {teinte}', 'un joli balayage {teinte}', 'des mèches éclaircies en {teinte}', 'un balayage, éclairci jusqu\'à avoir un {teinte}'],
+  barbe: ['{barbe}'],
   lissage: ['un lissage bien brillant', 'un lissage impeccable', 'des cheveux bien lisses'], boucles: ['de jolies boucles', 'des boucles bien rebondies', 'plein de boucles'],
   permanente: ['une permanente {perm}', 'une vraie permanente {perm}', 'une permanente {perm}, avec les bigoudis et tout'],
 };
@@ -48,6 +53,7 @@ const MOI = {
   couleur: ['J\'ai tout ce qu\'il faut au bar à couleurs !', 'Je sors les pigments, ça va être beau.', 'Excellent choix. On mélange ça ensemble ?', 'Prépare-toi, ça va briller !'],
   balayage: ['Un balayage ? Mon préféré ! Une mèche sur deux, et on fond le tout.', 'Je prépare le décolorant. Rouge, orange, jaune… on s\'arrête pile où tu veux !', 'Tu vas voir, on dirait un retour de vacances.', 'Tout l\'art, c\'est qu\'on ne voie pas où ça commence.'],
   shampoing: ['Installe-toi, on va prendre soin de toi.', 'L\'eau est tiède, la mousse est prête.', 'Ferme les yeux et détends-toi.', 'Un bon massage de tête, ça te dit ?'],
+  barbe: ['La barbe, c\'est de l\'architecture. On commence !', 'Serviette chaude, blaireau, rasoir : tout est prêt.', 'Lève un peu le menton. Et surtout, on ne rit pas !', 'On taille, on mousse, on rase. Du grand art.'],
   lissage: ['On va dompter tout ça en douceur.', 'Le lisseur chauffe, installe-toi !', 'Pas un cheveu ne dépassera.'], boucles: ['Des boucles ? J\'en rêvais aussi !', 'Le fer est chaud, c\'est parti pour les boucles.', 'Ça va rebondir dans tous les sens !'],
   permanente: ['Une permanente ? Je sors mes bigoudis !', 'Il faudra un peu de patience, mais ça tiendra des mois.', 'Rouler, poser, dérouler… et voilà la magie.', 'Attention, ça va prendre du volume !'],
 };
@@ -62,6 +68,7 @@ const AVIS = [
 const AVIS_SOIN = {
   couleur: ['Ce {teinte}, je ne m\'en lasse pas !', 'Regarde comme ce {teinte} attrape la lumière !'], coupe: ['« {coupe} », hein ? Ça porte bien son nom !', 'Les bords sont si nets ! On dirait de la magie.'],
   balayage: ['On dirait que j\'ai passé l\'été à la plage !', 'C\'est tellement fondu ! On ne voit pas où ça commence.', 'Ces reflets {teinte}, c\'est du soleil en mèches !'],
+  barbe: ['Touche ma joue ! Non, vraiment, touche !', 'Les contours sont si nets qu\'on dirait un dessin.', 'Mon menton est de sortie, et il est ravi.', 'J\'ai l\'air d\'un vieux loup de mer. Ou d\'un jeune premier. J\'hésite.'],
   lissage: ['C\'est si lisse que mes doigts glissent dedans !', 'On pourrait se voir dedans !'], boucles: ['Boing ! Regarde comme ça rebondit !', 'Ces boucles ont plus d\'énergie que moi !'], permanente: ['Quel volume ! Je vais devoir me baisser pour passer les portes.', 'On dirait une star de la chanson. Il me manque le micro.', 'Je secoue la tête et tout suit. C\'est magnifique !'], shampoing: ['Mmm, ça sent bon jusqu\'à la rivière !', 'Je n\'ai jamais eu la tête aussi légère.'],
 };
 const ADIEU_TRISTE = ['Bon… au revoir. Je passe par la ruelle.', 'Je vais rentrer très vite. Et sans me retourner.', 'Au revoir. Si on te demande, on ne se connaît pas.', 'Merci quand même. C\'est l\'intention qui compte.', 'Tu n\'aurais pas un sac en papier, par hasard ?'];
@@ -73,7 +80,7 @@ export function tirer(save, cle, liste) {
   const libres = liste.map((_, i) => i).filter(i => !v.includes(i)), k = libres[Math.random() * libres.length | 0]; vus[cle] = [...v, k]; return liste[k];
 }
 const remplir = (t, m) => t.replace(/\{(\w+)\}/g, (_, k) => m[k] ?? '');
-const mots = (save, o) => ({ nom: save.perso?.nom || 'toi', salon: save.deco?.nom || 'Le Studio', coupe: CUTS[o.cut]?.name, envie: ENVIES[o.cut], teinte: o.shade?.name, perm: PERMS[o.perm]?.nom });
+const mots = (save, o) => ({ nom: save.perso?.nom || 'toi', salon: save.deco?.nom || 'Le Studio', coupe: CUTS[o.cut]?.name, envie: ENVIES[o.cut], teinte: o.shade?.name, perm: PERMS[o.perm]?.nom, barbe: BARBES[o.barbe]?.envie });
 const palier = (table, n) => { const i = table.findIndex(([min]) => n >= min); return [i, table[i][1]]; };
 
 export function bonjour(save, c) {
@@ -120,6 +127,9 @@ const RUE = {
   voeu: ['La pièce fait « plouf ». Tu te sens en veine.', 'Un poisson te regarde. Il a l\'air d\'accord.', 'Ton vœu est parti. Il devrait arriver avant ce soir.', 'Plouf ! L\'eau frétille. C\'est bon signe, enfin tu crois.'],
   voeu2: ['Un seul vœu par jour, c\'est la règle de la fontaine.', 'La fontaine réfléchit encore au premier.'],
   affiche: ['Tu colles ton affiche bien droite. Presque droite. Demain, il y aura du monde !', 'Ton affiche cache celle du concours de tartes. Tant pis pour les tartes.'],
+  touriste: ['Tu n\'es pas d\'ici, toi ! Bienvenue sur l\'île.', 'Une visite ? Ça tombe bien, il fait beau.', 'Ta coiffure a bien supporté le bateau, dis donc.', 'Chez {hote}, on ressort toujours avec le sourire. Et une frange.', 'Tu repars avant ce soir ? Le ponton grince, ne t\'inquiète pas.'],
+  coletteV: ['Une tête nouvelle ! Tiens, goûte ça, c\'est pour les gens qui viennent par la mer.', 'Tu connais {hote} ? Tous les matins, un croissant et une histoire.'],
+  basileV: ['Je garde mes affaires pour les gens de l\'île. Mais regarde, regarde !', '{hote} m\'a déjà pris la moitié du stock.'],
   affiche2: ['Ton affiche est toujours là. Un oiseau la lit.', 'L\'affiche tient bon ! Attends demain.'],
 };
 export const rue = (save, cle, m = {}) => remplir(tirer(save, 'rue.' + cle, RUE[cle]), m);
@@ -156,8 +166,22 @@ const PENSEES = {
   miel: ['Merci mesdames ! Un petit pot, c\'est tout.', 'Du miel de lavande, le meilleur.'], miel2: ['Laissons-les travailler. Elles ont un salon, elles aussi.'], lavande: ['Ça sent les vacances.', 'Un brin de lavande pour le bouquet.'],
   vapeur: ['On n\'y voit rien. C\'est très reposant.', 'Mes cheveux frisent tout seuls, ici.', 'Je vais ressembler à une nouille.'], gong: ['Booooong…', 'Je le sens jusque dans mes chaussettes.', 'Respire. Doooong. Souffle.'],
   deformant: ['Oh ! J\'ai enfin de grandes jambes.', 'Ma tête fait trois mètres. Quel shampoing !', 'Et là, je suis un bigoudi.'], personne: ['Personne pour l\'instant. Le fauteuil attend demain.', 'Le fauteuil est encore tiède.'],
+  visite: ['C\'est joli, chez {hote}.', 'Je regarde avec les yeux, promis.', 'Tiens, ça me donne des idées pour chez moi.', 'Il faudra que je demande où ça s\'achète.', 'Je ne touche à rien. Enfin, juste un peu.'],
+  gouter: ['Mmm ! Il faut que je demande la recette.', 'Un délice. J\'en reprends, par politesse.', 'C\'est encore meilleur chez les autres.'],
   jour: ['Il fait encore jour. Au travail !', 'Pas maintenant, on m\'attend au salon.'],
   calme: ['Le feu crépite. Tout est calme.', 'Une bonne journée se finit au chaud.', 'Demain, je ferai encore mieux.', 'Respire. Tu as bien travaillé.', 'Merci, la journée.', 'J\'ai de la chance de faire ce métier.', 'Dehors, les lucioles font la fête.'],
   souvenir: ['{nom} avait le sourire en repartant.', 'Je repense au sourire de {nom} devant le miroir.', '{nom}… quelle belle tête à coiffer !'],
 };
+// ---- L'ami chez qui l'on est en visite
+const HOTE = {
+  accueil: ['Te voilà ! J\'ai balayé tout le ponton. Bon, la moitié.', 'Oh, de la visite ! Viens, je te montre tout.', 'Bienvenue ! Attention, la troisième planche est farceuse.', 'Enfin toi ! Je guettais ta voile depuis ce matin.'],
+  cadeau: ['Tiens, c\'est pour toi. Je n\'allais pas te laisser repartir les mains vides.', 'J\'ai mis ça de côté pour toi. Ne dis rien, ça me fait plaisir !'], fleur: ['Une fleur de mon jardin. Elle voyage bien.', 'Tiens, une fleur pour ton bouquet.'],
+  rue: ['Le salon est par là, et ma maison tout au bout, à droite.', 'Ici, tout le monde se connaît. Surtout par les cheveux.', 'La fontaine ? J\'y ai laissé une fortune. Trois pièces.', 'J\'aime bien marcher ici le soir, quand les lucioles sortent.'],
+  salon: ['Alors, « {salon} » ? J\'ai déplacé ce fauteuil au moins douze fois.', 'C\'est ici que tout se passe. {jour} jours que je coupe, et toujours dix doigts.', 'Assieds-toi où tu veux, c\'est jour de visite, je ne coiffe personne.', 'Dis-moi franchement : les murs, ça va avec les chaises ?'],
+  maison: ['Fais comme chez toi ! Mais laisse-moi le dernier biscuit.', 'J\'ai rangé exprès. N\'ouvre aucun placard.', 'C\'est petit… ou c\'est grand ? Je ne sais plus, je m\'y sens bien.', 'Le meilleur endroit, c\'est près du feu.'],
+  etage: ['Peu de gens montent jusqu\'ici. Ou descendent. Enfin, tu vois.', 'C\'est mon coin préféré. Ne le dis pas aux autres pièces.', 'J\'ai économisé longtemps pour cet endroit !', 'Alors, qu\'est-ce que tu en penses ?'],
+  photo: ['Dis « bigoudi » !', 'Mon bon profil, c\'est les deux.', 'Attends, j\'ai une mèche… voilà !'],
+  adieu: ['Déjà ? Reviens vite, le ponton est toujours ouvert.', 'Bon vent ! Et envoie-moi ton code, que je vienne aussi.', 'Merci pour la visite. Ça m\'a fait du bien.', 'File avant la marée ! Je blague, il n\'y en a pas.'],
+};
+export const hote = (save, cle, m = {}) => remplir(tirer(save, 'hote.' + cle, HOTE[cle]), m);
 export const pensee = (save, cle, m = {}) => remplir(tirer(save, 'pense.' + cle, PENSEES[cle]), m);

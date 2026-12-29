@@ -1,7 +1,7 @@
 // Moteur de cheveux : ~400 mèches indépendantes, chacune avec sa longueur, sa boucle,
 // sa couleur, son humidité et sa mousse. Tous les soins du salon modifient ces valeurs.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, smooth, seeded, lin } from './util.js?v=14';
+import { clamp, lerp, smooth, seeded, lin } from './util.js?v=15';
 
 export const E = [1.06, 0.98, 1.0];      // demi-axes du crâne
 export const MAXL = 2.8;                 // longueur maximale
@@ -40,34 +40,35 @@ const ROOTS = (() => {
 export const COUNT = ROOTS.length;
 
 // Calotte : une fine couche de cheveux ras sur le crâne, visible quand c'est court.
-const CAP = (() => {
-  const geo = new THREE.SphereGeometry(1, 72, 48), p = geo.attributes.position, near = [];
+const calotte = (geo, racines, h) => {
+  const p = geo.attributes.position, near = [];
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const h = clamp((y - hairline(x, z)) * 0.4, -0.05, 0.022);
-    p.setXYZ(i, x * E[0] * (1 + h), y * E[1] * (1 + h), z * E[2] * (1 + h));
-    const d = ROOTS.map((r, k) => [(r.n[0] - x) ** 2 + (r.n[1] - y) ** 2 + (r.n[2] - z) ** 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), m = 1 + h(x, y, z); p.setXYZ(i, x * E[0] * m, y * E[1] * m, z * E[2] * m);
+    const d = racines.map((r, k) => [(r.n[0] - x) ** 2 + (r.n[1] - y) ** 2 + (r.n[2] - z) ** 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 3);
     const w = d.map(([q]) => 1 / (q + 0.002)), t = w[0] + w[1] + w[2];
     near.push(d.map(([, k], j) => [k, w[j] / t]));
   }
   geo.computeVertexNormals();
   return { geo, near };
-})();
-
-const INDEX = (() => {
+};
+const index = n => {
   const a = [];
-  for (let i = 0; i < COUNT; i++) for (let j = 0; j < RINGS - 1; j++) for (let k = 0; k < SIDES; k++) {
+  for (let i = 0; i < n; i++) for (let j = 0; j < RINGS - 1; j++) for (let k = 0; k < SIDES; k++) {
     const b = i * RINGS * SIDES, p = b + j * SIDES + k, q = b + j * SIDES + (k + 1) % SIDES;
     a.push(p, p + SIDES, q, q, p + SIDES, q + SIDES);
   }
   return new THREE.BufferAttribute(new Uint32Array(a), 1);
-})();
+};
+// Un jeu de mèches : ses racines, sa couche rase, sa grosseur et son pas de dessin. Il y en a
+// un pour les cheveux et un pour la barbe (barbe.js), avec le même moteur.
+export const jeu = (racines, geo, h, plus = {}) => ({ racines, cap: calotte(geo, racines, h), index: index(racines.length), gros: 1, ds: DS, ...plus });
+const CHEVEUX = jeu(ROOTS, new THREE.SphereGeometry(1, 72, 48), (x, y, z) => clamp((y - hairline(x, z)) * 0.4, -0.05, 0.022));
 const RING_COS = [], RING_SIN = [];
 for (let k = 0; k < SIDES; k++) { RING_COS.push(Math.cos(k / SIDES * 6.2832)); RING_SIN.push(Math.sin(k / SIDES * 6.2832)); }
 
 export class Hair {
-  constructor({ color, skin, curl = 0, coil = 0 }) {
-    this.n = COUNT;
+  constructor({ color, skin, curl = 0, coil = 0 }, K = CHEVEUX) {
+    const COUNT = this.n = K.racines.length; this.K = K; this.R = K.racines; this.ds = K.ds;
     this.base = lin(color); this.skin = lin(skin);
     const f = (v = 0, k = 1) => new Float32Array(COUNT * k).fill(v);
     this.len = f(1); this.tLen = f(1); this.tGuard = new Int8Array(COUNT).fill(-1);
@@ -81,15 +82,15 @@ export class Hair {
     const v = COUNT * RINGS * SIDES;
     this.geo = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'color']) this.geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    this.geo.setIndex(INDEX);
+    this.geo.setIndex(K.index);
     this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.5, 0), 3.2);
     this.mesh = new THREE.Mesh(this.geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }));
     this.mesh.receiveShadow = false;
 
-    const cg = CAP.geo.clone();
-    cg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cg.attributes.position.count * 3), 3));
-    this.cap = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
-    this.cap.castShadow = true;
+    const cg = K.cap.geo.clone(), canaux = K.voile ? 4 : 3;
+    cg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cg.attributes.position.count * canaux), canaux));
+    this.cap = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...K.voile }));
+    this.cap.castShadow = !K.voile; if (K.voile) this.cap.renderOrder = 1;
 
     this.group = new THREE.Group(); this.group.add(this.mesh, this.cap);
     this.setStyle({});
@@ -100,15 +101,15 @@ export class Hair {
   // Sens de coiffage : raie, frange, plaqué en arrière…
   setStyle({ part = 0, fringe = false, back = false, up = 0, fou = 0 }) {
     this.up = up; this.part = part;
-    for (let i = 0; i < COUNT; i++) {
-      const [x, y, z] = ROOTS[i].n, side = x + part * -1 + (ROOTS[i].r1 - .5) * .04 >= 0 ? 1 : -1;
+    for (let i = 0; i < this.n; i++) {
+      const [x, y, z] = this.R[i].n, side = x + part * -1 + (this.R[i].r1 - .5) * .04 >= 0 ? 1 : -1;
       const w = smooth(-0.35, 0.25, z);
       let c = [lerp(x * .7, side, w), lerp(-1, -0.25, w), lerp(-.35, -.12, w)];
       this.fringe[i] = 0;
       if (fringe && z > 0.18 && Math.abs(x) < 0.56 && y < 0.93) { c = [x * .25, -.4, 1]; this.fringe[i] = 1; }
       else if (back) c = [x * .15, .1 - w * .1, -1];
       if (fou) { // décoiffé : dessus rabattu devant, côtés balayés vers l'arrière, chaque mèche part un peu de travers
-        const R = ROOTS[i], a = (R.r1 - .5) * fou, b = (R.r2 - .5) * fou;
+        const R = this.R[i], a = (R.r1 - .5) * fou, b = (R.r2 - .5) * fou;
         if (this.fringe[i]) c = [x * .3 + .35 + a * 1.5, -.3 + b * .4, .9]; else if (y > .5) c = [.25 + a * 2, b, z > -.2 ? .8 : -.5]; else if (z > -.4) c = [x * .15, -.45 + a, -1 + b * .5]; else c = [x * .4 + a, -.9, -.35 + b];
       }
       const d = c[0] * x + c[1] * y + c[2] * z;
@@ -124,7 +125,7 @@ export class Hair {
   shrink(i) { const s = 1 - .2 * this.curl[i] - .45 * this.coil[i], r = this.roule[i]; return r > 0 ? lerp(s, Math.min(s, .3 / Math.max(.3, this.len[i])), r) : s; }
 
   sim(i) {
-    const R = ROOTS[i], [nx, ny, nz] = R.n, P = this.path, o = i * PS * 3, c = i * 3;
+    const R = this.R[i], [nx, ny, nz] = R.n, P = this.path, o = i * PS * 3, c = i * 3;
     const L = this.len[i], wet = this.wet[i], short = 1 - smooth(.3, .75, L), coil = this.coil[i], wind = this.wind[i];
     const lift = lerp(.2, .5 + this.up * .3, short) * (1 - wet * .5);
     let dx = nx * lift + this.comb[c] * (1 - lift), dy = ny * lift + this.comb[c + 1] * (1 - lift), dz = nz * lift + this.comb[c + 2] * (1 - lift);
@@ -158,22 +159,22 @@ export class Hair {
 
   // Point sur la mèche i à la distance s de la racine (sans la boucle).
   at(i, s, out) {
-    const f = clamp(s / DS, 0, PS - 1.001), k = f | 0, t = f - k, o = (i * PS + k) * 3, P = this.path;
+    const f = clamp(s / this.ds, 0, PS - 1.001), k = f | 0, t = f - k, o = (i * PS + k) * 3, P = this.path;
     out[0] = lerp(P[o], P[o + 3], t); out[1] = lerp(P[o + 1], P[o + 4], t); out[2] = lerp(P[o + 2], P[o + 5], t);
     return out;
   }
 
   build(i) {
-    const R = ROOTS[i], pos = this.geo.attributes.position.array, nor = this.geo.attributes.normal.array, col = this.geo.attributes.color.array;
+    const R = this.R[i], pos = this.geo.attributes.position.array, nor = this.geo.attributes.normal.array, col = this.geo.attributes.color.array;
     const L = this.len[i], sh = this.shrink(i), end = L * sh, curl = this.curl[i], coil = this.coil[i], wet = this.wet[i];
     const base = i * RINGS * SIDES * 3, a = this._a ||= [0, 0, 0], b = this._b ||= [0, 0, 0];
     const over = this.guide && L > this.tLen[i] + .035, g = this.tGuard[i];
-    const r0 = L < .045 ? 0 : (.098 + .035 * R.r2 + coil * .03) * (1 - wet * .22) * Math.min(1, .45 + L * 1.6);
+    const r0 = L < .045 ? 0 : (.098 + .035 * R.r2 + coil * .03) * (1 - wet * .22) * Math.min(1, .45 + L * 1.6) * this.K.gros;
     const tone = .9 + R.r3 * .2, guideC = g >= 0 ? GUARD_LIN[g] : GUIDE;
     for (let j = 0; j < RINGS; j++) {
       // Le dernier anneau ferme la pointe.
       const last = j === RINGS - 1, t = last ? 1 : j / (RINGS - 2), s = t * end;
-      this.at(i, s, a); this.at(i, s + .04, b);
+      this.at(i, s, a); this.at(i, s + .04 * this.K.gros, b);
       let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2], l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
       let ox = a[0] / E[0], oy = a[1] < -.45 ? 0 : a[1] / E[1], oz = a[2] / E[2]; l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l;
       let d = ox * tx + oy * ty + oz * tz, ux = ox - d * tx, uy = oy - d * ty, uz = oz - d * tz; l = Math.hypot(ux, uy, uz);
@@ -207,14 +208,14 @@ export class Hair {
   }
 
   buildCap() {
-    const col = this.cap.geometry.attributes.color, a = col.array;
-    for (let v = 0; v < CAP.near.length; v++) {
+    const col = this.cap.geometry.attributes.color, a = col.array, voile = this.K.voile;
+    for (let v = 0; v < this.K.cap.near.length; v++) {
       let den = 0, dye = 0, wet = 0, gr = 0, gg = 0, gb = 0, gw = 0;
-      for (const [k, w] of CAP.near[v]) {
+      for (const [k, w] of this.K.cap.near[v]) {
         den += w * smooth(-.01, .13, this.len[k]); dye += w * this.dye[k * BINS]; wet += w * this.wet[k];
         if (this.guide && this.tGuard[k] >= 0 && this.len[k] > this.tLen[k] + .035) { const g = GUARD_LIN[this.tGuard[k]]; gr += g[0] * w; gg += g[1] * w; gb += g[2] * w; gw += w; }
       }
-      const q = .3 + .7 * den, dc = this.dyeColor || this.base;
+      const q = .3 + .7 * den, dc = this.dyeColor || this.base; if (voile) { this.voiler(a, v, den, gw, gr, gg, gb); continue; }
       for (let c = 0; c < 3; c++) {
         let h = lerp(this.base[c], dc[c], dye) * .72 * (1 - wet * .4);
         h = lerp(this.skin[c], h, q);
@@ -227,24 +228,25 @@ export class Hair {
   update(dt = 0) {
     this.time += dt;
     if (!this.any) return false;
-    for (let i = 0; i < COUNT; i++) if (this.dirty[i]) { this.sim(i); this.build(i); this.dirty[i] = 0; }
+    for (let i = 0; i < this.n; i++) if (this.dirty[i]) { this.sim(i); this.build(i); this.dirty[i] = 0; }
     for (const k of ['position', 'normal', 'color']) this.geo.attributes[k].needsUpdate = true;
     this.buildCap(); this.any = false;
     return true;
   }
 
-  root(i) { return ROOTS[i]; }
+  root(i) { return this.R[i]; }
+  sabot(g) { return GUARDS[g].len; }
 
   // Calcule la longueur idéale de chaque mèche pour une coupe donnée.
   setTarget(cut) {
     this.setStyle(cut.style);
     const p = [0, 0, 0];
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < this.n; i++) {
       this.len[i] = MAXL; this.sim(i);
-      const [x, y, z] = ROOTS[i].n, spec = cut.zone(x, y, z, this.fringe[i]);
+      const [x, y, z] = this.R[i].n, spec = cut.zone(x, y, z, this.fringe[i]);
       if (spec.guard !== undefined) { this.tGuard[i] = spec.guard; this.tLen[i] = GUARDS[spec.guard].len; continue; }
       this.tGuard[i] = -1;
-      if (spec.len) { this.tLen[i] = spec.len * (.88 + .24 * ROOTS[i].r1); continue; } // mèches effilées, sans ligne nette
+      if (spec.len) { this.tLen[i] = spec.len * (.88 + .24 * this.R[i].r1); continue; } // mèches effilées, sans ligne nette
       const sh = this.shrink(i); let s = .2, ligne = false;
       for (; s < MAXL * sh - .3; s += .02) { this.at(i, s, p); if (p[1] < spec.y + (spec.tilt || 0) * p[2]) { ligne = true; break; } }
       this.tLen[i] = ligne ? Math.min(MAXL - .3, s / sh) : MAXL; // trop haut perchée pour atteindre la ligne : rien à couper
@@ -254,8 +256,8 @@ export class Hair {
 
   // Avant la coupe : les cheveux ont poussé, un peu n'importe comment.
   grow(amount = 1) {
-    for (let i = 0; i < COUNT; i++) {
-      const r = ROOTS[i], g = this.tGuard[i];
+    for (let i = 0; i < this.n; i++) {
+      const r = this.R[i], g = this.tGuard[i];
       const extra = g >= 0 ? .28 + .26 * r.r1 : .3 + .22 * r.r1 + .12 * Math.sin(Math.atan2(r.n[0], r.n[2]) * 3);
       this.len[i] = Math.min(MAXL, this.tLen[i] + extra * amount);
     }
@@ -263,13 +265,13 @@ export class Hair {
   }
   finishCut() { this.len.set(this.tLen); this.touchAll(); }
   // La frange compte davantage : c'est ce qu'on voit en premier.
-  similarity() { let t = 0, n = 0; for (let i = 0; i < COUNT; i++) { const w = this.fringe[i] ? 4 : 1; n += w; t += w * clamp(1 - Math.abs(this.len[i] - this.tLen[i]) / .42); } return t / n; }
+  similarity() { let t = 0, n = 0; for (let i = 0; i < this.n; i++) { const w = this.fringe[i] ? 4 : 1; n += w; t += w * clamp(1 - Math.abs(this.len[i] - this.tLen[i]) / .42); } return t / n; }
 
   // Zones à colorer : tout, seulement les pointes, ou un balayage (une mèche sur deux, en
   // fondu vers les pointes). `franc` donne le bord net d'un balayage pas encore fondu.
   setDyeTarget(kind, franc) {
     const p = [0, 0, 0]; this.meches = kind === 'balayage';
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < this.n; i++) {
       const L = this.len[i], sh = this.shrink(i); let prise = true; if (this.meches) { this.at(i, L * sh * .55, p); prise = ((Math.floor((Math.atan2(p[0], p[2]) / 6.2832 + 1) * 18 + .5) % 2) === 0 || !!this.fringe[i]) && L > .3; }
       for (let b = 0; b < BINS; b++) {
         const s = (b + .5) * MAXL / BINS; let v = 1;
@@ -281,7 +283,7 @@ export class Hair {
   }
   dyeScore() {
     let want = 0, got = 0, wrong = 0, off = 0;
-    for (let i = 0; i < COUNT; i++) if (this.len[i] > .05) for (let b = 0; b < BINS; b++) { // les mèches rasées ne se voient pas
+    for (let i = 0; i < this.n; i++) if (this.len[i] > .05) for (let b = 0; b < BINS; b++) { // les mèches rasées ne se voient pas
       if (b * MAXL / BINS > this.len[i] - .02 && b > 0) continue;
       const k = i * BINS + b, t = this.dyeT[k]; if (t > .02) { want += t; got += Math.min(t, this.dye[k]); } else { off++; wrong += this.dye[k]; }
     }

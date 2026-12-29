@@ -1,8 +1,8 @@
 // Les étages et les sous-sols, à la maison comme au salon : une pièce par niveau, avec ses objets.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph } from './world.js?v=14';
-import { M, colimacon } from './meubles.js?v=14';
-import { seeded } from './util.js?v=14';
+import { mesh, rbox, cyl, sph } from './world.js?v=15';
+import { M, colimacon } from './meubles.js?v=15';
+import { seeded } from './util.js?v=15';
 
 const OR = '#ffc94d', BOIS = '#b98757', CREME = '#fff7ea', PI = Math.PI;
 const glow = c => new THREE.MeshBasicMaterial({ color: c }), clair = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });

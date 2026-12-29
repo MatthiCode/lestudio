@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=14';
+import { lin, pick, shuffle, clamp } from './util.js?v=15';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -22,6 +22,20 @@ export const CUTS = {
 };
 export const usesClipper = id => /^(bol|fade|pixie|brosse|ras|mulet|texture|boucledessus|afro|taper)$/.test(id);
 export const usesScissors = id => /^(carre|plongeant|frange|long|longfrange|bol|mulet|texture|boucledessus|criniere)$/.test(id);
+
+// Les barbes et les moustaches : pour chaque zone du visage, un sabot (0 = au rasoir) ou une
+// longueur aux ciseaux. `envie` complète « je voudrais… ».
+export const BARBES = {
+  courte: { name: 'Barbe courte', nom: 'courte', envie: 'la barbe courte, avec des contours bien nets', zones: { moustache: 1, bouc: 2, joues: 2, favoris: 1 } },
+  trois: { name: 'Barbe de trois jours', nom: 'de trois jours', envie: 'une barbe de trois jours bien propre', zones: { moustache: 1, bouc: 1, joues: 1, favoris: 1 } },
+  degradee: { name: 'Barbe en dégradé', nom: 'en dégradé', envie: 'la barbe en dégradé', zones: { moustache: 2, bouc: 3, joues: 2, favoris: 1 } },
+  longue: { name: 'Grande barbe', nom: 'longue', envie: 'ma grande barbe bien taillée', zones: { moustache: { len: .2 }, bouc: { len: .66 }, joues: 3, favoris: 2 } },
+  collier: { name: 'Collier', nom: 'en collier', envie: 'un collier, sans moustache', zones: { bouc: 2, joues: 2, favoris: 1 } },
+  bouc: { name: 'Bouc', nom: 'en bouc', envie: 'un bouc bien dessiné', zones: { moustache: 2, bouc: 3 } },
+  moustache: { name: 'Moustache', nom: 'en moustache', envie: 'juste la moustache, et le reste rasé', zones: { moustache: { len: .26 } } },
+  guidon: { name: 'Moustache en guidon', nom: 'en guidon', envie: 'une moustache en guidon, avec les pointes qui remontent', guidon: true, zones: { moustache: { len: .46 } } },
+  rase: { name: 'Rasage de près', nom: 'rasée', envie: 'un rasage de près', zones: {} },
+};
 
 export const PIGMENTS = [
   { id: 'clair', name: 'Clair', hex: '#fff0d2' },
@@ -70,6 +84,7 @@ const envieClaire = c => { const n = tonNaturel(lin(c.hair)); return pick(TONS.f
 export const SERVICES = {
   shampoing: { name: 'Shampoing', icon: 'mousse', price: 13, place: 'bac' },
   coupe: { name: 'Coupe', icon: 'ciseaux', price: 25, place: 'fauteuil' },
+  barbe: { name: 'Barbe et moustache', icon: 'rasoir', price: 11, place: 'fauteuil' },
   couleur: { name: 'Couleur', icon: 'pinceau', price: 36, place: 'fauteuil' },
   balayage: { name: 'Balayage', icon: 'balayage', price: 49, place: 'fauteuil' },
   lissage: { name: 'Lissage', icon: 'lisseur', price: 28, place: 'fauteuil' },
@@ -96,16 +111,20 @@ export const CLIENTS = [
     hello: 'Euh, bonjour. J\'ai essayé de me couper les cheveux tout seul. On n\'en parle pas.', bye: 'Promis, je ne touche plus jamais à une paire de ciseaux.' },
   { id: 'mei', name: 'Mei', skin: '#f6d2ac', hair: '#17141a', curl: 0, eyes: '#2f2320', lashes: 1, robe: 1, top: '#7d6bc4', bottom: '#ffffff', shoes: '#3d3560', pitch: 1.3, cuts: ['frange', 'longfrange', 'plongeant', 'pixie', 'criniere'],
     hello: 'Hello ! Je dessine des BD et mon héroïne a une plus belle coupe que moi. C\'est injuste.', bye: 'Je vais la redessiner avec cette coupe !' },
-  { id: 'gerard', name: 'Papi Gérard', skin: '#f2c3a5', hair: '#dcd8d2', curl: .15, eyes: '#5d7f9c', top: '#b2553f', bottom: '#5c6470', shoes: '#3a2c24', moustache: 1, glasses: '#a8823a', pitch: .62, cuts: ['brosse', 'ras', 'bol'],
+  { id: 'gerard', name: 'Papi Gérard', skin: '#f2c3a5', hair: '#dcd8d2', curl: .15, eyes: '#5d7f9c', top: '#b2553f', bottom: '#5c6470', shoes: '#3a2c24', barbe: 'moustache', barbes: ['moustache', 'guidon', 'rase', 'bouc'], glasses: '#a8823a', pitch: .62, cuts: ['brosse', 'ras', 'bol'],
     hello: 'Bonjour mon petit. Comme d\'habitude ! Ah, c\'est la première fois que je viens ? Comme d\'habitude quand même.', bye: 'Ça me rajeunit de vingt ans. Il en reste encore soixante.' },
   { id: 'awa', name: 'Awa', skin: '#6b4129', hair: '#241713', curl: .5, coil: 1, eyes: '#2b1a12', lashes: 1, robe: 1, top: '#ff8c42', bottom: '#2f8f83', shoes: '#ffd166', pitch: 1.05, cuts: ['afro', 'taper'],
     hello: 'Coucou ! Je chante au kiosque samedi. Ma coiffure doit s\'entendre jusqu\'au dernier rang !', bye: 'Tu viens samedi, hein ? Je te dédie une chanson.' },
-  { id: 'bruno', name: 'Bruno', skin: '#e8b48e', hair: '#4a2c1c', curl: .2, eyes: '#4d5a36', top: '#5a7fb0', bottom: '#2f3a4c', shoes: '#6b4a33', beard: 1, pitch: .58, cuts: ['texture', 'fade', 'ras', 'mulet', 'boucledessus'],
+  { id: 'bruno', name: 'Bruno', skin: '#e8b48e', hair: '#4a2c1c', curl: .2, eyes: '#4d5a36', top: '#5a7fb0', bottom: '#2f3a4c', shoes: '#6b4a33', barbe: 'courte', barbes: ['courte', 'degradee', 'collier', 'trois', 'bouc'], pitch: .58, cuts: ['texture', 'fade', 'ras', 'mulet', 'boucledessus'],
     hello: 'Bonjour. Je suis boulanger. J\'ai de la farine dans les cheveux depuis 2009.', bye: 'Demain, je t\'apporte des croissants. Sans cheveux dedans.' },
   { id: 'lina', name: 'Lina', skin: '#f3c8a0', hair: '#a4552c', curl: .6, eyes: '#6a8f3f', lashes: 1, top: '#f5e05e', bottom: '#5f86c9', shoes: '#e4574c', pitch: 1.45, cuts: ['carre', 'long', 'frange', 'pixie', 'criniere'],
     hello: 'Bonjour bonjour ! J\'ai fait la sieste dans un tas de feuilles. Ça se voit beaucoup ?', bye: 'Plus une seule feuille ! Enfin, je crois.' },
   { id: 'camille', name: 'Camille', skin: '#fce0cf', hair: '#e3c07a', curl: 0, eyes: '#4f93a8', lashes: 1, top: '#e8eef5', bottom: '#d9667b', shoes: '#3f4a63', pitch: 1, cuts: ['plongeant', 'pixie', 'carre', 'mulet', 'criniere'],
     hello: 'Bonjour ! Nouveau travail, nouvel appartement, même tête depuis dix ans. Aide-moi.', bye: 'Je me reconnais à peine, et c\'est parfait.' },
+  { id: 'samir', name: 'Samir', skin: '#b87a50', hair: '#1d1512', curl: .6, eyes: '#3a2418', top: '#c8643c', bottom: '#5c6470', shoes: '#8a5a3c', barbe: 'longue', barbes: ['longue', 'degradee', 'courte', 'trois'], pitch: .66, cuts: ['fade', 'texture', 'boucledessus', 'brosse'],
+    hello: 'Bonjour ! Je suis potier. Il y a sûrement un peu d\'argile dans ma barbe. Et une petite cuillère.', bye: 'Je te ferai un bol. Un vrai, pas la coupe.' },
+  { id: 'anton', name: 'Anton', skin: '#f9d8c4', hair: '#c4572a', curl: .1, eyes: '#4f93a8', top: '#3f6ea8', bottom: '#2f3a4c', shoes: '#3b3b46', barbe: 'guidon', barbes: ['guidon', 'moustache', 'collier', 'rase'], pitch: .74, cuts: ['brosse', 'fade', 'mulet', 'ras'],
+    hello: 'Bonjour ! Le facteur, c\'est moi. Par grand vent, ma moustache arrive avant le courrier.', bye: 'Je note ton adresse : tu auras ton courrier en premier !' },
 ];
 
 // Une teinte qui se voit : assez différente des cheveux du client.
@@ -116,10 +135,11 @@ export function commande(client) {
   const cut = pick(client.cuts), long = /carre|plongeant|frange|long|criniere/.test(cut), services = [], permable = !client.coil && client.curl < .7 && (long || /boucledessus|mulet|texture/.test(cut)), perm = permable && Math.random() < (/boucledessus|criniere/.test(cut) ? .75 : .28);
   if (Math.random() < .55) services.push('shampoing');
   if (Math.random() < .8) services.push('coupe');
+  if (client.barbes && Math.random() < .6) services.push('barbe');
   if (Math.random() < .5) services.push(long && Math.random() < .45 ? 'balayage' : 'couleur');
   if (perm) { services.length = Math.min(2, services.length); services.push('permanente'); } else if (long && Math.random() < .55) services.push(client.curl > .3 ? 'lissage' : 'boucles');
   if (!services.length) services.push('coupe');
-  return { client, cut, services: services.slice(0, 3), shade: services.includes('balayage') ? envieClaire(client) : teinte(client), dye: long && Math.random() < .45 ? 'pointes' : 'tout', perm: pick(long ? ['souple', 'volume', 'serree'] : ['souple', 'volume']) };
+  return { client, cut, services: services.slice(0, 3), barbe: client.barbes && pick(client.barbes), shade: services.includes('balayage') ? envieClaire(client) : teinte(client), dye: long && Math.random() < .45 ? 'pointes' : 'tout', perm: pick(long ? ['souple', 'volume', 'serree'] : ['souple', 'volume']) };
 }
 export function makeDay(day, plus = 0) {
   const by = id => CLIENTS.find(c => c.id === id), shade = n => SHADES.find(s => s.name === n);
@@ -135,6 +155,8 @@ export function makeDay(day, plus = 0) {
   if (day === 2) { const c = by('theo'), i = l.findIndex(o => o.client === c), k = i < 0 ? l.findIndex(o => !o.services.includes('balayage')) : i; if (k >= 0) l[k] = { client: c, cut: 'texture', services: ['shampoing', 'coupe'], shade: shade('chocolat'), dye: 'tout' }; }
   // Le troisième jour, la première permanente.
   if (day === 3 && !l.some(o => o.services.includes('permanente'))) { const c = by('camille'), i = l.findIndex(o => o.client === c); l[i < 0 ? 0 : i] = { client: c, cut: 'criniere', services: ['coupe', 'permanente'], shade: shade('chocolat'), dye: 'tout', perm: 'volume' }; }
+  // Le quatrième jour, la première barbe.
+  if (day === 4 && !l.some(o => o.services.includes('barbe'))) { const c = by('bruno'), i = l.findIndex(o => o.client === c); l[i < 0 ? 0 : i] = { client: c, cut: 'fade', services: ['coupe', 'barbe'], barbe: 'courte', shade: shade('chocolat'), dye: 'tout' }; }
   return l;
 }
 

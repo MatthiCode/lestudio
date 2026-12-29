@@ -6,6 +6,7 @@ On accueille des clients, on écoute leur demande et on les coiffe **mèche par 
 
 - **Shampoing** : mousser, rincer, sécher.
 - **Coupe** : ciseaux pour les lignes, tondeuse et sabots pour les dégradés. 16 coupes : carré, plongeant, frange, long, bol, dégradé américain, pixie, brosse, rase, mulet, texturé décoiffé, afro…
+- **Barbe et moustache** : tailler à la tondeuse et aux ciseaux, étaler la mousse à raser au blaireau, puis passer le rasoir. Neuf styles : courte, trois jours, dégradé, grande barbe, collier, bouc, moustache, guidon, rasage de près.
 - **Couleur** : mélanger les pigments pour retrouver la teinte, puis l'appliquer en entier ou sur les pointes.
 - **Balayage** : poser le décolorant sur une mèche sur deux, regarder la couleur monter (rouge, orange, jaune, blanc), rincer au ton voulu par la cliente, puis fondre le haut au peigne.
 - **Permanente** : choisir le bigoudi (souple, volume, serrée), enrouler, verser la lotion, arrêter la pose quand la boucle est bonne, rincer, puis dérouler. Deux coupes sont faites pour elle : dessus long côtés courts, et crinière en étages.
@@ -38,6 +39,12 @@ Au bout de la rue, à droite, le personnage a sa **maison**. Le soir, on y rentr
 
 Quatre niveaux s'ajoutent : l'**atelier d'artiste** (piano, une toile par jour à accrocher, coiffeuse), la **terrasse aux étoiles** (huit constellations, hamac, graine mystère), la **cave en fête** (établi pour fabriquer des meubles, piste de danse, coffre) et la **grotte aux cristaux** (source chaude, cristaux, pêche). Chaque étage a son papier peint et son sol.
 
+## Visiter l'île d'un ami
+
+Au bout de la rue, à gauche, un **bateau** attend au ponton. On y envoie son île (un lien ou un code de quelques centaines de caractères), et on y colle le code reçu d'un ami pour se promener dans son salon, sa maison et leurs étages, avec son personnage sur place. On se prend en photo ensemble, et on repart avec un petit cadeau.
+
+Aucun serveur : tout tient dans le code, qui est une photo de l'île au moment de l'envoi. Il contient le prénom du personnage, son apparence, la décoration du salon et la maison ; ni pièces, ni album. Chez un ami, rien n'est modifié, et la partie du joueur reprend là où elle en était.
+
 ## Au clavier
 
 Tout se joue sans souris. L'aide des touches s'affiche dès qu'on appuie sur l'une d'elles. Chaque outil a son geste :
@@ -50,6 +57,7 @@ Tout se joue sans souris. L'aide des touches s'affiche dès qu'on appuie sur l'u
 | Mousse, douche, séchoir | Alterner ← →, garder l'eau tiède, suivre les flèches |
 | Pinceau | Maintenir Espace sur les mèches à colorer |
 | Lisseur, fer | Maintenir Espace, relâcher dans le vert |
+| Blaireau, rasoir, bigoudis, peigne | Alterner ↑ ↓ |
 | Main libre (F) | Z Q S D pour bouger l'outil, Espace pour appuyer |
 
 Maj pour courir, Retour arrière pour annuler un geste, M pour améliorer la maison.
@@ -97,6 +105,8 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/maison.js` | Les intérieurs à part : la maison et tous les étages |
 | `js/etages.js` | Les huit étages : plans, meubles, lumières, constellations, lotions |
 | `js/permanente.js` | Le service de permanente, étape par étape |
+| `js/barbe.js` | Barbe et moustache : les poils et le soin, étape par étape |
+| `js/ile.js` | Visites : le code d'une île, la plage, l'hôte |
 | `js/equipe.js` | Personnel : recrutement et travail en salon |
 | `js/textes.js` | Dialogues des clients, sans répétition |
 | `js/perso.js` | Création du personnage du joueur |

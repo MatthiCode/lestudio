@@ -1,6 +1,6 @@
 // Tout le jeu au clavier : menus, déplacements, soins. L'aide des touches n'apparaît que si
 // on se sert du clavier, et disparaît dès qu'on touche l'écran ou qu'on clique.
-import { $, el, dialogOpen, nextDialog } from './ui.js?v=14';
+import { $, el, dialogOpen, nextDialog } from './ui.js?v=15';
 
 const NOMS = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas', ' ': 'action', Enter: 'entree', Escape: 'retour', Backspace: 'retour' };
 const LIBRE = { q: 'x1', a: 'x1', d: 'x2', z: 'y1', w: 'y1', s: 'y2' };
@@ -40,7 +40,7 @@ export class Clavier {
   bas(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) { if (e.key === 'z' && e.target.tagName !== 'INPUT') { if (!$('deco').hidden) { e.preventDefault(); this.jeu.deco.annuler(); } else if (this.at.active) { e.preventDefault(); $('annuler').click(); } } return; }
     if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return; const texte = e.target.tagName === 'INPUT', t = NOMS[e.key];
-    if (texte && !['haut', 'bas'].includes(t) && e.key !== 'Tab') { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); return; }
+    if (texte && !['haut', 'bas'].includes(t) && e.key !== 'Tab') { if (e.key === 'Escape' || (e.key === 'Enter' && !e.target.form)) e.target.blur(); return; }
     this.activer(true); if (e.key === 'Tab' || e.defaultPrevented) return; const m = this.menu(), foc = document.activeElement, bouton = ['BUTTON', 'A'].includes(foc?.tagName) && (!m || m.contains(foc));
     if (e.repeat && (t === 'action' || t === 'entree')) return e.preventDefault();
     if (dialogOpen() && !m) { if (t === 'action' || t === 'entree') { e.preventDefault(); nextDialog(); } return; }
@@ -63,7 +63,7 @@ export class Clavier {
     if (t === 'gauche') A.turn(-1); else if (t === 'droite') A.turn(1); else if (t === 'haut') A.tilt(1); else if (t === 'bas') A.tilt(-1);
     else if (t === 'entree') { if (A.phase.pret || !T.geste || performance.now() - (this.sur || 0) < 2500) { this.sur = 0; $('at-fin').click(); } else { this.sur = performance.now(); T.mot('Encore Entrée pour terminer'); T.motT = 2.4; } }
     else if (e.key === 'Backspace') { if (visible($('annuler'))) { $('annuler').click(); T.bilan(true); } }
-    else if (n) $('plateau').children[n - 1]?.click(); else if (k === 'f') T.mainLibre(); else if (k === 't') T.technique(); else if (k === 'l') A.loupe(); else if (k === 'g' && visible($('aide'))) $('aide').click();
+    else if (n) [...$('plateau').children].filter(b => !b.hidden)[n - 1]?.click(); else if (k === 'f') T.mainLibre(); else if (k === 't') T.technique(); else if (k === 'l') A.loupe(); else if (k === 'g' && visible($('aide'))) $('aide').click();
   }
   haut(e) { const T = this.at.tech, k = LIBRE[e.key.toLowerCase()], t = NOMS[e.key]; if (k) T.dir[k] = false; if (t && T.phase) T.touche(t, false); }
   // Un menu redessiné perd le bouton choisi : on le retrouve à la même place.
@@ -74,7 +74,7 @@ export class Clavier {
     if (m?.querySelector('.melange')) return [[['1', '5'], 'Ajouter un pigment'], [['Retour'], 'Retirer une dose'], F, [['Espace'], 'Valider le choix'], [['Entrée'], 'Appliquer']];
     if (m) return m.id === 'deco' ? [F, E, [['N'], 'Prendre un meuble posé'], X] : m.id === 'modale' && !$('modale-fermer').hidden || m.id === 'perso' && visible($('perso-annuler')) ? [F, E, X] : [F, E];
     if (!$('deco').hidden) return [[['← → ↑ ↓'], 'Déplacer'], [['R'], 'Tourner'], [['C'], 'Couleur'], ...(visible($('d-perso')) ? [[['P'], 'Personnaliser']] : []), [['Entrée'], 'Poser'], [['N'], 'Objet suivant'], [['V'], 'Vendre'], ...(visible($('d-plus')) ? [[['E'], 'Améliorer']] : []), [['Suppr'], 'Ranger']];
-    if (this.jeu.mode() === 'salon' && !this.jeu.occupe()) { const l = this.jeu.libelle(); return [[['← → ↑ ↓'], 'Marcher'], [['Maj'], 'Courir'], ...(l ? [[['Espace'], l]] : []), ...(visible($('b-maison')) ? [[['M'], 'Améliorer la maison']] : [[['1', '5'], 'Boutons du haut']])]; }
+    if (this.jeu.mode() === 'salon' && !this.jeu.occupe()) { const l = this.jeu.libelle(); return [[['← → ↑ ↓'], 'Marcher'], [['Maj'], 'Courir'], ...(l ? [[['Espace'], l]] : []), ...(visible($('b-maison')) ? [[['M'], 'Améliorer la maison']] : document.body.dataset.visite === '1' ? [] : [[['1', '5'], 'Boutons du haut']])]; }
     return !$('atelier').hidden && this.at.phase && !this.at.locked ? this.at.tech.aides() : [];
   }
   update() {

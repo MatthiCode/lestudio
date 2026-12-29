@@ -1,10 +1,10 @@
 // Création du personnage : réglages, aperçu en 3D et conversion vers un Character.
-import { Character, drawFace } from './character.js?v=14';
-import { CUTS } from './data.js?v=14';
-import { $, el } from './ui.js?v=14';
-import { ICON } from './icons.js?v=14';
-import { play, babble } from './audio.js?v=14';
-import { pick } from './util.js?v=14';
+import { Character, drawFace } from './character.js?v=15';
+import { CUTS } from './data.js?v=15';
+import { $, el } from './ui.js?v=15';
+import { ICON } from './icons.js?v=15';
+import { play, babble } from './audio.js?v=15';
+import { pick } from './util.js?v=15';
 
 const PEAUX = ['#fde3d3', '#f9d3b8', '#f3c39d', '#e8b48e', '#d69c70', '#bd7f54', '#9c6440', '#7d4c30', '#5f3823', '#472a1c'];
 const CHEVEUX = ['#17141a', '#2c1a14', '#4a2c1c', '#6b3f26', '#a4552c', '#c98a3c', '#e3c07a', '#f3e2b8', '#dcd8d2', '#e2604f', '#f08fb0', '#8d6bc4', '#3f7fc4', '#3fa08f'];
@@ -19,7 +19,7 @@ const G = { // [identifiant, libellé]
   oeil: [['rond', 'Ronds'], ['amande', 'En amande'], ['grand', 'Grands'], ['point', 'Tout simples'], ['calme', 'Rêveurs']],
   cils: [[0, 'Discrets'], [1, 'Longs']], sourcil: [[.65, 'Fins'], [1, 'Normaux'], [1.6, 'Épais']],
   texture: [['lisse', 'Lisse'], ['ondule', 'Ondulé'], ['boucle', 'Bouclé'], ['permanente', 'Permanente'], ['crepu', 'Crépu']],
-  barbe: [['non', 'Aucune'], ['moustache', 'Moustache'], ['barbe', 'Barbe'], ['tout', 'Les deux']],
+  barbe: [['non', 'Aucune'], ['moustache', 'Moustache'], ['barbe', 'Collier'], ['tout', 'Barbe courte'], ['trois', 'Trois jours'], ['bouc', 'Bouc'], ['degradee', 'En dégradé'], ['longue', 'Grande barbe'], ['guidon', 'En guidon']],
   bas: [['pantalon', 'Pantalon'], ['short', 'Short'], ['jupe', 'Jupe'], ['robe', 'Robe']],
   motif: [['uni', 'Uni'], ['rayures', 'Rayures'], ['pois', 'Pois']],
   tete: [['rien', 'Rien'], ['noeud', 'Nœud'], ['fleur', 'Fleur'], ['bandeau', 'Serre-tête'], ['beret', 'Béret']],
@@ -29,15 +29,23 @@ const G = { // [identifiant, libellé]
 const ONGLETS = {
   Visage: [['peau', 'Peau', PEAUX], ['bouche', 'Bouche', 'visage'], ['nez', 'Nez'], ['peauPlus', 'Détails'], ['joues', 'Joues'], ['voix', 'Voix']],
   Yeux: [['oeil', 'Forme', 'visage'], ['yeux', 'Couleur des yeux', YEUX], ['cils', 'Cils'], ['sourcil', 'Sourcils']],
-  Cheveux: [['coupe', 'Coupe', 'coupe'], ['texture', 'Texture'], ['cheveux', 'Couleur des cheveux', CHEVEUX], ['barbe', 'Barbe']],
+  Cheveux: [['coupe', 'Coupe', 'coupe'], ['texture', 'Texture'], ['cheveux', 'Couleur des cheveux', CHEVEUX], ['barbe', 'Barbe et moustache']],
   Tenue: [['bas', 'Tenue'], ['motif', 'Motif'], ['cHaut', 'Couleur du haut', TISSUS], ['cBas', 'Couleur du bas', TISSUS], ['tablier', 'Tablier', [null, ...TISSUS]], ['cPieds', 'Chaussures', TISSUS]],
   Accessoires: [['tete', 'Sur la tête'], ['cTete', 'Couleur', TISSUS], ['lunettes', 'Lunettes'], ['cLunettes', 'Couleur des lunettes', ['#3b3b46', '#a8823a', '#e4574c', '#3f6ea8', '#4fb6a8', '#ef7d8e', '#fff7ea']], ['boucles', 'Boucles d\'oreilles']],
 };
 export const DEFAUT = { nom: '', peau: '#f3c39d', bouche: 'sourire', nez: 'rond', peauPlus: 'rien', joues: 1, voix: 1.05, oeil: 'rond', yeux: '#3f8f86', cils: 1, sourcil: 1, coupe: 'carre', texture: 'ondule', cheveux: '#e2604f', barbe: 'non', bas: 'pantalon', motif: 'uni', cHaut: '#fff7ea', cBas: '#46607d', tablier: '#4fb6a8', cPieds: '#ff8c42', tete: 'rien', cTete: '#ef7d8e', lunettes: 'non', cLunettes: '#3b3b46', boucles: 0 };
 
+// Un personnage venu d'ailleurs : on ne garde que des réglages qui existent vraiment.
+const COUPE_OK = k => typeof k === 'string' && Object.hasOwn(CUTS, k), teintes = [...PEAUX, ...CHEVEUX, ...YEUX, ...TISSUS, ...ONGLETS.Accessoires.find(o => o[0] === 'cLunettes')[2]];
+export function valide(p) {
+  const q = p && typeof p === 'object' ? p : {}, o = { ...DEFAUT, nom: q.nom }; if (COUPE_OK(q.coupe)) o.coupe = q.coupe; if (q.tablier === null) o.tablier = null;
+  for (const k in DEFAUT) if (G[k] ? G[k].some(([v]) => v === q[k]) : teintes.includes(q[k])) o[k] = q[k];
+  return o;
+}
+
 const look = p => ({
   skin: p.peau, hair: p.cheveux, curl: { lisse: 0, ondule: .35, boucle: .95, permanente: 1, crepu: .3 }[p.texture], coil: p.texture === 'crepu' ? 1 : p.texture === 'permanente' ? .3 : 0, eyes: p.yeux, lashes: p.cils, oeil: p.oeil, bouche: p.bouche, nez: p.nez, detail: p.peauPlus, joues: p.joues, sourcil: p.sourcil,
-  bas: p.bas, robe: p.bas === 'robe' ? 1 : 0, motif: p.motif, top: p.cHaut, bottom: p.cBas, shoes: p.cPieds, apron: p.tablier, tete: p.tete, teteC: p.cTete, glasses: p.lunettes === 'non' ? null : p.cLunettes, verres: p.lunettes, perles: p.boucles, beard: /barbe|tout/.test(p.barbe), moustache: /moustache|tout/.test(p.barbe),
+  bas: p.bas, robe: p.bas === 'robe' ? 1 : 0, motif: p.motif, top: p.cHaut, bottom: p.cBas, shoes: p.cPieds, apron: p.tablier, tete: p.tete, teteC: p.cTete, glasses: p.lunettes === 'non' ? null : p.cLunettes, verres: p.lunettes, perles: p.boucles, barbe: { non: null, barbe: 'collier', tout: 'courte' }[p.barbe] === undefined ? p.barbe : { barbe: 'collier', tout: 'courte' }[p.barbe],
 });
 export function creer(perso) {
   const p = { ...DEFAUT, ...perso }, c = new Character(look(p)), h = c.hair; h.setTarget(CUTS[p.coupe] || CUTS.carre);

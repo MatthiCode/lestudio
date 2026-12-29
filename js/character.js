@@ -1,7 +1,8 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=14';
-import { lerp } from './util.js?v=14';
+import { Hair, E } from './hair.js?v=15';
+import { Barbe } from './barbe.js?v=15';
+import { lerp } from './util.js?v=15';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -129,20 +130,14 @@ export class Character {
       }
       add(new THREE.CylinderGeometry(.02, .02, .34, 6), m, [0, 0, 1.07], head).rotation.z = Math.PI / 2;
     }
-    const hm = mat(new THREE.Color(o.hair).multiplyScalar(.92));
-    if (o.moustache) for (const s of [-1, 1]) { const m = add(new THREE.CapsuleGeometry(.075, .2, 6, 12), hm, [s * .14, -.32, .97], head); m.rotation.z = s * 1.2; }
-    if (o.beard) {
-      const g = new THREE.SphereGeometry(1, 40, 20, Math.PI / 2 - 1.5, 3.0, Math.PI / 2 + .5, .85), p = g.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i); const y = v.y, side = Math.abs(v.x), edge = Math.min(1, Math.max(0, (-.5 - y + side * .55) * 5)) * Math.min(1, Math.max(0, (1.45 - Math.abs(Math.atan2(v.x, v.z))) * 3.5));
-        const m = 1 + .1 * edge - .04 * (1 - edge) + Math.sin(v.x * 26) * .008; p.setXYZ(i, v.x * E[0] * m, v.y * E[1] * m, v.z * E[2] * m);
-      }
-      g.computeVertexNormals(); add(g, hm, [0, 0, 0], head);
-    }
-
     this.hair = new Hair({ color: o.hair, skin: o.skin, curl: o.curl, coil: o.coil });
     head.add(this.hair.group);
+    if (o.barbe) this.poserBarbe(o.barbe);
     this.redraw();
+  }
+  poserBarbe(id) {
+    if (!this.barbe) { this.barbe = new Barbe({ color: '#' + new THREE.Color(this.o.hair).multiplyScalar(.9).getHexString(), skin: this.o.skin, curl: (this.o.curl || 0) * .5, coil: (this.o.coil || 0) * .8 }, id); this.head.add(this.barbe.group); }
+    else { this.barbe.style(id); this.barbe.finishCut(); }
   }
 
   // Accessoires posés sur les cheveux.
@@ -182,7 +177,7 @@ export class Character {
     this.body.scale.y = 1 + Math.sin(t * 2) * .008;
     this.head.rotation.z = w ? s * .05 : Math.sin(t * 1.3) * .02;
     if (this.geste) this.gestuelle(dt);
-    this.hair.update(dt);
+    this.hair.update(dt); this.barbe?.update(dt);
   }
   // Gestes : cueillir, sentir, boire, danser, lire… `geste.fin` fait revenir le corps en douceur.
   gestuelle(dt) {
@@ -203,7 +198,7 @@ export class Character {
   }
   dispose() {
     this.group.removeFromParent();
-    this.hair.dispose(); this.tex.dispose();
-    this.group.traverse(o => { if (o.isMesh && !this.hair.group.children.includes(o)) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
+    this.hair.dispose(); this.barbe?.dispose(); this.tex.dispose();
+    this.group.traverse(o => { if (o.isMesh && !this.hair.group.children.includes(o) && !this.barbe?.group.children.includes(o)) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
   }
 }

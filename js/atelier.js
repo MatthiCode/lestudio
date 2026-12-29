@@ -1,13 +1,14 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=14';
-import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=14';
-import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=14';
-import { Techniques } from './techniques.js?v=14';
-import { $, el, icon, toast, wait } from './ui.js?v=14';
-import { toolSvg } from './icons.js?v=14';
-import { play, loop, stopLoops } from './audio.js?v=14';
-import { permanente } from './permanente.js?v=14';
+import { BINS, GUARDS, MAXL } from './hair.js?v=15';
+import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=15';
+import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=15';
+import { Techniques } from './techniques.js?v=15';
+import { $, el, icon, toast, wait } from './ui.js?v=15';
+import { toolSvg } from './icons.js?v=15';
+import { play, loop, stopLoops } from './audio.js?v=15';
+import { permanente } from './permanente.js?v=15';
+import { barbier } from './barbe.js?v=15';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -53,7 +54,7 @@ export class Atelier {
     this.wall = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 17, 48, 1, true), new THREE.MeshBasicMaterial({ map: decor(), side: THREE.BackSide })); s.add(this.wall);
     const fl = new THREE.Mesh(new THREE.CircleGeometry(15, 48), new THREE.MeshBasicMaterial({ color: '#e6b27a' })); fl.rotation.x = -Math.PI / 2; fl.position.y = -8; s.add(fl);
     this.bits = new Pool(new THREE.CapsuleGeometry(.07, .26, 3, 6), 280, s); this.drops = new Pool(new THREE.SphereGeometry(.05, 8, 6), 220, s);
-    this.foam = null; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.doigts = new Map(); this.ptr = { x: 0, y: 0, down: false };
+    this.foam = null; this.fin = this.pres_ = 1; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.doigts = new Map(); this.ptr = { x: 0, y: 0, down: false };
     const c = this.canvas;
     c.addEventListener('pointerdown', e => {
       if (!this.active || this.creation || this.wide || !this.tool || this.locked) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch {} this.doigts.set(e.pointerId, [e.offsetX, e.offsetY]);
@@ -123,20 +124,20 @@ export class Atelier {
 
   frame(cam, yaw, high = 4.9, wide = 3.5, look = -.42, elev = 1.5, pitch = 0) {
     const a = this.canvas.clientWidth / this.canvas.clientHeight; cam.aspect = a; cam.fov = 2 * Math.atan(Math.max(high / 2, wide / 2 / a) / DIST) * 180 / Math.PI;
-    const f = Math.atan(elev / DIST) + pitch, c = Math.cos(f) * DIST, y = lerp(look, 0, Math.min(1, Math.abs(pitch) * 1.2)); cam.position.set(Math.sin(yaw) * c, y + Math.sin(f) * DIST, Math.cos(yaw) * c); cam.lookAt(0, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const f = Math.atan(elev / DIST) + pitch, c = Math.cos(f) * DIST, y = this.fin < 1 ? look : lerp(look, 0, Math.min(1, Math.abs(pitch) * 1.2)); cam.position.set(Math.sin(yaw) * c, y + Math.sin(f) * DIST, Math.cos(yaw) * c); cam.lookAt(0, y, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   light(yaw) { this.sun.position.set(Math.sin(yaw - .6) * 8, 7, Math.cos(yaw - .6) * 8); }
 
   // Photo carrée : on dessine la scène puis on recadre le canevas.
   photo(yaw = .4, size = 200, high = 4.1, look = -.45, pitch = 0) {
     const cam = this.pcam ||= new THREE.PerspectiveCamera(), W = this.canvas.width, H = this.canvas.height, m = Math.min(W, H);
-    this.frame(cam, yaw, high * Math.max(1, H / m), high * W / m, look, 1.5, pitch); this.light(yaw); this.actor.hair.update(0);
+    this.frame(cam, yaw, high * Math.max(1, H / m), high * W / m, look, 1.5, pitch); this.light(yaw); this.actor.hair.update(0); this.actor.barbe?.update(0);
     this.renderer.render(this.scene, cam);
     const c = el('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(this.canvas, (W - m) / 2, (H - m) / 2, m, m, 0, 0, size, size); this.light(this.yaw); return c;
   }
 
   enter(actor, cape = true) {
-    this.actor = actor; this.hair = actor.hair; this.home = { parent: actor.group.parent, p: actor.group.position.clone(), r: actor.group.rotation.y, s: actor.group.scale.x, pose: actor.pose };
+    this.actor = actor; this.hair = actor.hair; this.fin = 1; this.home = { parent: actor.group.parent, p: actor.group.position.clone(), r: actor.group.rotation.y, s: actor.group.scale.x, pose: actor.pose };
     actor.group.position.set(0, -HEAD, 0); actor.group.rotation.y = 0; actor.group.scale.setScalar(1); this.scene.add(actor.group); actor.pose = 'debout'; actor.walk = 0; actor.setCape(cape);
     actor.body.position.y = 0; actor.head.rotation.z = 0; actor.body.scale.y = 1; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.zoom = this.zoomT = 1; this.pan = [0, 0]; this.panT = [0, 0]; this.dernier = null; this.bornes(); this.cadrer(); this.active = true; this.locked = false; this.wide = false; this.fit = this.smoothFit = null; this.bits.clear(); this.drops.clear();
   }
@@ -159,7 +160,7 @@ export class Atelier {
   }
   // Applique l'outil à toutes les mèches sous le doigt.
   brush(radius, facing, cb, rootOnly) {
-    const R = radius * this.unit * (1 + .15 * ((this.opts?.niv || 1) - 1)), H = this.hair, p = [0, 0, 0], { x, y } = this.ptr;
+    const R = radius * this.fin * this.unit * (1 + .15 * ((this.opts?.niv || 1) - 1)), H = this.hair, p = [0, 0, 0], { x, y } = this.ptr;
     for (let i = 0; i < H.n; i++) {
       const sh = H.shrink(i), end = H.len[i] * sh, n = rootOnly ? 1 : Math.max(2, Math.ceil(end / .16)); let hit = false;
       for (let k = 0; k < n; k++) { const s = n > 1 ? end * k / (n - 1) : .05; H.at(i, s, p); const q = this.proj(p); if (q[2] < facing) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (d < R) { hit = true; if (cb(i, s / sh, 1 - d / R) === false) break; } }
@@ -213,28 +214,28 @@ export class Atelier {
   }
   arroser(dt) { const H = this.hair; loop('eau', true); this.brush(.44, -2, (i, s, w) => { H.foam[i] = Math.max(0, H.foam[i] - dt * 3.4 * (.4 + w)); return false; }); const p = this.hit(); for (let k = 0; k < 3; k++) this.drops.add({ x: p[0] + rand(-.3, .3), y: p[1] + .1, z: p[2] + rand(-.2, .2), c: [.45, .8, 1], s: rand(.6, 1.1), sy: 2.2, sp: 0, rx: 0, rz: 0, vy: -1.5, life: .7 }); }
   makeFoam() {
-    if (!this.foam) { this.foam = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshStandardMaterial({ color: '#fff', roughness: .35, emissive: '#dff1fa', emissiveIntensity: .25 }), this.hair.n * 2); this.foam.frustumCulled = false; this.scene.add(this.foam); }
+    if (!this.foam) { this.foam = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshStandardMaterial({ color: '#fff', roughness: .35, emissive: '#dff1fa', emissiveIntensity: .25 }), 1400); this.foam.frustumCulled = false; this.scene.add(this.foam); }
     this.drawFoam();
   }
   drawFoam() {
-    const H = this.hair, p = [0, 0, 0]; if (!this.foam) return;
-    for (let i = 0; i < H.n; i++) for (let k = 0; k < 2; k++) { const R = H.root(i), f = H.foam[i]; H.at(i, k ? (H.roule[i] > .1 ? .28 : .3 + R.r3 * .9 * Math.min(1, H.len[i])) : .06, p); const s = f * (k ? .1 + R.r1 * .09 : .13 + R.r2 * .13), l = Math.hypot(...p) || 1, o = 1 + .1 * f / l; M4.makeScale(s, s, s).setPosition(p[0] * o, p[1] * o, p[2] * o); this.foam.setMatrixAt(i * 2 + k, M4); }
+    const H = this.hair, p = [0, 0, 0], b = H.K.gros < 1; if (!this.foam) return; this.foam.count = H.n * 2;
+    for (let i = 0; i < H.n; i++) for (let k = 0; k < 2; k++) { const R = H.root(i), f = H.foam[i]; H.at(i, k ? b ? .1 + R.r3 * .06 : (H.roule[i] > .1 ? .28 : .3 + R.r3 * .9 * Math.min(1, H.len[i])) : .06, p); const s = f * (k ? .1 + R.r1 * .09 : .13 + R.r2 * .13) * (b ? .5 : 1), l = Math.hypot(...p) || 1, o = 1 + .1 * f / l; M4.makeScale(s, s, s).setPosition(p[0] * o, p[1] * o, p[2] * o); this.foam.setMatrixAt(i * 2 + k, M4); }
     this.foam.instanceMatrix.needsUpdate = true;
   }
 
   // --- Coupe : ciseaux pour les lignes, tondeuse et sabots pour les courts
-  async coupe(order) {
-    const H = this.hair, cut = CUTS[order.cut]; H.guide = false;
-    const before = new Float32Array(H.len); H.finishCut(); this.models = []; for (const v of [0, PAS * 2, -PAS]) for (let k = 0; k < 8; k++) this.models.push(this.photo(k * Math.PI / 4, 180, 4.1, -.45, v)); H.len.set(before); H.guide = true; H.touchAll();
-    const clip = usesClipper(order.cut), sc = usesScissors(order.cut);
-    this.ui({ title: cut.name, tip: (clip && sc ? 'Aux ciseaux, enlève le rose. À la tondeuse, prends le sabot de la même couleur.' : clip ? 'Prends le sabot de la même couleur que la zone, puis passe la tondeuse.' : 'Passe les ciseaux sur le rose : il tombe à la bonne longueur. Tourne autour de la tête !') });
+  async coupe(order, B) { // `B` : la barbe passe par ici aussi, avec ses propres réglages
+    const H = this.hair, cut = B?.cut || CUTS[order.cut]; H.guide = false;
+    const before = new Float32Array(H.len); if (B) B.fini(); else H.finishCut(); this.models = []; for (const v of [0, PAS * 2, -PAS]) for (let k = 0; k < 8; k++) this.models.push(B ? this.photo(k * Math.PI / 4, 180, 2.7, -.5, v) : this.photo(k * Math.PI / 4, 180, 4.1, -.45, v)); B?.retour(); H.len.set(before); H.guide = true; H.touchAll();
+    const clip = B ? B.clip : usesClipper(order.cut), sc = B ? B.sc : usesScissors(order.cut);
+    this.ui({ title: cut.name, steps: B?.steps, step: 0, tip: (clip && sc ? 'Aux ciseaux, enlève le rose. À la tondeuse, prends le sabot de la même couleur.' : clip ? 'Prends le sabot de la même couleur que la zone, puis passe la tondeuse.' : 'Passe les ciseaux sur le rose : il tombe à la bonne longueur. Tourne autour de la tête !') });
     $('modele').hidden = $('annuler').hidden = $('aide').hidden = false; $('aide').setAttribute('aria-pressed', 'true'); $('modele-nom').textContent = 'Modèle'; this.showModel();
     let guard = -1; const tray = $('plateau'), list = [[-1, 'ciseaux', 'Ciseaux', '#ef7d8e'], ...GUARDS.map((g, i) => [i, 'tondeuse', g.name, g.color])];
     const sel = g => { guard = g; this.tech.suite = null; this.tech.dessineSuite(); this.setTool(g < 0 ? 'ciseaux' : 'tondeuse', g < 0 ? {} : { '--sabot': GUARDS[g].color }); [...tray.children].forEach((b, k) => b.setAttribute('aria-pressed', list[k][0] === g)); };
-    list.forEach(([g, ic, label, c]) => { const b = el('button', 'outil-btn'); b.style.setProperty('--c', c); b.append(icon(ic), el('span', 'lib', label)); b.onclick = () => { play('tap'); sel(g); }; tray.append(b); });
-    sel(sc ? -1 : 0);
+    list.forEach(([g, ic, label, c]) => { const b = el('button', 'outil-btn'); b.style.setProperty('--c', c); b.append(icon(ic), el('span', 'lib', label)); b.onclick = () => { play('tap'); sel(g); }; if (B && (g < 0 ? !sc : !B.sabots.has(g))) b.hidden = b.disabled = true; tray.append(b); });
+    sel(sc ? -1 : B ? Math.max(...B.sabots) : 0);
     const start = H.similarity(), marge = (this.opts.golden ? .5 : .35) + .05 * ((this.opts.niv || 1) - 1); let last = 0, vide = 0, juste = 0;
-    const scrap = (i, from) => { const p = [0, 0, 0], sh = H.shrink(i), n = clamp(Math.ceil((H.len[i] - from) / .35), 1, 3), c = this.lockColor(i); for (let k = 0; k < n; k++) { H.at(i, lerp(from, H.len[i], (k + .5) / n) * sh, p); this.bits.add({ x: p[0], y: p[1], z: p[2], c, vx: p[0] * .4 + rand(-.3, .3), vy: rand(.4), vz: p[2] * .4 + rand(-.3, .3), s: rand(.8, 1.15), sy: clamp((H.len[i] - from) * 1.6, .3, 1.2), sp: rand(-3, 3) }); } };
+    const scrap = (i, from) => { const p = [0, 0, 0], sh = H.shrink(i), n = clamp(Math.ceil((H.len[i] - from) / .35), 1, 3), c = this.lockColor(i); for (let k = 0; k < n; k++) { H.at(i, lerp(from, H.len[i], (k + .5) / n) * sh, p); this.bits.add({ x: p[0], y: p[1], z: p[2], c, vx: p[0] * .4 + rand(-.3, .3), vy: rand(.4), vz: p[2] * .4 + rand(-.3, .3), s: rand(.8, 1.15) * this.fin, sy: clamp((H.len[i] - from) * 1.6, .3, 1.2), sp: rand(-3, 3) }); } };
     const v = await this.run({ coupe: { guard: () => guard, scrap },
       value: () => start > .97 ? 1 : Math.pow(clamp((H.similarity() - start) / (.985 - start)), 1.15),
       down: () => this.retenir(),
@@ -244,7 +245,7 @@ export class Atelier {
       // Le rose tombe dès qu'on passe dessus, à la bonne longueur. Le reste ne risque rien,
       // sauf si on insiste loin du rose : là, on coupe vraiment trop court.
       drag: (x0, y0, x1, y1, appui) => {
-        const long = Math.hypot(x1 - x0, y1 - y0); if (guard >= 0 || (long < 1 && !appui)) return; let coupees = 0; const p = [0, 0, 0], R = this.unit * (this.doigt ? .19 : .12), vx = x1 - x0, vy = y1 - y0, v2 = vx * vx + vy * vy || 1, bruns = [];
+        const long = Math.hypot(x1 - x0, y1 - y0); if (guard >= 0 || (long < 1 && !appui)) return; let coupees = 0; const p = [0, 0, 0], R = this.unit * this.fin * (this.doigt ? .19 : .12), vx = x1 - x0, vy = y1 - y0, v2 = vx * vx + vy * vy || 1, bruns = [];
         for (let i = 0; i < H.n; i++) {
           const sh = H.shrink(i), end = H.len[i] * sh; if (end < .12 || H.tGuard[i] >= 0) continue; const but = H.tLen[i] * sh, trop = H.len[i] > H.tLen[i] + .03; let pris = false;
           if (trop) for (let s = Math.max(.05, but - .12), n = Math.max(2, Math.ceil((end - s) / .1)), d = (end - s) / n, k = 0; k <= n; k++) { H.at(i, s + d * k, p); const q = this.proj(p); if (q[2] < -.3) continue; const t = clamp(((q[0] - x0) * vx + (q[1] - y0) * vy) / v2); if (Math.hypot(q[0] - x0 - vx * t, q[1] - y0 - vy * t) < R) { pris = true; break; } }
@@ -260,9 +261,9 @@ export class Atelier {
       },
       // La tondeuse coupe d'un seul passage dans sa zone. Elle n'abîme la zone voisine que si on y reste.
       tick: () => {
-        if (guard < 0) return; loop('tondeuse', true); const g = GUARDS[guard].len, now = performance.now(), dehors = [];
-        this.brush(this.doigt ? .38 : .32, this.doigt ? -.22 : -.05, (i, s, w) => { if (H.len[i] > g + .02) { if (H.tLen[i] <= g + .02) { scrap(i, g); H.len[i] = g; H.touch(i); juste = now; } else if (w > .45) dehors.push(i); } return false; }, true);
-        if (now - juste > (this.doigt ? 900 : 500)) for (const i of dehors) { scrap(i, g); H.len[i] = g; H.touch(i); }
+        if (guard < 0) return; loop('tondeuse', true); const g = H.sabot(guard), now = performance.now(), dehors = [];
+        this.brush(this.doigt ? .38 : .32, this.doigt ? -.22 : -.05, (i, s, w) => { if (H.len[i] > g + .02) { if (H.tLen[i] <= g + .02) { scrap(i, g); H.len[i] = g; H.touch(i); juste = now; } else if (w > (B ? .7 : .45)) dehors.push(i); } return false; }, true);
+        if (now - juste > (this.doigt ? 900 : 500) * (B ? 2.5 : 1)) for (const i of dehors) { scrap(i, g); H.len[i] = g; H.touch(i); }
       },
       atEnd: .995,
       end: () => { H.guide = false; H.touchAll(); this.finGuide(); },
@@ -388,8 +389,8 @@ export class Atelier {
       this.fitX = cx; if (sum) this.fit = [14, $('bilan').getBoundingClientRect().top - 8, vw];
       const [t, b, w] = this.fit || [20, vh - 20, vw], upp = Math.max((sum ? 2.9 : 3.25) / (b - t), 3.8 / w); const mid = !sum && this.fitX ? this.fitX : w / 2; this.smoothFit ||= [upp, (t + b) / 2, mid];
       const f = this.smoothFit, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7); [upp, (t + b) / 2, mid].forEach((v, i) => { f[i] += (v - f[i]) * k; });
-      this.elev = lerp(this.elev ?? 1.5, this.tool === 'ciseaux' ? .1 : this.tool === 'tondeuse' ? 2.6 : 1.5, k);
-      this.frame(this.cam, this.yaw, f[0] * vh / this.zoom, .1, -.22, this.elev, this.pitch); this.cam.setViewOffset(vw, vh, vw / 2 - f[2] - this.pan[0], vh / 2 - f[1] - this.pan[1], vw, vh);
+      this.elev = lerp(this.elev ?? 1.5, this.tool === 'ciseaux' || this.fin < 1 ? .1 : this.tool === 'tondeuse' ? 2.6 : 1.5, k);
+      this.pres_ = lerp(this.pres_, this.fin < 1 ? 1.5 : 1, k); this.frame(this.cam, this.yaw, f[0] * vh / this.zoom / this.pres_, .1, lerp(-.22, -.5, (this.pres_ - 1) * 2), this.elev, this.pitch); this.cam.setViewOffset(vw, vh, vw / 2 - f[2] - this.pan[0], vh / 2 - f[1] - this.pan[1], vw, vh);
     }
     this.cam.updateProjectionMatrix();
     this.light(this.yaw); this.vp = (this._vp ||= new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse); this.dir = (this._d ||= new THREE.Vector3()).copy(this.cam.position).normalize(); this.right = { x: Math.cos(this.yaw), z: -Math.sin(this.yaw) };
@@ -408,4 +409,4 @@ export class Atelier {
     this.renderer.render(this.scene, this.cam);
   }
 }
-Object.assign(Atelier.prototype, permanente);
+Object.assign(Atelier.prototype, permanente, barbier);
