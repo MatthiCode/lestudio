@@ -1,15 +1,15 @@
 // Dehors : les boutiques, les maisons, les ponts, les passants et ce qu'on trouve en se promenant.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=17';
-import { build } from './piece.js?v=17';
-import { M, MEUBLES } from './meubles.js?v=17';
-import { CLIENTS, PIGMENTS } from './data.js?v=17';
-import { Character } from './character.js?v=17';
-import { creer } from './perso.js?v=17';
-import { rivage } from './ile.js?v=17';
-import { Nature, percerTout } from './nature.js?v=17';
-import { changer, chemin, dCote, dRive, dSente, joignable, libre, modeler, obstacle, oter, pente, PLACES, PONTS, sol, VOISINS } from './terrain.js?v=17';
-import { seeded, rand, pick, shuffle } from './util.js?v=17';
+import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=18';
+import { build } from './piece.js?v=18';
+import { M, MEUBLES } from './meubles.js?v=18';
+import { CLIENTS, PIGMENTS } from './data.js?v=18';
+import { Character } from './character.js?v=18';
+import { creer } from './perso.js?v=18';
+import { rivage } from './ile.js?v=18';
+import { Nature, percerTout } from './nature.js?v=18';
+import { changer, chemin, dCote, dRive, dSente, joignable, libre, modeler, obstacle, oter, pente, PLACES, PONTS, sol, VOISINS } from './terrain.js?v=18';
+import { seeded, rand, pick, shuffle } from './util.js?v=18';
 
 const P = PLACES, [BX, BZ] = P.boulangerie, [RX, RZ] = P.brocante, [MX, MZ] = P.maison, [KX, KZ] = P.kiosque, [FX, FZ] = P.fontaine, [LX, LZ] = P.phare;
 export const DEVANT = [MX, MZ + 4]; // devant la porte de la maison
@@ -19,8 +19,8 @@ const LAMPES = [[-10.6, 5.7], [-17.4, 5.5], [-27.6, 6.9], [-31.6, 1.8], [-26, -8
 // Ce qu'on peut faire en route : s'asseoir, sentir les bacs fleuris.
 export const RUE = [...BANCS.map(([x, z]) => ({ k: 'banc', x, z, y: 1.3, siege: [x, .19, z + .02], ou: [x, z + 1.15] })), ...SOUCHES.map(([x, z]) => ({ k: 'souche', x, z, y: 1.1, siege: [x, .09, z + .05], ou: [x, z + 1] })), ...BACS.map(([x, z]) => ({ k: 'bac', x, z, y: 1.4, ou: [x, z + .95] }))];
 export const VENDEURS = {
-  colette: { nom: 'Colette', voix: 1.3, x: BX + .9, z: BZ + 3.3, look: { peau: '#f3c39d', coupe: 'bol', texture: 'boucle', cheveux: '#e2604f', cHaut: '#fff7ea', tablier: '#e4574c', cBas: '#7a5a43', cPieds: '#3b3b46', yeux: '#5b8a4a', cils: 1, joues: 2, bouche: 'dents', tete: 'bandeau', cTete: '#fff7ea' } },
-  basile: { nom: 'Basile', voix: .7, x: RX - .9, z: RZ + 3.3, look: { peau: '#9c6440', coupe: 'brosse', texture: 'crepu', cheveux: '#dcd8d2', cHaut: '#3f6ea8', tablier: '#ffce54', cBas: '#46607d', cPieds: '#7a5a43', yeux: '#3a2418', cils: 0, sourcil: 1.6, barbe: 'tout', lunettes: 'rondes', cLunettes: '#3b3b46' } },
+  colette: { nom: 'Colette', voix: 1.3, x: BX + .9, z: BZ + 3.3, look: { genre: 'f', peau: '#f3c39d', coupe: 'bol', texture: 'boucle', cheveux: '#e2604f', cHaut: '#fff7ea', tablier: '#e4574c', cBas: '#7a5a43', cPieds: '#3b3b46', yeux: '#5b8a4a', cils: 1, joues: 2, bouche: 'dents', tete: 'bandeau', cTete: '#fff7ea' } },
+  basile: { nom: 'Basile', voix: .7, x: RX - .9, z: RZ + 3.3, look: { genre: 'm', peau: '#9c6440', coupe: 'brosse', texture: 'crepu', cheveux: '#dcd8d2', cHaut: '#3f6ea8', tablier: '#ffce54', cBas: '#46607d', cPieds: '#7a5a43', yeux: '#3a2418', cils: 0, sourcil: 1.6, barbe: 'tout', lunettes: 'rondes', cLunettes: '#3b3b46' } },
 };
 const enseigne = (g, t, c, x, y, z, w) => { mesh(rbox(w, .95, .2, .16), c, x, y, z, g); const m = new THREE.MeshLambertMaterial(); m.map = tex(512, 128, k => { k.fillStyle = c; k.fillRect(0, 0, 512, 128); k.fillStyle = '#fff7ea'; k.font = '700 76px "Baloo 2", Nunito, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(t, 256, 70); }); mesh(new THREE.PlaneGeometry(w - .2, .8), m, x, y, z + .11, g, false); };
 function boutique(g, x, titre, mur, toit, store, dedans) { // façade tournée vers la rue

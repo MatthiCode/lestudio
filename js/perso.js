@@ -1,10 +1,10 @@
 // Création du personnage : réglages, aperçu en 3D et conversion vers un Character.
-import { Character, drawFace } from './character.js?v=17';
-import { CUTS } from './data.js?v=17';
-import { $, el } from './ui.js?v=17';
-import { ICON } from './icons.js?v=17';
-import { play, babble } from './audio.js?v=17';
-import { pick } from './util.js?v=17';
+import { Character, drawFace } from './character.js?v=18';
+import { CUTS } from './data.js?v=18';
+import { $, el } from './ui.js?v=18';
+import { ICON } from './icons.js?v=18';
+import { play, babble } from './audio.js?v=18';
+import { pick } from './util.js?v=18';
 
 const PEAUX = ['#fde3d3', '#f9d3b8', '#f3c39d', '#e8b48e', '#d69c70', '#bd7f54', '#9c6440', '#7d4c30', '#5f3823', '#472a1c'];
 const CHEVEUX = ['#17141a', '#2c1a14', '#4a2c1c', '#6b3f26', '#a4552c', '#c98a3c', '#e3c07a', '#f3e2b8', '#dcd8d2', '#e2604f', '#f08fb0', '#8d6bc4', '#3f7fc4', '#3fa08f'];
@@ -41,11 +41,10 @@ const BASE = {
   f: { coupe: 'carre', texture: 'ondule', cils: 1, sourcil: 1, joues: 1, voix: 1.05, barbe: 'non' },
   m: { coupe: 'texture', texture: 'lisse', cils: 0, sourcil: 1.6, joues: 0, voix: .68, barbe: 'non' },
 }, COUPES = { f: ['carre', 'plongeant', 'frange', 'long', 'longfrange', 'pixie', 'criniere', 'bol', 'mulet', 'afro'], m: ['texture', 'fade', 'brosse', 'ras', 'mulet', 'boucledessus', 'taper', 'afro', 'bol', 'longfrange'] };
-export const genre = p => p?.genre || (p?.barbe && p.barbe !== 'non' ? 'm' : 'f');
 // Un personnage venu d'ailleurs : on ne garde que des réglages qui existent vraiment.
 const COUPE_OK = k => typeof k === 'string' && Object.hasOwn(CUTS, k), teintes = [...PEAUX, ...CHEVEUX, ...YEUX, ...TISSUS, ...ONGLETS.Accessoires.find(o => o[0] === 'cLunettes')[2]];
 export function valide(p) {
-  const q = p && typeof p === 'object' ? p : {}, o = { ...DEFAUT, nom: q.nom, genre: genre(q) }; if (COUPE_OK(q.coupe)) o.coupe = q.coupe; if (q.tablier === null) o.tablier = null;
+  const q = p && typeof p === 'object' ? p : {}, o = { ...DEFAUT, nom: q.nom, genre: null }; if (COUPE_OK(q.coupe)) o.coupe = q.coupe; if (q.tablier === null) o.tablier = null;
   for (const k in DEFAUT) if (G[k] ? G[k].some(([v]) => v === q[k]) : teintes.includes(q[k])) o[k] = q[k];
   return o;
 }
@@ -73,15 +72,16 @@ export class Createur {
   }
   // Renvoie le personnage choisi, ou null si on annule.
   ouvrir(perso, premier) {
-    this.p = { ...DEFAUT, ...perso, genre: genre(perso) }; this.ouvert = true; $('perso').hidden = false; $('perso-annuler').hidden = premier; $('perso-nom').value = this.p.nom; $('perso-titre').textContent = 'Ton personnage';
+    this.p = { ...DEFAUT, ...perso, genre: perso ? perso.genre || null : 'f' }; this.corps = false; this.ouvert = true; $('perso').hidden = false; $('perso-annuler').hidden = premier; $('perso-nom').value = this.p.nom; $('perso-titre').textContent = 'Ton personnage';
     this.file = Object.keys(CUTS).filter(k => !this.vues[k]); this.refaire(); this.show('Visage'); return new Promise(r => { this.rendre = r; });
   }
   finir(p) { if (!this.ouvert) return; this.ouvert = false; if (p) p.nom = p.nom || 'Alex'; this.rendre(p); }
   fermer() { $('perso').hidden = true; this.at.finPose(); this.c?.dispose(); this.c = null; this.modele?.dispose(); this.modele = null; }
-  refaire() { const old = this.c; this.c = creer(this.p); if (old) { this.c.t = old.t; old.dispose(); } this.at.pose(this.c, this.tab !== 'Tenue'); }
+  refaire() { const old = this.c; this.c = creer(this.p); if (old) { this.c.t = old.t; old.dispose(); } this.at.pose(this.c, this.pres()); }
+  pres() { return this.tab !== 'Tenue' && !this.corps; } // de près pour le visage, en entier pour la tenue et la silhouette
 
   show(k) {
-    const box = $('perso-choix'), haut = this.tab === k ? box.scrollTop : 0; this.tab = k; this.at.pose(this.c, k !== 'Tenue');
+    const box = $('perso-choix'), haut = this.tab === k ? box.scrollTop : 0; if (k !== this.tab) this.corps = false; this.tab = k; this.at.pose(this.c, this.pres());
     [...$('perso-onglets').children].forEach(b => { b.setAttribute('aria-pressed', b.textContent === k); if (b.textContent === k) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
     box.replaceChildren(...ONGLETS[k].filter(([c]) => (c !== 'cTete' || this.p.tete !== 'rien') && (c !== 'cLunettes' || this.p.lunettes !== 'non')).map(([cle, titre, genre]) => {
       const s = el('section'), r = el('div', 'options'); s.append(el('h3', '', titre), r); const p = this.p;
@@ -94,12 +94,12 @@ export class Createur {
     })); box.scrollTop = haut;
   }
   choisir(cle, v) {
-    if (cle === 'genre' && v !== this.p.genre) { const a = BASE[this.p.genre], b = BASE[v]; for (const k in b) if (this.p[k] === a[k]) this.p[k] = b[k]; }
-    this.p[cle] = v; play('pop'); if (cle === 'voix') { [...'bonjour'].forEach((c, i) => setTimeout(() => babble(c, v), i * 80)); this.c.talk = .6; } else this.refaire(); this.show(this.tab);
+    if (cle === 'genre' && v !== this.p.genre) { const b = BASE[v], a = BASE[this.p.genre] || BASE[v === 'm' ? 'f' : 'm']; for (const k in b) if (this.p[k] === a[k]) this.p[k] = b[k]; }
+    this.p[cle] = v; this.corps = cle === 'genre'; play('pop'); if (cle === 'voix') { [...'bonjour'].forEach((c, i) => setTimeout(() => babble(c, v), i * 80)); this.c.talk = .6; } else this.refaire(); this.show(this.tab);
   }
   hasard() {
-    const p = this.p; for (const s of Object.values(ONGLETS)) for (const [cle, , g] of s) if (cle !== 'voix' && cle !== 'genre') p[cle] = Array.isArray(g) ? pick(g) : g === 'coupe' ? pick(COUPES[p.genre]) : pick(G[cle])[0];
-    if (Math.random() < .6) p.tete = 'rien'; if (Math.random() < .6) p.lunettes = 'non'; if (p.genre === 'f' || Math.random() < .5) p.barbe = 'non'; if (p.genre === 'm' && ['jupe', 'robe'].includes(p.bas)) p.bas = 'pantalon'; p.cils = p.genre === 'f' ? 1 : 0; if (Math.random() < .5) p.cheveux = pick(CHEVEUX.slice(0, 9)); play('goutte'); this.refaire(); this.show(this.tab);
+    const p = this.p; for (const s of Object.values(ONGLETS)) for (const [cle, , g] of s) if (cle !== 'voix' && cle !== 'genre') p[cle] = Array.isArray(g) ? pick(g) : g === 'coupe' ? pick(COUPES[p.genre] || Object.keys(CUTS)) : pick(G[cle])[0];
+    if (Math.random() < .6) p.tete = 'rien'; if (Math.random() < .6) p.lunettes = 'non'; if (p.genre !== 'm' && p.genre || Math.random() < .5) p.barbe = 'non'; if (p.genre === 'm' && ['jupe', 'robe'].includes(p.bas)) p.bas = 'pantalon'; if (p.genre) p.cils = p.genre === 'f' ? 1 : 0; if (Math.random() < .5) p.cheveux = pick(CHEVEUX.slice(0, 9)); play('goutte'); this.refaire(); this.show(this.tab);
   }
   // Vignettes des coupes : une par image affichée, pour ne jamais bloquer l'écran.
   update() {

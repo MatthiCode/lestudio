@@ -1,13 +1,13 @@
 // Les visites : une île tient dans un code, qu'on envoie à un ami. Ici, on écrit ce code, on le relit
 // (sans jamais lui faire confiance : il vient de l'extérieur), et on anime l'ami qui nous reçoit.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph, tex } from './world.js?v=17';
-import { build } from './piece.js?v=17';
-import { BOISERIES, BOIS_POSTE, CADRES, M, MURS, SOLS, STAND, TOITS } from './meubles.js?v=17';
-import { EQUIPE } from './equipe.js?v=17';
-import { ETAGES, TOILES } from './etages.js?v=17';
-import { creer, valide } from './perso.js?v=17';
-import { obstacle, oter, PLAGE, QUAI } from './terrain.js?v=17';
+import { mesh, rbox, cyl, sph, tex } from './world.js?v=18';
+import { build } from './piece.js?v=18';
+import { BOISERIES, BOIS_POSTE, CADRES, M, MURS, SOLS, STAND, TOITS } from './meubles.js?v=18';
+import { EQUIPE } from './equipe.js?v=18';
+import { ETAGES, TOILES } from './etages.js?v=18';
+import { creer, valide } from './perso.js?v=18';
+import { obstacle, oter, PLAGE, QUAI } from './terrain.js?v=18';
 
 const TETE = 'LS1', BRUT = 'LS0', LONG = 24000, SITE = 'https://matthicode.github.io/lestudio/';
 const POSTES = ['bac', 'poste1', 'banquette', 'comptoir'];

@@ -1,8 +1,8 @@
 // Le paysage de l'île : le sol peint d'après la forme du terrain, la mer et la rivière, les arbres et les fleurs.
 import * as THREE from '../vendor/three.module.min.js';
-import { cyl, mesh, sph, tex } from './world.js?v=17';
-import { CADRE, cote, dCote, dRive, dSente, graine, haut, heurte, MER, obstacle, oter, pente, PLACES, PONTS, rive, sente, sol } from './terrain.js?v=17';
-import { seeded } from './util.js?v=17';
+import { cyl, mesh, sph, tex } from './world.js?v=18';
+import { CADRE, cote, dCote, dRive, dSente, graine, haut, heurte, MER, obstacle, oter, pente, PLACES, PONTS, rive, sente, sol } from './terrain.js?v=18';
+import { seeded } from './util.js?v=18';
 
 // Ce qui cache le joueur s'efface en pointillé autour de lui.
 const qui = { value: new THREE.Vector3() }, heureEau = { value: 0 };

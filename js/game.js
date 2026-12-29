@@ -1,31 +1,31 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
 const { PLACES, QUAI } = I;
-import { preparerBarbe } from './barbe.js?v=17';
-import { Character } from './character.js?v=17';
-import { buildWorld } from './world.js?v=17';
-import { Room, PORTE } from './piece.js?v=17';
-import { DecoMode } from './deco.js?v=17';
-import { Createur, creer } from './perso.js?v=17';
-import { installation } from './installer.js?v=17';
-import { EQUIPE, Equipe, places } from './equipe.js?v=17';
-import { AMELIO, DEPART, M, MURS, SOLS, tile } from './meubles.js?v=17';
-import { Atelier } from './atelier.js?v=17';
-import { Village, VENDEURS, DEVANT, PANNEAU, RUE } from './village.js?v=17';
-import { Carte } from './carte.js?v=17';
-import { suivreQui } from './nature.js?v=17';
-import * as I from './terrain.js?v=17';
-import { Maison, MAISON0, TRAVAUX } from './maison.js?v=17';
-import { ETAGES, TOILES, CIEL, dessinCiel, PECHE, INGREDIENTS, POTIONS, EFFETS, melange, niveaux } from './etages.js?v=17';
-import { de, ecrire, extraire, Hote, identifiant, lien, relire } from './ile.js?v=17';
-import { Manette } from './manette.js?v=17';
-import { Clavier } from './clavier.js?v=17';
-import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict, BARBES, PIGMENTS, RESERVE, DOSES, manque, doses } from './data.js?v=17';
-import * as T from './textes.js?v=17';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=17';
-import { ICON } from './icons.js?v=17';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=17';
-import { clamp, couche, lerp, rand, reduceMotion } from './util.js?v=17';
+import { preparerBarbe } from './barbe.js?v=18';
+import { Character } from './character.js?v=18';
+import { buildWorld } from './world.js?v=18';
+import { Room, PORTE } from './piece.js?v=18';
+import { DecoMode } from './deco.js?v=18';
+import { Createur, creer } from './perso.js?v=18';
+import { installation } from './installer.js?v=18';
+import { EQUIPE, Equipe, places } from './equipe.js?v=18';
+import { AMELIO, DEPART, M, MURS, SOLS, tile } from './meubles.js?v=18';
+import { Atelier } from './atelier.js?v=18';
+import { Village, VENDEURS, DEVANT, PANNEAU, RUE } from './village.js?v=18';
+import { Carte } from './carte.js?v=18';
+import { suivreQui } from './nature.js?v=18';
+import * as I from './terrain.js?v=18';
+import { Maison, MAISON0, TRAVAUX } from './maison.js?v=18';
+import { ETAGES, TOILES, CIEL, dessinCiel, PECHE, INGREDIENTS, POTIONS, EFFETS, melange, niveaux } from './etages.js?v=18';
+import { de, ecrire, extraire, Hote, identifiant, lien, relire } from './ile.js?v=18';
+import { Manette } from './manette.js?v=18';
+import { Clavier } from './clavier.js?v=18';
+import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict, BARBES, PIGMENTS, RESERVE, DOSES, manque, doses } from './data.js?v=18';
+import * as T from './textes.js?v=18';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=18';
+import { ICON } from './icons.js?v=18';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=18';
+import { clamp, couche, lerp, rand, reduceMotion } from './util.js?v=18';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Anciennes parties : l'album dit qui est déjà venu.
@@ -212,7 +212,7 @@ async function regler(c) {
 
 // ---- Journée
 function startDay() {
-  lever();   clients.slice().forEach(c => c.remove()); queue = makeDay(save.day, (save.deco.taille || 0) + (equipe.gens.length > 1 ? 1 : 0) + (save.affiche ? 1 : 0)); fini = false; soir = null; save.affiche = 0; if (!save.vuPigments) { save.vuPigments = 1; if (save.day > 1) setTimeout(() => toast('Nouveau : tes couleurs se font avec les fleurs de l\'île', 'bien'), 3200); }
+  lever();   clients.slice().forEach(c => c.remove()); queue = makeDay(save.day, (save.deco.taille || 0) + (equipe.gens.length > 1 ? 1 : 0) + (save.affiche ? 1 : 0)); fini = false; soir = null; save.affiche = 0; if (save.perso && !save.perso.genre && !save.vuGenre) { save.vuGenre = 1; setTimeout(() => toast('Nouveau : choisis homme ou femme dans ton personnage', 'bien'), 7200); } if (!save.vuPigments) { save.vuPigments = 1; if (save.day > 1) setTimeout(() => toast('Nouveau : tes couleurs se font avec les fleurs de l\'île', 'bien'), 3200); }
   for (const id of save.invites || []) { const c = CLIENTS.find(x => x.id === id); if (c && !queue.some(o => o.client === c)) queue.push(commande(c)); } save.invites = []; store(); village.jour(save.day, queue.map(o => o.client), save.cueillies?.j === save.day ? save.cueillies.l : []); equipe.replacer(); total = queue.length; results = []; spawnIn = .3; mode = 'salon'; hud(true); tickets(); nommerIle();
   const [px, pz] = room.path(.4, 1.6, .4, 1.6).at(-1); me.group.position.set(px, 0, pz); me.group.rotation.y = 0; toast(`Jour ${save.day} : ${total} clients`);
 }

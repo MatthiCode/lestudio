@@ -14,7 +14,7 @@ On accueille des clients, on écoute leur demande et on les coiffe **mèche par 
 
 Quand c'est fini, le client va **payer à la caisse**. La journée avance avec les clients : matin, fin d'après-midi dorée, puis la **nuit**.
 
-On crée son **personnage** : homme ou femme, visage, yeux, coupe, tenue, accessoires, voix et prénom.
+On crée son **personnage** : homme ou femme (carrure, taille, mâchoire et traits différents), visage, yeux, coupe, tenue, accessoires, voix et prénom.
 
 Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Chaque **poste de coiffure** se compose pièce par pièce : miroir, cadre, lumières, meuble, bois, siège, objets. Le salon a aussi son nom, à choisir. Un bouton annule le dernier changement. Plus la déco est variée, plus les pourboires montent.
 

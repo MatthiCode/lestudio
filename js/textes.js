@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS, PERMS, BARBES } from './data.js?v=17';
+import { CUTS, PERMS, BARBES } from './data.js?v=18';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {

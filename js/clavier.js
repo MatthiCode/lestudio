@@ -1,6 +1,6 @@
 // Tout le jeu au clavier : menus, déplacements, soins. L'aide des touches n'apparaît que si
 // on se sert du clavier, et disparaît dès qu'on touche l'écran ou qu'on clique.
-import { $, el, dialogOpen, nextDialog } from './ui.js?v=17';
+import { $, el, dialogOpen, nextDialog } from './ui.js?v=18';
 
 const NOMS = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas', ' ': 'action', Enter: 'entree', Escape: 'retour', Backspace: 'retour' };
 const LIBRE = { q: 'x1', a: 'x1', d: 'x2', z: 'y1', w: 'y1', s: 'y2' };

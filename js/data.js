@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=17';
+import { lin, pick, shuffle, clamp } from './util.js?v=18';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -106,29 +106,29 @@ export const PERMS = {
 export const BIGOUDIS = [{ name: 'Gros', dit: 'gros bigoudis roses', color: '#ef8fa6', r: .17 }, { name: 'Moyens', dit: 'bigoudis moyens, les jaunes', color: '#f2b632', r: .13 }, { name: 'Petits', dit: 'petits bigoudis bleus', color: '#5aa9d6', r: .095 }];
 
 export const CLIENTS = [
-  { id: 'rose', name: 'Rose', skin: '#f7cfb2', hair: '#6b3f26', curl: 0, eyes: '#5b8a4a', lashes: 1, robe: 1, top: '#f08a9b', bottom: '#fff4e0', shoes: '#b5485e', pitch: 1.25, cuts: ['carre', 'frange', 'plongeant', 'long', 'criniere'],
+  { id: 'rose', genre: 'f', name: 'Rose', skin: '#f7cfb2', hair: '#6b3f26', curl: 0, eyes: '#5b8a4a', lashes: 1, robe: 1, top: '#f08a9b', bottom: '#fff4e0', shoes: '#b5485e', pitch: 1.25, cuts: ['carre', 'frange', 'plongeant', 'long', 'criniere'],
     hello: 'Coucou ! J\'ouvre une petite librairie demain, il me faut une tête de libraire chic.', bye: 'Je file ranger mes romans. À bientôt !' },
-  { id: 'malik', name: 'Malik', skin: '#8a5636', hair: '#1d1512', curl: .3, coil: 1, eyes: '#3a2418', top: '#ffce54', bottom: '#3f6ea8', shoes: '#ffffff', pitch: .8, cuts: ['taper', 'afro'],
+  { id: 'malik', genre: 'm', name: 'Malik', skin: '#8a5636', hair: '#1d1512', curl: .3, coil: 1, eyes: '#3a2418', top: '#ffce54', bottom: '#3f6ea8', shoes: '#ffffff', pitch: .8, cuts: ['taper', 'afro'],
     hello: 'Salut chef ! J\'ai un match ce soir. Si je perds, je veux au moins perdre bien coiffé.', bye: 'Trop frais ! Je te garde une place dans les gradins.' },
-  { id: 'ines', name: 'Inès', skin: '#dba479', hair: '#2c1a14', curl: .95, eyes: '#4b2e1c', lashes: 1, top: '#4fb6a8', bottom: '#e9eef2', shoes: '#ef7d57', pitch: 1.1, cuts: ['long', 'plongeant', 'longfrange', 'criniere'],
+  { id: 'ines', genre: 'f', name: 'Inès', skin: '#dba479', hair: '#2c1a14', curl: .95, eyes: '#4b2e1c', lashes: 1, top: '#4fb6a8', bottom: '#e9eef2', shoes: '#ef7d57', pitch: 1.1, cuts: ['long', 'plongeant', 'longfrange', 'criniere'],
     hello: 'Bonjour ! Ma sœur se marie et j\'ai promis d\'être « raisonnable ». On change tout ?', bye: 'Ma sœur va être jalouse. Merci, merci !' },
-  { id: 'theo', name: 'Théo', skin: '#fbdcc4', hair: '#c98a3c', curl: .35, eyes: '#4a7fb5', top: '#7aa95c', bottom: '#7a5a43', shoes: '#4b3a2e', glasses: '#3b3b46', pitch: .95, cuts: ['texture', 'fade', 'mulet', 'boucledessus', 'brosse', 'bol'],
+  { id: 'theo', genre: 'm', name: 'Théo', skin: '#fbdcc4', hair: '#c98a3c', curl: .35, eyes: '#4a7fb5', top: '#7aa95c', bottom: '#7a5a43', shoes: '#4b3a2e', glasses: '#3b3b46', pitch: .95, cuts: ['texture', 'fade', 'mulet', 'boucledessus', 'brosse', 'bol'],
     hello: 'Euh, bonjour. J\'ai essayé de me couper les cheveux tout seul. On n\'en parle pas.', bye: 'Promis, je ne touche plus jamais à une paire de ciseaux.' },
-  { id: 'mei', name: 'Mei', skin: '#f6d2ac', hair: '#17141a', curl: 0, eyes: '#2f2320', lashes: 1, robe: 1, top: '#7d6bc4', bottom: '#ffffff', shoes: '#3d3560', pitch: 1.3, cuts: ['frange', 'longfrange', 'plongeant', 'pixie', 'criniere'],
+  { id: 'mei', genre: 'f', name: 'Mei', skin: '#f6d2ac', hair: '#17141a', curl: 0, eyes: '#2f2320', lashes: 1, robe: 1, top: '#7d6bc4', bottom: '#ffffff', shoes: '#3d3560', pitch: 1.3, cuts: ['frange', 'longfrange', 'plongeant', 'pixie', 'criniere'],
     hello: 'Hello ! Je dessine des BD et mon héroïne a une plus belle coupe que moi. C\'est injuste.', bye: 'Je vais la redessiner avec cette coupe !' },
-  { id: 'gerard', name: 'Papi Gérard', skin: '#f2c3a5', hair: '#dcd8d2', curl: .15, eyes: '#5d7f9c', top: '#b2553f', bottom: '#5c6470', shoes: '#3a2c24', barbe: 'moustache', barbes: ['moustache', 'guidon', 'rase', 'bouc'], glasses: '#a8823a', pitch: .62, cuts: ['brosse', 'ras', 'bol'],
+  { id: 'gerard', genre: 'm', name: 'Papi Gérard', skin: '#f2c3a5', hair: '#dcd8d2', curl: .15, eyes: '#5d7f9c', top: '#b2553f', bottom: '#5c6470', shoes: '#3a2c24', barbe: 'moustache', barbes: ['moustache', 'guidon', 'rase', 'bouc'], glasses: '#a8823a', pitch: .62, cuts: ['brosse', 'ras', 'bol'],
     hello: 'Bonjour mon petit. Comme d\'habitude ! Ah, c\'est la première fois que je viens ? Comme d\'habitude quand même.', bye: 'Ça me rajeunit de vingt ans. Il en reste encore soixante.' },
-  { id: 'awa', name: 'Awa', skin: '#6b4129', hair: '#241713', curl: .5, coil: 1, eyes: '#2b1a12', lashes: 1, robe: 1, top: '#ff8c42', bottom: '#2f8f83', shoes: '#ffd166', pitch: 1.05, cuts: ['afro', 'taper'],
+  { id: 'awa', genre: 'f', name: 'Awa', skin: '#6b4129', hair: '#241713', curl: .5, coil: 1, eyes: '#2b1a12', lashes: 1, robe: 1, top: '#ff8c42', bottom: '#2f8f83', shoes: '#ffd166', pitch: 1.05, cuts: ['afro', 'taper'],
     hello: 'Coucou ! Je chante au kiosque samedi. Ma coiffure doit s\'entendre jusqu\'au dernier rang !', bye: 'Tu viens samedi, hein ? Je te dédie une chanson.' },
-  { id: 'bruno', name: 'Bruno', skin: '#e8b48e', hair: '#4a2c1c', curl: .2, eyes: '#4d5a36', top: '#5a7fb0', bottom: '#2f3a4c', shoes: '#6b4a33', barbe: 'courte', barbes: ['courte', 'degradee', 'collier', 'trois', 'bouc'], pitch: .58, cuts: ['texture', 'fade', 'ras', 'mulet', 'boucledessus'],
+  { id: 'bruno', genre: 'm', name: 'Bruno', skin: '#e8b48e', hair: '#4a2c1c', curl: .2, eyes: '#4d5a36', top: '#5a7fb0', bottom: '#2f3a4c', shoes: '#6b4a33', barbe: 'courte', barbes: ['courte', 'degradee', 'collier', 'trois', 'bouc'], pitch: .58, cuts: ['texture', 'fade', 'ras', 'mulet', 'boucledessus'],
     hello: 'Bonjour. Je suis boulanger. J\'ai de la farine dans les cheveux depuis 2009.', bye: 'Demain, je t\'apporte des croissants. Sans cheveux dedans.' },
   { id: 'lina', name: 'Lina', skin: '#f3c8a0', hair: '#a4552c', curl: .6, eyes: '#6a8f3f', lashes: 1, top: '#f5e05e', bottom: '#5f86c9', shoes: '#e4574c', pitch: 1.45, cuts: ['carre', 'long', 'frange', 'pixie', 'criniere'],
     hello: 'Bonjour bonjour ! J\'ai fait la sieste dans un tas de feuilles. Ça se voit beaucoup ?', bye: 'Plus une seule feuille ! Enfin, je crois.' },
-  { id: 'camille', name: 'Camille', skin: '#fce0cf', hair: '#e3c07a', curl: 0, eyes: '#4f93a8', lashes: 1, top: '#e8eef5', bottom: '#d9667b', shoes: '#3f4a63', pitch: 1, cuts: ['plongeant', 'pixie', 'carre', 'mulet', 'criniere'],
+  { id: 'camille', genre: 'f', name: 'Camille', skin: '#fce0cf', hair: '#e3c07a', curl: 0, eyes: '#4f93a8', lashes: 1, top: '#e8eef5', bottom: '#d9667b', shoes: '#3f4a63', pitch: 1, cuts: ['plongeant', 'pixie', 'carre', 'mulet', 'criniere'],
     hello: 'Bonjour ! Nouveau travail, nouvel appartement, même tête depuis dix ans. Aide-moi.', bye: 'Je me reconnais à peine, et c\'est parfait.' },
-  { id: 'samir', name: 'Samir', skin: '#b87a50', hair: '#1d1512', curl: .6, eyes: '#3a2418', top: '#c8643c', bottom: '#5c6470', shoes: '#8a5a3c', barbe: 'longue', barbes: ['longue', 'degradee', 'courte', 'trois'], pitch: .66, cuts: ['fade', 'texture', 'boucledessus', 'brosse'],
+  { id: 'samir', genre: 'm', name: 'Samir', skin: '#b87a50', hair: '#1d1512', curl: .6, eyes: '#3a2418', top: '#c8643c', bottom: '#5c6470', shoes: '#8a5a3c', barbe: 'longue', barbes: ['longue', 'degradee', 'courte', 'trois'], pitch: .66, cuts: ['fade', 'texture', 'boucledessus', 'brosse'],
     hello: 'Bonjour ! Je suis potier. Il y a sûrement un peu d\'argile dans ma barbe. Et une petite cuillère.', bye: 'Je te ferai un bol. Un vrai, pas la coupe.' },
-  { id: 'anton', name: 'Anton', skin: '#f9d8c4', hair: '#c4572a', curl: .1, eyes: '#4f93a8', top: '#3f6ea8', bottom: '#2f3a4c', shoes: '#3b3b46', barbe: 'guidon', barbes: ['guidon', 'moustache', 'collier', 'rase'], pitch: .74, cuts: ['brosse', 'fade', 'mulet', 'ras'],
+  { id: 'anton', genre: 'm', name: 'Anton', skin: '#f9d8c4', hair: '#c4572a', curl: .1, eyes: '#4f93a8', top: '#3f6ea8', bottom: '#2f3a4c', shoes: '#3b3b46', barbe: 'guidon', barbes: ['guidon', 'moustache', 'collier', 'rase'], pitch: .74, cuts: ['brosse', 'fade', 'mulet', 'ras'],
     hello: 'Bonjour ! Le facteur, c\'est moi. Par grand vent, ma moustache arrive avant le courrier.', bye: 'Je note ton adresse : tu auras ton courrier en premier !' },
 ];
 

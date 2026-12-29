@@ -1,14 +1,14 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=17';
-import { CUTS, PIGMENTS, manque, doses, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=17';
-import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=17';
-import { Techniques } from './techniques.js?v=17';
-import { $, el, icon, toast, wait } from './ui.js?v=17';
-import { toolSvg } from './icons.js?v=17';
-import { play, loop, stopLoops } from './audio.js?v=17';
-import { permanente } from './permanente.js?v=17';
-import { barbier } from './barbe.js?v=17';
+import { BINS, GUARDS, MAXL } from './hair.js?v=18';
+import { CUTS, PIGMENTS, manque, doses, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=18';
+import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=18';
+import { Techniques } from './techniques.js?v=18';
+import { $, el, icon, toast, wait } from './ui.js?v=18';
+import { toolSvg } from './icons.js?v=18';
+import { play, loop, stopLoops } from './audio.js?v=18';
+import { permanente } from './permanente.js?v=18';
+import { barbier } from './barbe.js?v=18';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -138,7 +138,7 @@ export class Atelier {
 
   enter(actor, cape = true) {
     this.actor = actor; this.hair = actor.hair; this.fin = 1; this.home = { parent: actor.group.parent, p: actor.group.position.clone(), r: actor.group.rotation.y, s: actor.group.scale.x, pose: actor.pose };
-    actor.group.position.set(0, -HEAD, 0); actor.group.rotation.y = 0; actor.group.scale.setScalar(1); this.scene.add(actor.group); actor.pose = 'debout'; actor.walk = 0; actor.setCape(cape);
+    actor.group.position.set(0, -actor.tete, 0); actor.group.rotation.y = 0; actor.group.scale.setScalar(1); this.scene.add(actor.group); actor.pose = 'debout'; actor.walk = 0; actor.setCape(cape);
     actor.body.position.y = 0; actor.head.rotation.z = 0; actor.body.scale.y = 1; this.yaw = this.yawT = this.pitch = this.pitchT = 0; this.zoom = this.zoomT = 1; this.pan = [0, 0]; this.panT = [0, 0]; this.dernier = null; this.bornes(); this.cadrer(); this.active = true; this.locked = false; this.wide = false; this.fit = this.smoothFit = null; this.bits.clear(); this.drops.clear();
   }
   leave() {
@@ -364,7 +364,7 @@ export class Atelier {
   }
 
   // --- Écran de création du personnage : aperçu qu'on fait tourner au doigt
-  pose(actor, pres) { this.actor = actor; this.hair = actor.hair; actor.group.position.set(0, -HEAD, 0); this.scene.add(actor.group); this.pres = pres; if (!this.creation) { this.creation = this.wide = this.active = true; this.locked = this.party = false; this.yaw = this.yawT = 0; this.cadre = null; this.setTool(null); this.bits.clear(); this.drops.clear(); if (this.foam) this.foam.visible = false; } }
+  pose(actor, pres) { this.actor = actor; this.hair = actor.hair; actor.group.position.set(0, -actor.tete, 0); this.scene.add(actor.group); this.pres = pres; if (!this.creation) { this.creation = this.wide = this.active = true; this.locked = this.party = false; this.yaw = this.yawT = 0; this.cadre = null; this.setTool(null); this.bits.clear(); this.drops.clear(); if (this.foam) this.foam.visible = false; } }
   finPose() { this.creation = this.wide = this.active = false; this.cadre = null; this.actor.group.removeFromParent(); }
 
   // --- Photo finale

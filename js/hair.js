@@ -1,9 +1,22 @@
 // Moteur de cheveux : ~400 mèches indépendantes, chacune avec sa longueur, sa boucle,
 // sa couleur, son humidité et sa mousse. Tous les soins du salon modifient ces valeurs.
 import * as THREE from '../vendor/three.module.min.js';
-import { clamp, lerp, smooth, seeded, lin } from './util.js?v=17';
+import { clamp, lerp, smooth, seeded, lin } from './util.js?v=18';
 
 export const E = [1.06, 0.98, 1.0];      // demi-axes du crâne
+// Le bas du visage : mâchoire large et menton carré pour un homme, menton fin pour une femme. L'arrière du crâne ne bouge pas.
+export function galbe(g, x, y, z) {
+  const f = smooth(-.35, .4, z); if (g === 'm') return [x * (1 + .14 * f * smooth(-.02, -.5, y)), y - .05 * f * smooth(-.5, -.9, y), z + .08 * f * smooth(-.5, -.85, y)];
+  if (g === 'f') return [x * (1 - .17 * f * smooth(-.08, -.75, y)), y - .05 * f * smooth(-.65, -1, y), z]; return [x, y, z];
+}
+// Applique ce galbe à une boule (rayon 1), et recalcule les normales sans marquer de couture.
+export function galber(geo, g) {
+  if (!g) return geo; const p = geo.attributes.position, n = geo.attributes.normal, e = .01;
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i), p.getY(i), p.getZ(i)], r = Math.hypot(...v), u = v.map(c => c / r), a = Math.abs(u[1]) < .9 ? [0, 1, 0] : [1, 0, 0], croix = (s, t) => [s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]], t1 = croix(a, u), t2 = croix(u, t1), en = t => galbe(g, ...u.map((c, k) => c + t[k] * e)), o = galbe(g, ...u), d = t => en(t).map((c, k) => c - o[k]), q = croix(d(t1), d(t2)), l = Math.hypot(...q) || 1;
+    p.setXYZ(i, o[0] * r, o[1] * r, o[2] * r); n.setXYZ(i, q[0] / l, q[1] / l, q[2] / l);
+  } return geo;
+}
 export const MAXL = 2.8;                 // longueur maximale
 export const GUARDS = [                  // sabots de tondeuse
   { len: 0, color: '#6f8fb8', name: 'À blanc' },
@@ -67,7 +80,7 @@ const RING_COS = [], RING_SIN = [];
 for (let k = 0; k < SIDES; k++) { RING_COS.push(Math.cos(k / SIDES * 6.2832)); RING_SIN.push(Math.sin(k / SIDES * 6.2832)); }
 
 export class Hair {
-  constructor({ color, skin, curl = 0, coil = 0 }, K = CHEVEUX) {
+  constructor({ color, skin, curl = 0, coil = 0, genre = null }, K = CHEVEUX) {
     const COUNT = this.n = K.racines.length; this.K = K; this.R = K.racines; this.ds = K.ds;
     this.base = lin(color); this.skin = lin(skin);
     const f = (v = 0, k = 1) => new Float32Array(COUNT * k).fill(v);
@@ -93,8 +106,12 @@ export class Hair {
     this.cap.castShadow = !K.voile; if (K.voile) this.cap.renderOrder = 1;
 
     this.group = new THREE.Group(); this.group.add(this.mesh, this.cap);
+    this.genre = genre; if (genre) { const p = cg.attributes.position, v = [0, 0, 0]; for (let i = 0; i < p.count; i++) { v[0] = p.getX(i); v[1] = p.getY(i); v[2] = p.getZ(i); this.suivre(v); p.setXYZ(i, ...v); } }
     this.setStyle({});
   }
+  // Cheveux et barbe suivent la forme du visage.
+  suivre(v) { const x = v[0] / E[0], y = v[1] / E[1], z = v[2] / E[2], l = Math.hypot(x, y, z) || 1, q = galbe(this.genre, x / l, y / l, z / l); v[0] += (q[0] - x / l) * E[0]; v[1] += (q[1] - y / l) * E[1]; v[2] += (q[2] - z / l) * E[2]; }
+  galberMeche(i) { const P = this.path, v = this._v ||= [0, 0, 0]; for (let j = 0, q = i * PS * 3; j < PS; j++, q += 3) { v[0] = P[q]; v[1] = P[q + 1]; v[2] = P[q + 2]; this.suivre(v); P[q] = v[0]; P[q + 1] = v[1]; P[q + 2] = v[2]; } }
 
   dispose() { this.geo.dispose(); this.cap.geometry.dispose(); this.mesh.material.dispose(); this.cap.material.dispose(); }
 
@@ -228,7 +245,7 @@ export class Hair {
   update(dt = 0) {
     this.time += dt;
     if (!this.any) return false;
-    for (let i = 0; i < this.n; i++) if (this.dirty[i]) { this.sim(i); this.build(i); this.dirty[i] = 0; }
+    for (let i = 0; i < this.n; i++) if (this.dirty[i]) { this.sim(i); if (this.genre) this.galberMeche(i); this.build(i); this.dirty[i] = 0; }
     for (const k of ['position', 'normal', 'color']) this.geo.attributes[k].needsUpdate = true;
     this.buildCap(); this.any = false;
     return true;
@@ -242,7 +259,7 @@ export class Hair {
     this.setStyle(cut.style);
     const p = [0, 0, 0];
     for (let i = 0; i < this.n; i++) {
-      this.len[i] = MAXL; this.sim(i);
+      this.len[i] = MAXL; this.sim(i); if (this.genre) this.galberMeche(i);
       const [x, y, z] = this.R[i].n, spec = cut.zone(x, y, z, this.fringe[i]);
       if (spec.guard !== undefined) { this.tGuard[i] = spec.guard; this.tLen[i] = GUARDS[spec.guard].len; continue; }
       this.tGuard[i] = -1;

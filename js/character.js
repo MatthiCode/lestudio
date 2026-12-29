@@ -1,8 +1,8 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=17';
-import { Barbe } from './barbe.js?v=17';
-import { lerp } from './util.js?v=17';
+import { galber, Hair, E } from './hair.js?v=18';
+import { Barbe } from './barbe.js?v=18';
+import { lerp } from './util.js?v=18';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -13,6 +13,12 @@ function motif(k, c) {
 }
 
 const EYES = { rond: [27, 44], amande: [31, 34, 0, .2], grand: [32, 53], point: [15, 25], calme: [30, 42, .3] };
+// Des lèvres dessinées : un trait plein et rosé, puis la ligne du sourire.
+function levres(ctx, cx, my, k) {
+  const p = new Path2D(); if (k === 'chat') { p.moveTo(cx - 30, my - 5); p.quadraticCurveTo(cx - 17, my + 14, cx, my); p.quadraticCurveTo(cx + 17, my + 14, cx + 30, my - 5); } else if (k === 'coin') { p.moveTo(cx - 20, my + 5); p.quadraticCurveTo(cx + 12, my + 14, cx + 28, my - 8); } else { p.moveTo(cx - 25, my - 3); p.quadraticCurveTo(cx, my + 16, cx + 25, my - 3); }
+  ctx.fillStyle = '#d4596a'; const y = k === 'coin' ? my + 5 : my + 3; ctx.beginPath(); ctx.moveTo(cx - 27, my - 1); ctx.quadraticCurveTo(cx - 12, y - 12, cx, y - 5); ctx.quadraticCurveTo(cx + 12, y - 12, cx + 27, my - 1); ctx.quadraticCurveTo(cx, y + 34, cx - 27, my - 1); ctx.fill(); ctx.strokeStyle = '#7a2f2a'; ctx.lineWidth = 6; ctx.stroke(p);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx, y + 13, 8, 2.6, 0, 0, 7); ctx.fill();
+}
 export function drawFace(ctx, o, mood, blink, talk) {
   const W = 512; ctx.clearRect(0, 0, W, W);
   const cx = 256, ey = 262, dx = 94;
@@ -53,8 +59,8 @@ export function drawFace(ctx, o, mood, blink, talk) {
     }
     // Sourcils
     const up = mood === 'surprise' ? -16 : 0, tilt = mood === 'triste' ? 14 : mood === 'surprise' ? 2 : -4;
-    ctx.strokeStyle = o.brow; ctx.lineWidth = 11 * (o.sourcil || 1); ctx.beginPath();
-    ctx.moveTo(x - s * 24, 188 + up - tilt); ctx.quadraticCurveTo(x, 176 + up, x + s * 26, 190 + up + tilt * .5); ctx.stroke();
+    const m = o.genre === 'm', bas = m ? 9 : o.genre === 'f' ? -5 : 0; ctx.strokeStyle = o.brow; ctx.lineWidth = 11 * (o.sourcil || 1) * (m ? 1.25 : o.genre === 'f' ? .85 : 1); ctx.beginPath();
+    ctx.moveTo(x - s * (m ? 30 : 24), 188 + up - tilt + bas); ctx.quadraticCurveTo(x, (m ? 182 : 174) + up + bas, x + s * (m ? 32 : 26), 190 + up + tilt * .5 + bas); ctx.stroke();
   }
   // Bouche
   const my = 372; ctx.strokeStyle = '#7a2f2a'; ctx.fillStyle = '#9c3a3a'; ctx.lineWidth = 9;
@@ -62,64 +68,71 @@ export function drawFace(ctx, o, mood, blink, talk) {
   else if (mood === 'joie') { ctx.beginPath(); ctx.moveTo(cx - 36, my - 8); ctx.quadraticCurveTo(cx, my - 2, cx + 36, my - 8); ctx.quadraticCurveTo(cx + 26, my + 32, cx, my + 32); ctx.quadraticCurveTo(cx - 26, my + 32, cx - 36, my - 8); ctx.fill(); ctx.fillStyle = '#f08484'; ctx.beginPath(); ctx.ellipse(cx, my + 23, 17, 8, 0, 0, 7); ctx.fill(); }
   else if (mood === 'surprise') { ctx.beginPath(); ctx.ellipse(cx, my + 6, 14, 18, 0, 0, 7); ctx.fill(); }
   else if (mood === 'triste') { ctx.beginPath(); ctx.moveTo(cx - 24, my + 12); ctx.quadraticCurveTo(cx, my - 14, cx + 24, my + 12); ctx.stroke(); }
+  else if (o.genre === 'f' && o.bouche !== 'dents') levres(ctx, cx, my, o.bouche);
   else if (o.bouche === 'chat') { ctx.beginPath(); ctx.moveTo(cx - 32, my - 6); ctx.quadraticCurveTo(cx - 18, my + 16, cx, my - 2); ctx.quadraticCurveTo(cx + 18, my + 16, cx + 32, my - 6); ctx.stroke(); }
   else if (o.bouche === 'coin') { ctx.beginPath(); ctx.moveTo(cx - 20, my + 5); ctx.quadraticCurveTo(cx + 12, my + 14, cx + 30, my - 10); ctx.stroke(); }
   else if (o.bouche === 'dents') { ctx.beginPath(); ctx.moveTo(cx - 34, my - 8); ctx.quadraticCurveTo(cx, my, cx + 34, my - 8); ctx.quadraticCurveTo(cx + 20, my + 24, cx, my + 24); ctx.quadraticCurveTo(cx - 20, my + 24, cx - 34, my - 8); ctx.fillStyle = '#fffdf8'; ctx.fill(); ctx.lineWidth = 7; ctx.stroke(); }
   else { ctx.beginPath(); ctx.moveTo(cx - 26, my - 4); ctx.quadraticCurveTo(cx, my + 18, cx + 26, my - 4); ctx.stroke(); }
 }
 
-// La silhouette : hanches, taille et épaules (rayons du buste), écart des bras, cou. Sans genre, elle est neutre.
-const CORPS = { m: { buste: [[0, 0], [.44, .02], [.48, .12], [.475, .5], [.475, .8], [.38, .97], [0, 1.02]], bras: .46, gros: 1.16, cou: 1.2, robe: .06 }, f: { buste: [[0, 0], [.49, .02], [.555, .12], [.41, .52], [.39, .8], [.3, .97], [0, 1.02]], bras: .375, gros: .92, cou: .88, robe: -.05 } }, NEUTRE = { buste: [[0, 0], [.47, .02], [.52, .12], [.48, .5], [.41, .8], [.33, .97], [0, 1.02]], bras: .4, gros: 1, cou: 1, robe: 0 };
+// Les morphologies. buste : profil du torse (rayon, hauteur) ; large : largeur du torse ; bras : écart des épaules ;
+// haut : ce que les jambes gagnent en longueur ; le reste multiplie la taille des membres. Sans genre, tout est neutre.
+const CORPS = {
+  m: { buste: [[0, 0], [.42, .02], [.455, .12], [.45, .35], [.52, .62], [.535, .82], [.4, .98], [0, 1.03]], large: 1.12, bras: .57, haut: .22, bras_: 1.24, main: 1.2, jambe: 1.14, pied: 1.14, cou: 1.32, nez: 1.2 },
+  f: { buste: [[0, 0], [.43, .0], [.5, .08], [.515, .17], [.43, .33], [.345, .49], [.385, .68], [.35, .85], [.25, .98], [0, 1.02]], large: 1, bras: .345, haut: .08, bras_: .84, main: .84, jambe: .9, pied: .88, cou: .8, nez: .8 },
+}, NEUTRE = { buste: [[0, 0], [.47, .02], [.52, .12], [.48, .5], [.41, .8], [.33, .97], [0, 1.02]], large: 1, bras: .4, haut: 0, bras_: 1, main: 1, jambe: 1, pied: 1, cou: 1, nez: 1 };
 export class Character {
   constructor(o) {
     this.o = o; this.group = new THREE.Group(); this.mood = 'normal'; this.t = Math.random() * 9; this.pose = 'debout'; this.talk = 0; this.walk = 0;
     const skin = mat(o.skin, { roughness: .7 }), top = mat(o.top), haut = o.motif && o.motif !== 'uni' ? mat('#ffffff', { map: motif(o.motif, o.top) }) : top, jambes = !o.robe && (!o.bas || o.bas === 'pantalon'), bottom = mat(o.bottom), shoes = mat(o.shoes);
     const add = (geo, m, p, parent, s) => { const x = new THREE.Mesh(geo, m); x.position.set(...p); if (s) x.scale.set(...s); x.castShadow = true; parent.add(x); return x; };
-    const S = CORPS[o.genre] || NEUTRE;
+    const S = this.S = CORPS[o.genre] || NEUTRE, G = CORPS[o.genre] ? o.genre : null, dh = S.haut; this.tete = HEAD_Y + dh;
     const body = this.body = new THREE.Group(); this.group.add(body);
 
     // Jambes
     this.legs = [-1, 1].map(s => {
-      const g = new THREE.Group(); g.position.set(s * .25, .62, 0); body.add(g);
-      add(new THREE.CapsuleGeometry(.165, .34, 4, 12), jambes ? bottom : skin, [0, -.24, 0], g);
-      if (o.bas === 'short') add(new THREE.CylinderGeometry(.2, .235, .3, 16), bottom, [0, -.06, 0], g);
-      add(new THREE.SphereGeometry(.2, 16, 12), shoes, [0, -.5, .07], g, [.95, .68, 1.35]);
+      const g = new THREE.Group(); g.position.set(s * (G === 'm' ? .27 : .25), .62 + dh, 0); body.add(g);
+      add(new THREE.CapsuleGeometry(.165 * S.jambe, .34 + dh, 4, 12), jambes ? bottom : skin, [0, -.24 - dh / 2, 0], g);
+      if (o.bas === 'short') add(new THREE.CylinderGeometry(.2 * S.jambe, .235 * S.jambe, .3, 16), bottom, [0, -.06, 0], g);
+      add(new THREE.SphereGeometry(.2 * S.pied, 16, 12), shoes, [0, -.5 - dh + .136 * (S.pied - 1), .07 * S.pied], g, [.95, .68, 1.35]);
       return g;
     });
     // Buste
-    const prof = o.robe ? [[.0, 0], [.7, .0], [.72, .06], [.56 + S.robe, .45], [.42 + S.robe * .8, .8], [.34 + S.robe * .6, .98], [.0, 1.02]] : S.buste;
+    const prof = o.robe ? [[.0, 0], [.7, .0], [.72, .06], [.6, .25], ...S.buste.filter(([, y]) => y > .4)] : S.buste;
     const curve = new THREE.CatmullRomCurve3(prof.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal').getPoints(24).map(p => new THREE.Vector2(Math.max(0, p.x), p.y));
-    this.torso = new THREE.Group(); this.torso.position.y = .42; body.add(this.torso);
-    add(new THREE.LatheGeometry(curve, 28), haut, [0, 0, 0], this.torso, [1, 1, .88]);
-    if (o.bas === 'jupe') add(new THREE.CylinderGeometry(.47, .74, .46, 28), bottom, [0, .1, 0], this.torso, [1, 1, .9]);
-    else if (!o.robe) add(new THREE.CylinderGeometry(.49, .46, .24, 24), bottom, [0, .09, 0], this.torso, [1.04, 1, .92]);
-    else add(new THREE.TorusGeometry(.7, .035, 8, 32), bottom, [0, .05, 0], this.torso, [1, .88, 1]).rotation.x = Math.PI / 2;
+    this.torso = new THREE.Group(); this.torso.position.y = .42 + dh; const L = S.large; body.add(this.torso);
+    add(new THREE.LatheGeometry(curve, 28), haut, [0, 0, 0], this.torso, [L, 1, .88]);
+    if (o.bas === 'jupe') add(new THREE.CylinderGeometry(.47, .74, .46, 28), bottom, [0, .1, 0], this.torso, [G === 'f' ? 1.08 : 1, 1, G === 'f' ? .98 : .9]);
+    else if (!o.robe) add(new THREE.LatheGeometry(curve.filter(p => p.y < .24).map(p => new THREE.Vector2(p.x && p.x + (G === 'f' ? .012 : .022), p.y)), 28), bottom, [0, 0, 0], this.torso, [L, 1, .9]).material.side = THREE.DoubleSide;
+    else add(new THREE.TorusGeometry(.7, .035, 8, 32), bottom, [0, .05, 0], this.torso, [L, .88, 1]).rotation.x = Math.PI / 2;
     if (o.apron) {
       const a = mat(o.apron);
-      const ample = o.robe || o.bas === 'jupe';
-      add(new THREE.CylinderGeometry(o.genre === 'm' ? .48 : .4, ample ? .76 : .56, .78, 24, 1, true, -1.0, 2.0), a, [0, .42, .03], this.torso, [1, 1, .95]).material.side = THREE.DoubleSide;
-      add(new THREE.BoxGeometry(.3, .16, .04), mat('#fff6e3'), [0, .3, ample ? .66 : .55], this.torso).rotation.x = ample ? -.42 : -.18;
+      // Le tablier épouse le buste : il suit la taille, les hanches ou la jupe.
+      const r = y => { let q = 0; for (let k = 1; k < curve.length; k++) if (curve[k].y >= y) { const p = curve[k - 1], n = curve[k]; q = p.x + (n.x - p.x) * (y - p.y) / (n.y - p.y || 1); break; } return Math.max(q, o.bas === 'jupe' && y < .33 ? .47 + .27 * (.33 - y) / .46 : 0) + .035; };
+      add(new THREE.LatheGeometry(Array.from({ length: 13 }, (_, k) => new THREE.Vector2(r(.04 + k * .063), .04 + k * .063)), 24, -1, 2), a, [0, 0, .01], this.torso, [L, 1, o.bas === 'jupe' && G === 'f' ? .98 : .9]).material.side = THREE.DoubleSide;
+      const y = .3, k = o.bas === 'jupe' && G === 'f' ? .98 : .9; add(new THREE.BoxGeometry(.3, .16, .04), mat('#fff6e3'), [0, y, r(y) * k + .02], this.torso).rotation.x = -Math.atan((r(y - .08) - r(y + .08)) * k / .16);
     }
     // Bras
     this.arms = [-1, 1].map(s => {
-      const g = new THREE.Group(); g.position.set(s * S.bras, 1.24, 0); g.rotation.z = s * .42; body.add(g);
-      add(new THREE.CapsuleGeometry(.125 * S.gros, .24, 4, 10), top, [0, -.16, 0], g);
-      add(new THREE.CapsuleGeometry(.1 * S.gros, .2, 4, 10), skin, [0, -.4, 0], g);
-      add(new THREE.SphereGeometry(.135, 14, 10), skin, [0, -.58, 0], g);
+      const g = new THREE.Group(); g.position.set(s * S.bras, 1.24 + dh + (G === 'm' ? .03 : 0), 0); g.rotation.z = s * .42; body.add(g);
+      add(new THREE.CapsuleGeometry(.125 * S.bras_, .24, 4, 10), top, [0, -.16, 0], g);
+      add(new THREE.CapsuleGeometry(.1 * S.bras_, .2, 4, 10), skin, [0, -.4, 0], g);
+      add(new THREE.SphereGeometry(.135 * S.main, 14, 10), skin, [0, -.58, 0], g);
       return g;
     });
 
     // Tête
-    const head = this.head = new THREE.Group(); head.position.y = HEAD_Y; body.add(head);
+    const head = this.head = new THREE.Group(); head.position.y = this.tete; body.add(head);
     this.neck = add(new THREE.CylinderGeometry(.19 * S.cou, .22 * S.cou, .3, 16), skin, [0, -.98, 0], head);
-    add(new THREE.SphereGeometry(1, 48, 32), skin, [0, 0, 0], head, E);
+    if (G === 'm') add(new THREE.SphereGeometry(.06, 12, 10), skin, [0, -1.0, .25], head, [.9, 1.1, .8]); // la pomme d'Adam
+    add(galber(new THREE.SphereGeometry(1, 48, 32), G), skin, [0, 0, 0], head, E);
     for (const s of [-1, 1]) { add(new THREE.SphereGeometry(.17, 16, 12), skin, [s * 1.06, -.1, -.02], head, [.55, 1.05, .9]); }
-    add(new THREE.SphereGeometry(.085, 16, 12), skin, [0, -.17, 1.0], head, { petit: [.7, .65, .75], large: [1.65, 1.05, .95], long: [.95, 1.5, 1.15] }[o.nez] || [1.1, .9, .9]);
+    add(new THREE.SphereGeometry(.085, 16, 12), skin, [0, -.17, 1.0], head, { petit: [.7, .65, .75], large: [1.65, 1.05, .95], long: [.95, 1.5, 1.15] }[o.nez] || [1.1, .9, .9]).scale.multiplyScalar(S.nez);
     if (o.perles) for (const s of [-1, 1]) add(new THREE.SphereGeometry(.07, 14, 10), mat('#ffc94d', { roughness: .3 }), [s * 1.13, -.32, .02], head);
     if (o.tete && o.tete !== 'rien') this.coiffe(o.tete, mat(o.teteC), add, head);
     this.canvas = document.createElement('canvas'); this.canvas.width = this.canvas.height = 512; this.ctx = this.canvas.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
-    const patch = new THREE.SphereGeometry(1.006, 32, 32, Math.PI / 2 - 1.05, 2.1, Math.PI / 2 - .95, 1.9);
+    const patch = galber(new THREE.SphereGeometry(1.006, 32, 32, Math.PI / 2 - 1.05, 2.1, Math.PI / 2 - .95, 1.9), G);
     this.face = new THREE.Mesh(patch, new THREE.MeshStandardMaterial({ map: this.tex, transparent: true, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 }));
     this.face.scale.set(...E); head.add(this.face);
     o.brow ||= new THREE.Color(o.hair).multiplyScalar(.7).getStyle();
@@ -133,13 +146,13 @@ export class Character {
       }
       add(new THREE.CylinderGeometry(.02, .02, .34, 6), m, [0, 0, 1.07], head).rotation.z = Math.PI / 2;
     }
-    this.hair = new Hair({ color: o.hair, skin: o.skin, curl: o.curl, coil: o.coil });
+    this.hair = new Hair({ color: o.hair, skin: o.skin, curl: o.curl, coil: o.coil, genre: G });
     head.add(this.hair.group);
     if (o.barbe) this.poserBarbe(o.barbe);
     this.redraw();
   }
   poserBarbe(id) {
-    if (!this.barbe) { this.barbe = new Barbe({ color: '#' + new THREE.Color(this.o.hair).multiplyScalar(.9).getHexString(), skin: this.o.skin, curl: (this.o.curl || 0) * .5, coil: (this.o.coil || 0) * .8 }, id); this.head.add(this.barbe.group); }
+    if (!this.barbe) { this.barbe = new Barbe({ color: '#' + new THREE.Color(this.o.hair).multiplyScalar(.9).getHexString(), skin: this.o.skin, curl: (this.o.curl || 0) * .5, coil: (this.o.coil || 0) * .8, genre: this.S === NEUTRE ? null : this.o.genre }, id); this.head.add(this.barbe.group); }
     else { this.barbe.style(id); this.barbe.finishCut(); }
   }
 
@@ -177,6 +190,7 @@ export class Character {
     const az = joy ? 2.3 + Math.sin(t * 9) * .2 : .42 + Math.sin(t * 2) * .03;
     this.arms[0].rotation.z = lerp(this.arms[0].rotation.z, -az, .2); this.arms[1].rotation.z = lerp(this.arms[1].rotation.z, az, .2);
     this.body.position.y = w ? Math.abs(Math.cos(this.pas)) * (.09 + .07 * this.elan) : joy ? Math.abs(Math.sin(t * 7)) * .22 : 0;
+    if (sit) this.body.position.y -= this.S.haut; // assis, on garde les hanches sur le siège
     this.body.scale.y = 1 + Math.sin(t * 2) * .008;
     this.head.rotation.z = w ? s * .05 : Math.sin(t * 1.3) * .02;
     if (this.geste) this.gestuelle(dt);
