@@ -1,27 +1,31 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
-import { preparerBarbe } from './barbe.js?v=15';
-import { Character } from './character.js?v=15';
-import { buildWorld } from './world.js?v=15';
-import { Room, PORTE } from './piece.js?v=15';
-import { DecoMode } from './deco.js?v=15';
-import { Createur, creer } from './perso.js?v=15';
-import { installation } from './installer.js?v=15';
-import { EQUIPE, Equipe, places } from './equipe.js?v=15';
-import { AMELIO, DEPART, M, MURS, SOLS, tile } from './meubles.js?v=15';
-import { Atelier } from './atelier.js?v=15';
-import { Village, VENDEURS, SEUIL, OUEST, EST, MAISON, RUE } from './village.js?v=15';
-import { Maison, MAISON0, TRAVAUX } from './maison.js?v=15';
-import { ETAGES, TOILES, CIEL, dessinCiel, PECHE, INGREDIENTS, POTIONS, EFFETS, melange, niveaux } from './etages.js?v=15';
-import { de, ecrire, extraire, Hote, lien, PLAGE, QUAI, relire } from './ile.js?v=15';
-import { Manette } from './manette.js?v=15';
-import { Clavier } from './clavier.js?v=15';
-import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict, BARBES } from './data.js?v=15';
-import * as T from './textes.js?v=15';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=15';
-import { ICON } from './icons.js?v=15';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=15';
-import { clamp, couche, lerp, rand, reduceMotion } from './util.js?v=15';
+const { PLACES, QUAI } = I;
+import { preparerBarbe } from './barbe.js?v=16';
+import { Character } from './character.js?v=16';
+import { buildWorld } from './world.js?v=16';
+import { Room, PORTE } from './piece.js?v=16';
+import { DecoMode } from './deco.js?v=16';
+import { Createur, creer } from './perso.js?v=16';
+import { installation } from './installer.js?v=16';
+import { EQUIPE, Equipe, places } from './equipe.js?v=16';
+import { AMELIO, DEPART, M, MURS, SOLS, tile } from './meubles.js?v=16';
+import { Atelier } from './atelier.js?v=16';
+import { Village, VENDEURS, DEVANT, PANNEAU, RUE } from './village.js?v=16';
+import { Carte } from './carte.js?v=16';
+import { suivreQui } from './nature.js?v=16';
+import * as I from './terrain.js?v=16';
+import { Maison, MAISON0, TRAVAUX } from './maison.js?v=16';
+import { ETAGES, TOILES, CIEL, dessinCiel, PECHE, INGREDIENTS, POTIONS, EFFETS, melange, niveaux } from './etages.js?v=16';
+import { de, ecrire, extraire, Hote, identifiant, lien, relire } from './ile.js?v=16';
+import { Manette } from './manette.js?v=16';
+import { Clavier } from './clavier.js?v=16';
+import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict, BARBES } from './data.js?v=16';
+import * as T from './textes.js?v=16';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=16';
+import { ICON } from './icons.js?v=16';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=16';
+import { clamp, couche, lerp, rand, reduceMotion } from './util.js?v=16';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Anciennes parties : l'album dit qui est déjà venu.
@@ -63,24 +67,27 @@ class Client {
   constructor(order) {
     this.o = order; this.c = order.client; const a = this.actor = new Character(this.c), h = a.hair, cut = CUTS[order.cut];
     h.setTarget(cut); if (order.services.includes('coupe')) h.grow(); else h.finishCut(); if (order.services.includes('shampoing')) { h.dirt.fill(1); h.touchAll(); } preparerBarbe(a, order);
-    a.group.scale.setScalar(SC); a.group.position.set(...(order.place ? [order.place[0], 0, order.place[1]] : [DEHORS[0], 0, DEHORS[1]])); scene.add(a.group);
+    a.group.scale.setScalar(SC); const ou = order.place || DEHORS; a.group.position.set(ou[0], I.sol(...ou), ou[1]); scene.add(a.group);
     this.who = { name: this.c.name, pitch: this.c.pitch, tint: this.c.top, actor: a }; this.step = 0; this.scores = []; this.tarifs = []; this.wait = 0; this.depuis = 0; this.state = 'arrive';
     this.seat = [0, 1, 2].find(i => !clients.some(c => c.seat === i)); this.goSeat();
     this.mark = el('button', 'repere'); this.mark.hidden = true; this.mark.onclick = e => { e.stopPropagation(); goTo(this); }; markers.append(this.mark);
   }
-  walk(route, then) { this.route = route; this.then = then; const a = this.actor; a.pose = 'debout'; a.group.position.y = 0; }
-  sit(p, rot) { const g = this.actor.group; g.position.set(p[0], p[1], p[2]); g.rotation.y = rot; this.actor.pose = 'assis'; }
+  walk(route, then) { this.route = route; this.then = then; this.vol = null; const a = this.actor, g = a.group.position; a.pose = 'debout'; g.y = dansSalon(g.x, g.z) ? 0 : I.sol(g.x, g.z); }
+  // On s'assoit d'un petit bond, en se retournant dans les airs.
+  bond(p, rot) { const g = this.actor.group; this.vol = { t: 0, a: g.position.clone(), p, rot, r: g.rotation.y, tour: demiTour(g.rotation.y, rot) }; this.actor.walk = 0; }
+  voler(dt) { const v = this.vol, k = Math.min(1, (v.t += dt) / .52); if (k >= 1) { this.sit(v.p, v.rot); play('pop'); return; } bondir(this.actor, v.a, v.p, v.r, v.tour, k); }
+  sit(p, rot) { this.vol = null; const g = this.actor.group; g.position.set(p[0], p[1], p[2]); g.rotation.y = rot; this.actor.pose = 'assis'; }
   // Chemin vers un point de la pièce, en passant par la porte si on vient de dehors.
-  way([x, z]) { const g = this.actor.group.position, out = g.z > 3.9; return [...(out ? [...(Math.abs(g.x - 2.6) > .5 ? [[2.6, 7]] : []), [2.6, 3.9]] : []), ...room.path(...(out ? PORTE : [g.x, g.z]), x, z)]; }
-  goSeat() { if (siege?.place === this.seat) lever(); this.walk(this.way(room.spot('banquette', this.seat)), () => { const s = room.seat('banquette', this.seat); this.state = 'attend'; this.sit(s.p, s.rot); play('pop'); if (dehors) toast(`${this.c.name} t'attend au salon`); }); }
-  goStation() { if (siege?.place === this.station) lever(); this.state = 'marche'; this.walk(this.way(room.spot(this.station)), () => { const s = room.seat(this.station); this.sit(s.p, s.rot); this.state = 'pret'; play('pop'); }); }
+  way([x, z]) { const g = this.actor.group.position, out = !dansSalon(g.x, g.z); return [...(out ? [...(Math.abs(g.x - 2.6) > .5 || g.z > 7 || g.z < 3 ? I.chemin(g.x, g.z, 2.6, 6.2) : []), [2.6, 3.9]] : []), ...room.path(...(out ? PORTE : [g.x, g.z]), x, z)]; }
+  goSeat() { if (siege?.place === this.seat) lever(); this.walk(this.way(room.spot('banquette', this.seat)), () => { const s = room.seat('banquette', this.seat); this.state = 'attend'; this.bond(s.p, s.rot); if (dehors) toast(`${this.c.name} t'attend au salon`); }); }
+  goStation() { if (siege?.place === this.station) lever(); this.state = 'marche'; this.walk(this.way(room.spot(this.station)), () => { const s = room.seat(this.station); this.bond(s.p, s.rot); this.state = 'pret'; }); }
   // Coiffure finie : on va payer au comptoir, chacun son rang dans la file.
   goCaisse() {
     const g = this.actor.group.position; if (this.actor.pose === 'assis' && this.station) { const p = room.spot(this.station); g.set(p[0], 0, p[1]); } this.station = this.seat = undefined; this.state = 'caisse';
     const pris = clients.filter(c => c !== this && ['caisse', 'fini'].includes(c.state)).map(c => c.rang); this.rang = [0, 1, 2, 3, 4].find(i => !pris.includes(i)) ?? 0; const k = room.caisse(this.rang);
     this.walk(room.path(g.x, g.z, ...k.client), () => { this.state = 'fini'; this.actor.group.rotation.y = Math.atan2(k.centre[0] - g.x, k.centre[1] - g.z); play('pop'); tickets(); }); tickets();
   }
-  goOut() { this.state = 'part'; const g = this.actor.group.position; this.walk([...(g.z > 3.9 ? [] : [...room.path(g.x, g.z, ...PORTE), [2.6, 3.9]]), [2.6, 7], [-13, 7.3]], () => this.remove()); }
+  goOut() { this.state = 'part'; const g = this.actor.group.position; const d = dansSalon(g.x, g.z), but = [[-20.5, 8.2], [19.5, 8.9], [3.4, 17.6], [11.7, -6]][Math.random() * 4 | 0]; this.walk([...(d ? [...room.path(g.x, g.z, ...PORTE), [2.6, 3.9]] : []), ...I.chemin(...(d ? [2.6, 6.2] : [g.x, g.z]), ...but)], () => this.remove()); }
   // Après un changement de décoration, chacun retrouve sa place.
   refresh() {
     if (this.state === 'attend' || this.state === 'bloque') { const s = room.seat('banquette', this.seat); this.sit(s.p, s.rot); } else if (this.state === 'pret') { const s = room.seat(this.station); this.sit(s.p, s.rot); }
@@ -100,12 +107,13 @@ class Client {
     this.station = k; this.seat = undefined; this.goStation(); return true;
   }
   update(dt) {
-    const a = this.actor, g = a.group; a.update(dt); if (this.vu !== this.state) { this.vu = this.state; this.depuis = 0; } this.depuis += dt;
+    const a = this.actor, g = a.group; if (this.vol) this.voler(dt); a.update(dt); if (this.vu !== this.state) { this.vu = this.state; this.depuis = 0; } this.depuis += dt;
     if (this.route?.length) {
       const [x, z] = this.route[0], dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz), v = 2.5 * dt; a.walk = 1;
       if (d <= v) { g.position.x = x; g.position.z = z; this.route.shift(); if (!this.route.length) { a.walk = 0; const t = this.then; this.then = null; t?.(); } }
       else { g.position.x += dx / d * v; g.position.z += dz / d * v; face(g, dx, dz, dt); }
-      if (this.state === 'arrive' && !this.bell && g.position.z < 4.2) { this.bell = 1; play('porte'); }
+      g.position.y = dansSalon(g.position.x, g.position.z) ? 0 : I.sol(g.position.x, g.position.z);
+      if (this.state === 'arrive' && !this.bell && dansSalon(g.position.x, g.position.z)) { this.bell = 1; play('porte'); }
     }
     if (this.state === 'attend' || this.state === 'bloque') { if (mode === 'salon') this.wait += dt; if (this.state === 'bloque') { this.retry = (this.retry || 0) + dt; if (this.retry > .5) { this.retry = 0; this.toStation(); } } }
     const show = !busy && mode === 'salon' && ['attend', 'pret', 'fini'].includes(this.state), m = this.mark; m.hidden = !show;
@@ -290,7 +298,11 @@ if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.oncli
 // ---- Déplacements : joystick au doigt, toucher le sol, ou flèches / ZQSD
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), keys = {}, manette = new Manette($('manette')); let hold = false, doigt = null;
 const visee = e => ray.setFromCamera(new THREE.Vector2(e.offsetX / innerWidth * 2 - 1, 1 - e.offsetY / innerHeight * 2), mode === 'maison' ? maison.cam : cam);
-function pointTo(e) { visee(e); const p = ray.ray.intersectPlane(plane, new THREE.Vector3()); if (!p) return; if (mode === 'maison') return goal = chemin(p.x, p.z); if (p.z < (dehors && Math.abs(p.x) > room.hx ? -99 : 4.3)) goal = chemin(clamp(p.x, .4 - room.hx, room.hx - .4), clamp(p.z, -3.4, 3.5)); else { const x = clamp(p.x, OUEST + .6, EST - .6); goal = x < PLAGE ? chemin(x, QUAI) : chemin(x, clamp(p.z, Math.abs(x) < 6 ? 4.7 : 6.3, 11.1)); } }
+function pointTo(e) {
+  visee(e); const p = ray.ray.intersectPlane(plane.set(plane.normal, 0), new THREE.Vector3()); if (!p) return; if (mode === 'maison') return goal = chemin(p.x, p.z);
+  if (dehors ? dansSalon(p.x, p.z) : p.z < 4.3) return goal = chemin(clamp(p.x, .4 - room.hx, room.hx - .4), clamp(p.z, -3.4, 3.5));
+  for (let i = 0; i < 3; i++) ray.ray.intersectPlane(plane.set(plane.normal, -I.sol(p.x, p.z)), p); goal = I.dCote(p.x, p.z) < 0 && p.x < I.PLAGE + .5 && Math.abs(p.z - QUAI) < 2 ? chemin(p.x, QUAI) : chemin(p.x, p.z); // on vise le sol, même sur la colline
+}
 const jouable = () => ['salon', 'maison'].includes(mode) && !busy;
 // Au doigt : un appui bref désigne un endroit ou un objet, un glissé devient le joystick.
 canvas.addEventListener('pointerdown', e => { if (!jouable()) return; if (e.pointerType !== 'touch') return appuyer(e); unlock(); doigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
@@ -309,13 +321,13 @@ addEventListener('keydown', e => { keys[e.key.toLowerCase()] = 1; }); addEventLi
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 function movePlayer(dt) {
-  const g = me.group.position; let dx = 0, dz = 0; me.walk = 0; const chez = mode === 'maison', passe = chez ? (x, z) => maison.libre(x, z) : passage; if (busy || (mode !== 'salon' && !chez) || !$('modale').hidden) return manette.lacher();
+  const g = me.group.position; let dx = 0, dz = 0; me.walk = 0; const chez = mode === 'maison', passe = chez ? (x, z) => maison.libre(x, z) : passage; if (busy || (mode !== 'salon' && !chez) || !$('modale').hidden) return manette.lacher(); if (saute) return;
   me.allure = 1; if (keys.arrowleft || keys.q || keys.a) dx--; if (keys.arrowright || keys.d) dx++; if (keys.arrowup || keys.z || keys.w) dz--; if (keys.arrowdown || keys.s) dz++;
   me.course = !!(save.courir || keys.shift); const v = (me.course ? 6.6 : 3.7) * dt;
   const pouce = !dx && !dz && manette.force; if (pouce) { dx = manette.x; dz = manette.z; me.allure = pouce; }
   if (dx || dz) { // au clavier ou au joystick : on glisse le long des meubles
-    lever(); goal = target = null; const d = Math.hypot(dx, dz), w = v * me.allure, ax = g.x, az = g.z, nx = g.x + dx / d * w, nz = g.z + dz / d * w, coince = !passe(g.x, g.z), va = (x, z) => passe(x, z) || (coince && (chez ? Math.abs(x) < maison.hx - .3 && z > -2.8 && z < 2.9 : dehors ? Math.abs(x) < EST && z > 4.4 && z < 11 : Math.abs(x) < room.hx - .3 && z > -3.4 && z < 3.6)); if (va(nx, g.z)) g.x = nx; if (va(g.x, nz)) g.z = nz;
-    if (pouce && Math.hypot(g.x - ax, g.z - az) < w * .4) contourner(dx, dz, w, va);
+    lever(); goal = target = null; const d = Math.hypot(dx, dz), w = v * me.allure, ax = g.x, az = g.z, nx = g.x + dx / d * w, nz = g.z + dz / d * w, coince = !passe(g.x, g.z), va = (x, z) => passe(x, z) || (coince && (chez ? Math.abs(x) < maison.hx - .3 && z > -2.8 && z < 2.9 : dehors ? I.dCote(x, z) > .3 && I.dRive(x, z) > .2 && !dansSalon(x, z) : Math.abs(x) < room.hx - .3 && z > -3.4 && z < 3.6)); if (va(nx, g.z)) g.x = nx; if (va(g.x, nz)) g.z = nz;
+    if ((pouce || dehors) && Math.hypot(g.x - ax, g.z - az) < w * .4) contourner(dx, dz, w, va);
   } else if (goal) { // au doigt : on suit le chemin calculé
     if (!goal.length) { goal = null; if (target) target.agir ? visiter(target) : interact(target); return; } dx = goal[0][0] - g.x; dz = goal[0][1] - g.z; const d = Math.hypot(dx, dz); if (d <= v) { g.x = goal[0][0]; g.z = goal[0][1]; goal.shift(); } else { g.x += dx / d * v; g.z += dz / d * v; }
   } else return;
@@ -326,36 +338,40 @@ function movePlayer(dt) {
 const PORTE_X = 2.6; let cote = 1;
 function contourner(dx, dz, w, va) {
   const g = me.group.position, ecart = PORTE_X - g.x;
-  if (mode === 'salon' && Math.abs(dz) > .7 && (dehors ? dz < 0 && g.z < 5.6 : dz > 0 && g.z > 2.6) && Math.abs(ecart) < 2.6 && Math.abs(ecart) > .1) { const x = g.x + clamp(ecart, -w, w); if (va(x, g.z)) { g.x = x; return; } }
+  if (mode === 'salon' && Math.abs(dz) > .7 && (dehors ? dz < 0 && g.z < 5.6 && g.z > 4 : dz > 0 && g.z > 2.6) && Math.abs(ecart) < 2.6 && Math.abs(ecart) > .1) { const x = g.x + clamp(ecart, -w, w); if (va(x, g.z)) { g.x = x; return; } }
   for (const a of [.5, .9]) for (const s of [cote, -cote]) { const c = Math.cos(a), n = Math.sin(a) * s, x = g.x + (dx * c - dz * n) * w, z = g.z + (dx * n + dz * c) * w; if (va(x, z) && va(g.x + (x - g.x) * 5, g.z + (z - g.z) * 5)) { g.x = x; g.z = z; cote = s; return; } }
 }
 
 // ---- Dehors : passer la porte, marcher dans la rue, s'arrêter dans les boutiques
-function passage(x, z) { return z <= 3.6 ? Math.abs(x) <= room.hx - .3 && z >= -3.4 && room.free(x, z) : z < 4.6 ? Math.abs(x - 2.6) < .85 : village.libre(x, z); }
+const dansSalon = (x, z) => z <= 4.2 && z > -4 && Math.abs(x) <= room.hx + .3;
+function passage(x, z) { return dansSalon(x, z) || (z < 4.6 && z > 0 && Math.abs(x - 2.6) < .85) ? z <= 3.6 ? Math.abs(x) <= room.hx - .3 && z >= -3.4 && room.free(x, z) : Math.abs(x - 2.6) < .85 : I.libre(x, z); }
 function chemin(x, z) { lever(); return trajet(me.group.position, x, z); }
 function trajet(g, x, z) {
-  if (mode === 'maison') return maison.chemin(g.x, g.z, x, z); const de = g.z > 4.2, a = z > 4.2; if (!de && !a) return room.path(g.x, g.z, x, z);
-  return !de ? [...room.path(g.x, g.z, ...PORTE), [2.6, 4.8], ...village.rue(2.6, 4.8, x, z)] : a ? village.rue(g.x, g.z, x, z) : [...village.rue(g.x, g.z, ...SEUIL), ...room.path(...PORTE, x, z)];
+  if (mode === 'maison') return maison.chemin(g.x, g.z, x, z); const de = !dansSalon(g.x, g.z), a = !dansSalon(x, z); if (!de && !a) return room.path(g.x, g.z, x, z);
+  return !de ? [...room.path(g.x, g.z, ...PORTE), [2.6, 4.8], ...I.chemin(...I.SEUIL, x, z)] : a ? I.chemin(g.x, g.z, x, z) : [...I.chemin(g.x, g.z, ...I.SEUIL), ...room.path(...PORTE, x, z)];
 }
+// Les pieds suivent le terrain ; un petit rebond quand on se relève.
+let rebond = 0; function poserPieds(dt) { const g = me.group.position; rebond = Math.max(0, rebond - dt / .3); if (busy || siege || saute) return; g.y = (dehors && mode === 'salon' ? I.sol(g.x, g.z) : 0) + Math.sin(rebond * Math.PI) * .3; }
 // Ce qu'on a fait dehors aujourd'hui (le soir, ça compte déjà pour demain).
 function balade() { return save.balade?.j === save.day ? save.balade : save.balade = { j: save.day, invites: 0 }; }
 const moi = () => { const p = (visite?.a || save).perso; return { name: p?.nom || 'Toi', pitch: p?.voix || 1.2, tint: p?.tablier || '#4fb6a8', actor: me }; };
 function payer(p) { if (save.coins < p) { toast(`Il te manque ${p - save.coins} pièces`, 'mal'); play('bof'); return false; } save.coins -= p; play('piece'); hud(true); return true; }
 const marchand = k => { const v = VENDEURS[k]; return { name: v.nom, pitch: v.voix, tint: v.look.tablier, actor: village.vendeurs[k] }; };
+const autourDe = ([x, z], r) => { const g = me.group.position, a = Math.atan2(g.z - z, g.x - x); return [x + Math.cos(a) * r, z + Math.sin(a) * r]; };
 const lieux = [
   { id: 'porte', y: 1.6, icone: () => dehors ? 'ciseaux' : 'porte', nom: () => dehors ? 'Rentrer au salon' : 'Sortir', pos: () => dehors ? [2.6, 4.6] : [2.6, 3.4], ou: () => dehors ? [2.6, 2.5] : [2.6, 6.8], vu: () => true },
-  { id: 'colette', y: 2.3, icone: () => 'pain', nom: () => 'Boulangerie de Colette', pos: () => [VENDEURS.colette.x, 4.8], ou: () => [VENDEURS.colette.x, 6.25], async agir() {
+  { id: 'colette', y: 2.3, icone: () => 'pain', nom: () => 'Boulangerie de Colette', pos: () => [VENDEURS.colette.x, VENDEURS.colette.z], ou: () => [VENDEURS.colette.x, VENDEURS.colette.z + 1.5], async agir() {
     const b = balade(), w = marchand('colette'); if (b.croissants) return say(w, T.rue(save, 'colette2')); if (await say(w, T.rue(save, 'colette'), { choices: [['Un panier, 15 pièces', true], ['Non merci', false]] }) && payer(15)) { b.croissants = 1; toast('Pourboires +20 % aujourd\'hui', 'bien'); } } },
-  { id: 'basile', y: 2.3, icone: () => 'affaire', nom: () => 'Brocante de Basile', pos: () => [VENDEURS.basile.x, 4.8], ou: () => [VENDEURS.basile.x, 6.25], async agir() {
+  { id: 'basile', y: 2.3, icone: () => 'affaire', nom: () => 'Brocante de Basile', pos: () => [VENDEURS.basile.x, VENDEURS.basile.z], ou: () => [VENDEURS.basile.x, VENDEURS.basile.z + 1.5], async agir() {
     const b = balade(), w = marchand('basile'), a = village.affaire; if (b.affaire) return say(w, T.rue(save, 'basile2')); if (await say(w, T.rue(save, 'basile', { objet: a.nom.toLowerCase() }), { choices: [[`Acheter, ${a.prix} pièces`, true], ['Une autre fois', false]] }) && payer(a.prix)) { b.affaire = 1; save.deco.stock[a.id] = (save.deco.stock[a.id] || 0) + 1; toast('Rangé dans ton stock de déco', 'bien'); } } },
-  { id: 'kiosque', y: 2.6, icone: () => 'affiche', nom: () => 'Panneau du kiosque', pos: () => [-24, 5], ou: () => [-24, 6.3], async agir() {
+  { id: 'kiosque', y: 2.6, icone: () => 'affiche', nom: () => 'Panneau du kiosque', pos: () => PANNEAU, ou: () => [PANNEAU[0], PANNEAU[1] + 1.2], async agir() {
     const b = balade(); if (b.affiche) return say(moi(), T.rue(save, 'affiche2')); if (await say(moi(), 'Et si je collais une affiche pour le salon ? Un client de plus demain, ça ne se refuse pas.', { choices: [['Coller, 10 pièces', true], ['Pas maintenant', false]] }) && payer(10)) { b.affiche = 1; save.affiche = 1; await say(moi(), T.rue(save, 'affiche')); } } },
-  { id: 'fontaine', y: 3, icone: () => 'goutte', nom: () => 'Fontaine aux vœux', pos: () => [24.5, 5], ou: () => [24.5, 6.25], async agir() {
+  { id: 'fontaine', y: 3, icone: () => 'goutte', nom: () => 'Fontaine aux vœux', pos: () => PLACES.fontaine, ou: () => autourDe(PLACES.fontaine, 2.95), async agir() {
     const b = balade(); if (b.voeu) return say(moi(), T.rue(save, 'voeu2')); if (await say(moi(), 'Une pièce, un vœu. Je tente ?', { choices: [['Lancer 1 pièce', true], ['Garder ma pièce', false]] }) && payer(1)) { b.voeu = 1; play('goutte'); await say(moi(), T.rue(save, 'voeu')); toast('Pourboires +10 % aujourd\'hui', 'bien'); } } },
 ];
-const village = new Village(scene, W, SC, face); save.maison ||= MAISON0(); village.maison(save.maison.n, save.etages); const maison = new Maison(save, SC); document.fonts?.load('700 40px "Baloo 2"').then(() => { village.pancarter(); nommerIle(); }).catch(() => {});
+identifiant(save); const village = new Village(scene, W, SC, face, save.ile); W.setSize(room.hx); save.maison ||= MAISON0(); village.maison(save.maison.n, save.etages); const maison = new Maison(save, SC); document.fonts?.load('700 40px "Baloo 2"').then(() => { village.pancarter(); nommerIle(); }).catch(() => {});
 function passant(p) { // un passant est un « lieu » qui se promène
-  return p.lieu ||= { p, y: 1.95, icone: () => 'parler', nom: () => `Parler à ${p.c.name}`, pos: () => [p.actor.group.position.x, p.actor.group.position.z], ou: () => { const g = p.actor.group.position, s = me.group.position.x < g.x ? -1 : 1; return [clamp(g.x + s * 1.05, OUEST + .6, EST - .6), clamp(g.z + .2, 6.3, 11)]; }, async agir() {
+  return p.lieu ||= { p, y: 1.95, icone: () => 'parler', nom: () => `Parler à ${p.c.name}`, pos: () => [p.actor.group.position.x, p.actor.group.position.z], ou: () => { const g = p.actor.group.position, s = me.group.position.x < g.x ? -1 : 1; return [s, -s].map(s => [g.x + s * 1.05, g.z + .2]).find(q => I.libre(...q)) || [g.x, g.z + .9]; }, async agir() {
     const w = { name: p.c.name, pitch: p.c.pitch, tint: p.c.top, actor: p.actor }, b = balade(), g = p.actor.group.position; if (p.parle) return say(w, T.rue(save, 'bavarde')); p.parle = 1; await say(w, T.rue(save, 'invite')); if (b.invites >= 2) return say(w, T.rue(save, 'complet'));
     if (!await say(moi(), T.rue(save, 'demande'), { choices: [['Inviter au salon', true], ['Juste dire bonjour', false]] })) return say(w, T.rue(save, 'bavarde'));
     b.invites++; if (fini) { (save.invites ||= []).push(p.c.id); return say(w, T.rue(save, 'soir')); } await say(w, T.rue(save, 'oui')); queue.unshift({ ...commande(p.c), place: [g.x, g.z] }); total++; spawnIn = 0; village.retirer(p); } };
@@ -371,24 +387,41 @@ function gestes(dt) {
 const bulle = el('div', 'pensee'); bulle.setAttribute('role', 'status'); bulle.hidden = true; markers.append(bulle);
 function penser(texte, ic) { bulle.replaceChildren(...(ic ? [icon(ic)] : []), el('span', '', texte)); bulle.hidden = false; bulle.style.animation = 'none'; void bulle.offsetWidth; bulle.style.animation = ''; bulleT = 1.6 + texte.length * .045; }
 async function geste(k, d, texte, ic, son) { me.geste = { k }; if (son) play(son); const g = me.group, r = g.rotation.y, v = ['danser', 'boire', 'lire'].includes(k) ? Math.atan2(Math.sin(-r), Math.cos(-r)) : 0; await animer(d, t => { g.rotation.y = r + v * Math.min(1, t * d * 3); }); if (me.geste) me.geste.fin = true; if (texte) penser(texte, ic); }
-function asseoir(p, rot, ou, cle, place) { const g = me.group; g.position.set(...p); g.rotation.y = rot; me.pose = 'assis'; me.walk = 0; play('pop'); siege = { ou, place, t: 0, pas: 1.2, pense: typeof cle === 'function' ? cle : () => penser(T.pensee(save, cle)) }; }
-function lever() { if (!siege) return; const [x, z] = siege.ou; siege = null; me.pose = 'debout'; me.geste = null; me.group.position.set(x, 0, z); }
+// S'asseoir : on prend son élan, on saute, on se retourne en l'air, et on rebondit un peu sur le coussin.
+let saute = 0; const demiTour = (a, b) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return Math.abs(d) < .8 ? d + (d < 0 ? -1 : 1) * Math.PI * 2 : d; };
+function bondir(a, d, p, r, tour, k) { const e = k * k * (3 - 2 * k), g = a.group; g.position.set(lerp(d.x, p[0], e), lerp(d.y, p[1], e) + Math.sin(k * Math.PI) * .62, lerp(d.z, p[2], e)); g.rotation.y = r + tour * Math.min(1, e * 1.08); a.pose = k > .55 ? 'assis' : 'debout'; }
+async function asseoir(p, rot, ou, cle, place) {
+  const g = me.group, n = ++sauts, bon = () => saute === n, S = k => g.scale.set(SC * (1 + k * .5), SC * (1 - k), SC * (1 + k * .5)); saute = n; me.walk = 0; goal = target = null;
+  await animer(.2, k => bon() && S(Math.sin(k * Math.PI) * .16)); if (bon()) { play('bond'); const d = g.position.clone(), r = g.rotation.y, tour = demiTour(r, rot); await animer(.56, k => bon() && bondir(me, d, p, r, tour, k)); } if (!bon()) return S(0);
+  g.position.set(...p); g.rotation.y = rot; me.pose = 'assis'; play('pop'); siege = { ou, place, t: 0, pas: 1.2, pense: typeof cle === 'function' ? cle : () => penser(T.pensee(save, cle)) }; saute = 0;
+  animer(.34, k => S(Math.sin(k * Math.PI * 2) * .13 * (1 - k))).then(() => S(0));
+}
+let sauts = 0; function lever() { if (saute) { saute = 0; me.pose = 'debout'; me.group.scale.setScalar(SC); } if (!siege) return; const [x, z] = siege.ou; siege = null; me.pose = 'debout'; me.geste = null; me.group.position.set(x, 0, z); rebond = 1; }
 // La cueillette : on s'accroupit, on tire sur la tige, et on brandit son bouquet.
 const grain = new THREE.SphereGeometry(.05, 6, 5);
 function petales(p, c, S) { const m = new THREE.MeshBasicMaterial({ color: c }), l = Array.from({ length: 10 }, () => { const o = new THREE.Mesh(grain, m); o.position.copy(p); S.add(o); return [o, rand(-1, 1), rand(1.4, 2.6), rand(-.7, .9)]; }), y = p.y; animer(.9, k => l.forEach(([o, x, v, z]) => { o.position.set(p.x + x * k, y + v * k - 3 * k * k, p.z + z * k); o.scale.setScalar(1 - k); })).then(() => { l.forEach(([o]) => o.removeFromParent()); m.dispose(); }); }
 async function cueillir(f) {
   const m = f.g, g = me.group, a = m.position.clone(), r0 = m.rotation.z; f.prise = 1; me.geste = { k: 'cueillir', tire: 0 }; await animer(.45);
-  if (me.geste) me.geste.tire = 1; play('tire'); await animer(.75, k => { m.rotation.z = r0 + Math.sin(k * 26) * .2; m.position.y = k * k * .07; });
-  play('pop'); petales(a.clone().setY(.45), f.c, scene); me.geste = { k: 'brandir' }; const r = g.rotation.y, tour = Math.atan2(Math.sin(-r), Math.cos(-r)), b = [g.position.x + .5, .72, g.position.z + .12];
-  await animer(.4, k => { const e = k * (2 - k); g.rotation.y = r + tour * e; m.position.set(lerp(a.x, b[0], e), lerp(.07, b[1], e), lerp(a.z, b[2], e)); m.scale.setScalar(1 - .25 * e); m.rotation.z = -.25 * e; });
+  if (me.geste) me.geste.tire = 1; play('tire'); await animer(.75, k => { m.rotation.z = r0 + Math.sin(k * 26) * .2; m.position.y = a.y + k * k * .07; });
+  play('pop'); petales(a.clone().setY(a.y + .45), f.c, scene); me.geste = { k: 'brandir' }; const r = g.rotation.y, tour = Math.atan2(Math.sin(-r), Math.cos(-r)), b = [g.position.x + .5, g.position.y + .72, g.position.z + .12];
+  await animer(.4, k => { const e = k * (2 - k); g.rotation.y = r + tour * e; m.position.set(lerp(a.x, b[0], e), lerp(a.y + .07, b[1], e), lerp(a.z, b[2], e)); m.scale.setScalar(1 - .25 * e); m.rotation.z = -.25 * e; });
   save.fleurs = (save.fleurs || 0) + 1; penser(T.pensee(save, 'cueillie'), 'fleur'); await animer(.9, k => { m.position.y = b[1] + Math.abs(Math.sin(k * 9)) * .05; }); await animer(.25, k => m.scale.setScalar(.75 * (1 - k) + .001)); village.cueillir(f); if (me.geste) me.geste.fin = true; bouquet();
 }
 function bouquet() {
   if (save.fleurs < 5) toast(`Fleurs cueillies : ${save.fleurs} sur 5`); else { save.fleurs = 0; save.deco.stock.bouquet = (save.deco.stock.bouquet || 0) + 1; play('bravo'); toast('Un seau de fleurs pour ton salon !', 'bien'); }
 }
-const fleurie = f => f.lieu ||= { petit: 1, y: 1.1, loin: 6, icone: () => 'fleur', nom: () => 'Cueillir les fleurs', pos: () => [f.x, f.z], ou: () => [clamp(f.x + (me.group.position.x < f.x ? -.55 : .55), OUEST + .5, EST - .5), f.z - .12], agir: () => cueillir(f) };
+const fleurie = f => f.lieu ||= { petit: 1, y: 1.1, loin: 6, icone: () => 'fleur', nom: () => 'Cueillir les fleurs', pos: () => [f.x, f.z], ou: () => aCote(f), agir: () => cueillir(f) };
+const aCote = f => { const s = me.group.position.x < f.x ? -.55 : .55; return [[s, -.12], [-s, -.12], [0, .6], [0, -.6]].map(([x, z]) => [f.x + x, f.z + z]).find(q => I.libre(...q)) || [f.x, f.z]; };
+// Les coquillages de la plage, et la bouteille du jour.
+const ramassable = f => f.lieu ||= { petit: 1, y: .85, loin: 6, icone: () => f.lettre ? 'livre' : 'coquillage', nom: () => f.lettre ? 'Ouvrir la bouteille' : 'Ramasser le coquillage', pos: () => [f.x, f.z], ou: () => aCote(f), agir: () => ramasser(f) };
+async function ramasser(f) {
+  const m = f.g, g = me.group, a = m.position.clone(); f.prise = 1; me.geste = { k: 'cueillir', tire: 0 }; await animer(.5); play('pop'); me.geste = { k: 'brandir' }; const r = g.rotation.y, tour = Math.atan2(Math.sin(-r), Math.cos(-r)), b = [g.position.x + .5, g.position.y + .95, g.position.z + .12];
+  await animer(.4, k => { const e = k * (2 - k); g.rotation.y = r + tour * e; m.position.set(lerp(a.x, b[0], e), lerp(a.y, b[1], e), lerp(a.z, b[2], e)); m.rotation.y += .08; }); if (!f.lettre) penser(T.pensee(save, 'coquillage'), 'coquillage'); await animer(1, () => { m.rotation.y += .05; }); await animer(.2, k => m.scale.setScalar(1.001 - k)); village.cueillir(f); if (me.geste) me.geste.fin = true;
+  if (f.lettre) { const d = el('div', 'lettre'); d.append(el('p', '', T.bouteille(save))); return new Promise(r => modal('Un message dans la bouteille', d, r)); }
+  save.coquillages = (save.coquillages || 0) + 1; if (save.coquillages % 8) return toast(`Coquillages : ${save.coquillages % 8} sur 8`); save.deco.stock.bocal = (save.deco.stock.bocal || 0) + 1; play('bravo'); toast('Un bocal de coquillages pour ton salon !', 'bien');
+}
 const sentir = () => geste('sentir', 1.7, T.pensee(save, 'sentir'), 'fleur', 'renifle');
-const rue = RUE.map(o => ({ petit: 1, y: o.y, loin: 4.5, icone: () => o.k === 'banc' ? 'assis' : 'fleur', nom: () => o.k === 'banc' ? 'S\'asseoir sur le banc' : 'Sentir les fleurs', pos: () => [o.x, o.z], ou: () => o.ou, async agir() { if (o.k === 'banc') asseoir(o.siege, 0, o.ou, 'repos'); else await sentir(); } }));
+const rue = RUE.map(o => ({ petit: 1, y: o.y, loin: 4.5, icone: () => o.k === 'bac' ? 'fleur' : 'assis', nom: () => o.k === 'banc' ? 'S\'asseoir sur le banc' : o.k === 'souche' ? 'S\'asseoir sur la souche' : 'Sentir les fleurs', pos: () => [o.x, o.z], ou: () => o.ou, async agir() { if (o.k === 'bac') return sentir(); const [x, y, z] = o.siege; await asseoir([x, y + I.sol(o.x, o.z), z], 0, o.ou, o.k === 'souche' ? 'foret' : 'repos'); } }));
 // Ce qu'on peut faire avec les meubles du salon.
 const USAGES = {
   assis: ['assis', 'S\'asseoir'], sentir: ['fleur', 'Sentir les fleurs', sentir],
@@ -401,7 +434,7 @@ function usage(it) {
   if (!it || !SERT[it.t] || (it.t.startsWith('poste') && clients.some(c => c.station === it.t)) || (it.t === 'banquette' && libreSur() === undefined)) return; let l = usages.get(it); if (l) return l; const d = M[it.t], [ic, nom, f] = USAGES[SERT[it.t]], proche = l => { const g = me.group.position, ok = l.filter(room.reach).sort((a, b) => Math.hypot(a[0] - g.x, a[1] - g.z) - Math.hypot(b[0] - g.x, b[1] - g.z))[0]; return ok || room.path(g.x, g.z, ...l[0]).at(-1); };
   l = { petit: 1, objet: 1, ...(it.t === 'escalier' ? { vu: () => true } : {}), y: it.m ? it.y : it.t === 'escalier' ? 2 : 1.25, icone: () => ic, nom: () => nom, pos: () => it.t === 'banquette' ? room.world(it, d.seats[libreSur() ?? 0][0], .2) : it.m ? it.m === 'b' ? [it.x, -3.4] : [(it.m === 'l' ? -1 : 1) * room.hx, it.x] : [it.x, it.z],
     ou: () => it.t === 'banquette' ? room.spot('banquette', libreSur() ?? 0) : it.t.startsWith('poste') ? room.spot(it.t) : proche(it.m ? [it.m === 'b' ? [it.x, -2.9] : [(it.m === 'l' ? -1 : 1) * (room.hx - .7), it.x]] : [[0, d.d / 2 + .42], [d.w / 2 + .42, 0], [-d.w / 2 - .42, 0], [0, -d.d / 2 - .42]].map(p => room.world(it, ...p))),
-    async agir() { if (f) return f(); if (!usage(it)) return; const ou = l.ou(); if (it.t === 'pouf') return asseoir([it.x, .13, it.z], 0, ou, 'repos'); const i = it.t === 'banquette' ? libreSur() : 0, s = room.seat(it.t, i); asseoir(s.p, s.rot, ou, it.t === 'banquette' ? 'repos' : 'siege', it.t === 'banquette' ? i : it.t); } }; usages.set(it, l); return l;
+    async agir() { if (f) return f(); if (!usage(it)) return; const ou = l.ou(); if (it.t === 'pouf') return await asseoir([it.x, .13, it.z], 0, ou, 'repos'); const i = it.t === 'banquette' ? libreSur() : 0, s = room.seat(it.t, i); await asseoir(s.p, s.rot, ou, it.t === 'banquette' ? 'repos' : 'siege', it.t === 'banquette' ? i : it.t); } }; usages.set(it, l); return l;
 }
 // ---- La maison du joueur
 function forme() { return save.forme?.j === save.day ? save.forme : save.forme = { j: save.day }; }
@@ -420,20 +453,60 @@ async function choisirEtage() {
   const k = l.length === 1 ? l[0][0] : await say(moi(), T.pensee(save, 'escalier'), { choices: [...l.map(([k, n]) => [n, k]), ['Rester ici', '']] }); if (k) { play('tap'); await prendreEscalier(k); }
 }
 function poserEscalier() { const D = save.deco; if (D.items.some(i => i.t === 'escalier') || D.stock.escalier) return; if (!room.place('escalier', [room.hx - 1.2, -1.2])) { D.stock.escalier = 1; toast('Pas de place pour l\'escalier ! Il t\'attend dans le mode déco.'); } }
-function quitter() { return iris(() => { suivreHote = 1; lever(); mode = 'salon'; scene.add(me.group); me.group.position.set(MAISON, 0, 6.4); me.group.rotation.y = 0; seuil(); look.set(MAISON, look.y, 2.4); camO = 1; hud(true); }); }
-lieux.push({ id: 'chezmoi', y: 2.6, icone: () => 'maison', nom: () => 'Entrer chez moi', pos: () => [MAISON, 4.8], ou: () => [MAISON, 5.3], agir: () => chezMoi() });
+function quitter() { return iris(() => { suivreHote = 1; lever(); mode = 'salon'; scene.add(me.group); me.group.position.set(DEVANT[0], 0, DEVANT[1] + .2); me.group.rotation.y = 0; seuil(); look.set(DEVANT[0], look.y, DEVANT[1] - 3.6); camO = 1; hud(true); }); }
+lieux.push({ id: 'chezmoi', y: 2.6, icone: () => 'maison', nom: () => 'Entrer chez moi', pos: () => [DEVANT[0], DEVANT[1] - .9], ou: () => DEVANT, agir: () => chezMoi() });
+// ---- Les petits bonheurs de l'île
+const secoue = new WeakMap(), pres = (o, d) => { const [x, z] = o.pos(), g = me.group.position; return Math.hypot(x - g.x, z - g.z) < d; };
+const fruitier = a => { let l = secoue.get(a); if (!l) secoue.set(a, l = { petit: 1, y: 2.4, loin: 4.5, icone: () => 'pomme', nom: () => 'Secouer l\'arbre', pos: () => [a.x, a.z], ou: () => autourDe([a.x, a.z], .85), async agir() {
+  const y = I.sol(a.x, a.z), g = me.group.position; me.geste = { k: 'secouer' }; play('tire'); petales(new THREE.Vector3(a.x, y + 1.7, a.z + .4), '#7dc962', scene); await animer(.9); const f = new THREE.Mesh(grain, new THREE.MeshLambertMaterial({ color: '#ff7a4c' })); f.scale.setScalar(3.2); scene.add(f); const p = [a.x + (g.x - a.x) * .5, a.z + .7]; await animer(.55, k => f.position.set(p[0], y + .14 + 1.6 * (1 - k * k), p[1])); play('pop'); await animer(.25, k => { f.position.y = y + .14 + Math.sin(k * Math.PI) * .22; });
+  f.removeFromParent(); f.material.dispose(); if (me.geste) me.geste.fin = true; await geste('boire', 1.9, T.pensee(save, 'fruit'), 'pomme', 'pop'); } }); return l; };
+lieux.push({ id: 'phare', y: 3, loin: 9, icone: () => 'lunette', nom: () => 'Monter au phare', pos: () => PLACES.phare, ou: () => [PLACES.phare[0], PLACES.phare[1] + 2.4], agir: () => panorama() });
+lieux.push({ id: 'etang', petit: 1, y: 1, loin: 5, icone: () => 'goutte', nom: () => 'Faire des ricochets', pos: () => [1.2, -12.7], ou: () => [1.2, -12], async agir() {
+  const g = me.group; g.rotation.y = Math.PI; me.geste = { k: 'lancer' }; await animer(.55); const n = 1 + (Math.random() * 6 | 0), c = new THREE.Mesh(grain, new THREE.MeshLambertMaterial({ color: '#8d8794' })); c.scale.set(1.8, .8, 1.8); scene.add(c); let x = g.position.x + .3, z = g.position.z - .4;
+  for (let i = 0; i < n; i++) { const l = Math.min(2.1, 3.4 / n), h = .55 - i * .07, z0 = z, y0 = i ? I.MER + .05 : .7; await animer(.3 - i * .02, k => c.position.set(x + (i + k) * .12 * (n % 2 ? 1 : -1), lerp(y0, I.MER + .05, k) + Math.sin(k * Math.PI) * h, z0 - l * k)); z -= l; play(i === n - 1 ? 'plouf' : 'goutte'); petales(new THREE.Vector3(c.position.x, I.MER, z), '#e8fbff', scene); }
+  c.removeFromParent(); c.material.dispose(); if (me.geste) me.geste.fin = true; const neuf = n > (save.ricochets || 0); if (neuf) save.ricochets = n; penser(T.pensee(save, n > 3 ? 'ricochetB' : 'ricochet'), 'goutte'); toast(`${n} ricochet${n > 1 ? 's' : ''}${neuf && n > 1 ? ' : ton record !' : ''}`, neuf && n > 1 ? 'bien' : ''); await animer(.6); } });
+lieux.push({ id: 'feucamp', petit: 1, y: 1.3, loin: 5, icone: () => 'feu', nom: () => 'Se réchauffer', pos: () => PLACES.clairiere, ou: () => autourDe(PLACES.clairiere, 1.35), agir: () => geste('admirer', 2.2, T.pensee(save, 'foret'), 'feu') });
+lieux.push({ id: 'chateau', petit: 1, y: 1.4, loin: 5, icone: () => 'etoile', nom: () => 'Admirer le château de sable', pos: () => [PLACES.crique[0] + 1.8, PLACES.crique[1] - .7], ou: () => autourDe([PLACES.crique[0] + 1.8, PLACES.crique[1] - .7], 1), agir: () => geste('sentir', 1.8, T.pensee(save, 'plage'), 'etoile') });
+// En haut du phare, la caméra s'envole et fait le tour de l'île.
+let survol = null; async function panorama() {
+  const g = me.group, [x, z] = PLACES.phare, y = I.sol(x, z); await iris(() => { g.position.set(x, y + 6.27, z + .85); g.rotation.y = 0; hud(false); document.body.classList.add('cine'); survol = { x, z, y: y + 6, d: 13 }; look.set(x, y + 6.5, z); }); me.geste = { k: 'admirer' }; penser(T.pensee(save, 'phare'), 'lunette'); await animer(1.6);
+  const T_ = [[20, -14, 34], [0, -2, 40], [-22, 0, 38], [-14, 12, 36], [14, 12, 36], [x, z + 4, 26]]; let a = [x, z, 13]; for (const b of T_) { await animer(1.7, k => { const e = k * k * (3 - 2 * k); survol.x = lerp(a[0], b[0], e); survol.z = lerp(a[1], b[1], e); survol.d = lerp(a[2], b[2], e); survol.y = lerp(survol.y, 1, k * .1); }); a = b; }
+  await iris(() => { survol = null; g.position.set(x, I.sol(x, z + 2.4), z + 2.4); look.set(x, y + 1, z); document.body.classList.remove('cine'); hud(true); }); if (me.geste) me.geste.fin = true;
+}
+// Le carnet d'exploration : chaque lieu trouvé est noté, et le dernier vaut une récompense.
+const TROUVER = { boulangerie: 'La boulangerie', brocante: 'La brocante', maison: 'Ta maison', kiosque: 'Le kiosque', fontaine: 'La place de la fontaine', phare: 'Le phare', clairiere: 'La clairière', source: 'La source', etang: 'L\'étang aux nénuphars', verger: 'Le verger', prairie: 'La prairie', crique: 'La crique', nord: 'La pointe du nord' };
+function explorer() {
+  if (!dehors || busy || visite || mode !== 'salon') return; const g = me.group.position, L = save.lieux ||= []; for (const k in TROUVER) if (!L.includes(k) && Math.hypot(PLACES[k][0] - g.x, PLACES[k][1] - g.z) < 6.4) {
+    L.push(k); const t = Object.keys(TROUVER).length; play('etape'); toast(`${TROUVER[k]} : ${L.length} lieux sur ${t}`, 'bien'); if (L.length === t) { save.deco.stock.pharo = (save.deco.stock.pharo || 0) + 1; setTimeout(() => { play('bravo'); toast('Toute l\'île explorée ! Un petit phare pour ton salon', 'bien'); }, 2600); } store(); return; }
+}
+const carte = new Carte({ libre: () => mode === 'salon' && dehors && !busy, lieux: TROUVER, moi: () => me.group.position, connu: k => !!visite || (save.lieux || []).includes(k), titre: () => $('h-salon').textContent, ile: () => `L'île ${de(save.perso?.nom || 'du village')}`.replace('de du', 'du'), clients: () => clients.filter(c => ['attend', 'pret', 'fini'].includes(c.state)).length,
+  aller(k) { const p = PLACES[k]; manette.lacher(); target = null; goal = k === 'salon' ? chemin(2.6, 5.6) : chemin(...({ boulangerie: [p[0], p[1] + 5], brocante: [p[0], p[1] + 5], maison: DEVANT, kiosque: [PANNEAU[0], PANNEAU[1] + 1.2], phare: [p[0], p[1] + 2.6], fontaine: [2.6, 11.6], clairiere: [p[0], p[1] + 1.6], source: [p[0] - 3.4, p[1] + 1], etang: [1.2, -12], ponton: [I.PLAGE + 1.6, QUAI] }[k] || p)); } });
+$('b-carte').onclick = () => { if (!busy) { unlock(); play('tap'); carte.ouvrir(); } }; $('b-carte').innerHTML = ICON.carte;
 async function dormir() {
   if (!fini) return penser(T.pensee(save, 'jour'), 'soleil'); if (!await say(moi(), 'Je tombe de sommeil. Une bonne nuit, et demain, on recommence !', { choices: [['Dormir', true], ['Pas encore', false]] })) return;
-  const g = me.group, p = maison.plan().lit; forme().lit = save.maison.lit; me.dort = true; g.position.set(p.x, .74, p.z + .55); g.rotation.set(-Math.PI / 2, 0, 0); play('dodo'); penser('Zzz…', 'lune'); await animer(2.8);
-  await iris(() => { me.dort = false; bulle.hidden = true; g.rotation.set(0, 0, 0); mode = 'salon'; scene.add(g); g.position.set(0, 0, 1.6); busy = false; tod = 0; startDay(); }); toast(`Bien reposé : pourboires +${5 * save.maison.lit} %`, 'bien');
+  const g = me.group, p = maison.plan().lit; forme().lit = save.maison.lit; hud(false); document.body.classList.add('cine'); goal = target = null;
+  // La caméra s'approche, on s'étire, on bâille, puis on saute au lit en se retournant.
+  maison.cine = { x: p.x + .5, y: .75, z: p.z + .3, d: .5 }; g.rotation.y = .3; me.geste = { k: 'etirer' }; play('baille'); await animer(1.5); if (me.geste) me.geste.fin = true; const S = k => g.scale.set(SC * (1 + k * .5), SC * (1 - k), SC * (1 + k * .5)); g.rotation.y = Math.atan2(p.x - g.position.x, p.z + .4 - g.position.z);
+  await animer(.22, k => S(Math.sin(k * Math.PI) * .2)); play('bond'); const d = g.position.clone(), r = g.rotation.y, tour = demiTour(r, 0), b = [p.x, .6, p.z + .45]; maison.cine = { x: p.x, y: .85, z: p.z + .2, d: .42 }; await animer(.62, k => bondir(me, d, b, r, tour, k)); g.rotation.y = 0; play('pop');
+  await animer(.6, k => { S(Math.sin(k * Math.PI * 3) * .14 * (1 - k)); g.position.y = b[1] + Math.abs(Math.sin(k * Math.PI * 2)) * .16 * (1 - k); }); S(0); await animer(.5);
+  await animer(.9, k => { const e = k * k * (3 - 2 * k); g.rotation.x = -Math.PI / 2 * e; g.position.set(p.x, lerp(b[1], .74, e) + Math.sin(e * Math.PI) * .1, lerp(b[2], p.z + .55, e)); if (k > .35) me.pose = 'debout'; });
+  me.dort = true; play('dodo'); penser('Zzz…', 'lune'); maison.cine = { x: p.x + .2, y: 1.15, z: p.z, d: .7 }; const zz = zzz(p); await animer(3.4);
+  await iris(() => { zz(); maison.cine = null; document.body.classList.remove('cine'); me.dort = false; bulle.hidden = true; g.rotation.set(0, 0, 0); mode = 'salon'; scene.add(g); g.position.set(0, 0, 1.6); busy = false; tod = 0; startDay(); }); toast(`Bien reposé : pourboires +${5 * save.maison.lit} %`, 'bien');
+  me.geste = { k: 'etirer' }; setTimeout(() => { if (me.geste?.k === 'etirer') me.geste.fin = true; }, 1300);
+}
+// Des petits « z » montent au-dessus de l'oreiller.
+function zzz(p) {
+  const c = el('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff7ea'; x.strokeStyle = '#7d8fe0'; x.lineWidth = 7; x.lineJoin = 'round'; x.font = '800 58px "Baloo 2", Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText('z', 32, 32); x.fillText('z', 32, 32); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace;
+  const l = [0, 1, 2].map(i => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, transparent: true, opacity: 0, depthTest: false })); maison.scene.add(o); return o; }); let vivant = true, t0 = performance.now(); const f = () => { if (!vivant) return; const t = (performance.now() - t0) / 1000; l.forEach((o, i) => { const k = (t * .42 + i / 3) % 1; o.position.set(p.x + .3 + k * .45 + Math.sin(k * 7) * .08, 1.05 + k * 1.1, p.z - .5); o.scale.setScalar(.14 + k * .22); o.material.opacity = Math.sin(k * Math.PI); }); requestAnimationFrame(f); }; f();
+  return () => { vivant = false; l.forEach(o => { o.removeFromParent(); o.material.dispose(); }); m.dispose(); };
 }
 function recueillir() {
   const p = maison.plan().fauteuil, d = maison.meubles.fauteuil.rotation.y; forme().feu = save.maison.feu; let n = 0;
-  asseoir([p.x + Math.sin(d) * .08, .13, p.z + Math.cos(d) * .08], d, p.ou, () => { const a = save.album[Math.random() * Math.min(5, save.album.length) | 0]; penser(n++ % 3 === 1 && a ? T.pensee(save, 'souvenir', { nom: a.nom }) : T.pensee(save, 'calme'), n % 2 ? 'feu' : 'coeur'); }, 'feu');
+  return asseoir([p.x + Math.sin(d) * .08, .13, p.z + Math.cos(d) * .08], d, p.ou, () => { const a = save.album[Math.random() * Math.min(5, save.album.length) | 0]; penser(n++ % 3 === 1 && a ? T.pensee(save, 'souvenir', { nom: a.nom }) : T.pensee(save, 'calme'), n % 2 ? 'feu' : 'coeur'); }, 'feu');
 }
 const dedans = [
   { k: 'sortie', y: .55, icone: () => 'porte', nom: () => 'Sortir', pos: () => [0, 3.05], ou: () => [0, 2.6], agir: () => quitter() },
-  { k: 'lit', y: 1.5, icone: () => 'lit', nom: () => 'Dormir', agir: dormir }, { k: 'fauteuil', y: 1.5, icone: () => 'feu', nom: () => 'Se recueillir au coin du feu', async agir() { recueillir(); } },
+  { k: 'lit', y: 1.5, icone: () => 'lit', nom: () => 'Dormir', agir: dormir }, { k: 'fauteuil', y: 1.5, icone: () => 'feu', nom: () => 'Se recueillir au coin du feu', agir: () => recueillir() },
   { k: 'cuisine', y: 1.75, icone: () => 'tasse', nom: () => 'Préparer un bon repas', async agir() { await geste('cuire', 1.8, '', '', 'tire'); await geste('boire', 2.2, T.pensee(save, 'soupe'), 'tasse', 'goutte'); if (!forme().repas) toast(`Pourboires +${4 * save.maison.cuisine} %`, 'bien'); forme().repas = save.maison.cuisine; } },
   { k: 'escalier', y: 2.3, icone: () => 'escalier', nom: () => 'Prendre l\'escalier', agir: () => choisirEtage() },
   // L'atelier d'artiste
@@ -445,7 +518,7 @@ const dedans = [
   { k: 'telescope', y: 2, icone: () => 'lunette', nom: () => 'Regarder dans le télescope', async agir() {
     const L = save.ciel ||= [], n = CIEL.findIndex((_, i) => !L.includes(i)); await geste('sentir', 1.8, '', ''); if (tod < .72) return penser(T.pensee(save, 'lunette'), 'lunette'); if (forme().ciel && n >= 0) return penser(T.pensee(save, 'ciel2'), 'lune');
     const k = n < 0 ? Math.random() * CIEL.length | 0 : n; if (n >= 0) { L.push(k); forme().ciel = 1; } play('bravo'); const d = el('div', 'carte-ciel'); d.innerHTML = dessinCiel(k); d.append(el('p', '', CIEL[k][1]), el('small', '', `${L.length} constellation${L.length > 1 ? 's' : ''} sur ${CIEL.length}`)); await new Promise(r => modal(CIEL[k][0], d, r)); } },
-  { k: 'hamac', y: 1.6, icone: () => 'assis', nom: () => 'S\'allonger dans le hamac', async agir() { const p = maison.P.hamac; asseoir([p.x, .16, p.z + .05], 0, p.ou, 'hamac'); } }, { k: 'bac1', y: 1.5, icone: () => 'fleur', nom: () => 'Sentir la lavande', agir: () => sentir() },
+  { k: 'hamac', y: 1.6, icone: () => 'assis', nom: () => 'S\'allonger dans le hamac', async agir() { const p = maison.P.hamac; await asseoir([p.x, .16, p.z + .05], 0, p.ou, 'hamac'); } }, { k: 'bac1', y: 1.5, icone: () => 'fleur', nom: () => 'Sentir la lavande', agir: () => sentir() },
   { k: 'mystere', y: 2.2, icone: () => save.graine?.n >= 4 ? 'fleur' : 'arrosoir', nom: () => save.graine?.n >= 4 ? 'Cueillir la fleur mystère' : 'Arroser la graine mystère', async agir() {
     const g = save.graine ||= { n: 0 }; if (g.n >= 4) { await geste('cueillir', 1.2, '', '', 'tire'); g.n = 0; g.j = save.day; save.deco.stock.bouquet = (save.deco.stock.bouquet || 0) + 1; play('bravo'); return toast('Un seau de fleurs pour ton salon !', 'bien'); }
     if (g.j === save.day) return penser(T.pensee(save, 'graine2'), 'arrosoir'); await geste('cuire', 1.8, T.pensee(save, 'graine'), 'arrosoir', 'goutte'); g.n++; g.j = save.day; play('pop'); } },
@@ -456,24 +529,24 @@ const dedans = [
   { k: 'tonneau', y: 2.1, icone: () => 'tasse', nom: () => 'Goûter le sirop', agir: () => geste('boire', 2.2, T.pensee(save, 'sirop'), 'tasse', 'goutte') }, { k: 'piste', y: .9, icone: () => 'note', nom: () => 'Danser sur la piste', agir: () => geste('danser', 3.6, T.pensee(save, 'piste'), 'note', 'musique') },
   { k: 'coffre', y: 1.4, icone: () => 'coffre', nom: () => 'Ouvrir le coffre', async agir() { await geste('cueillir', 1, '', '', 'tire'); if (forme().coffre) return penser(T.pensee(save, 'coffre2'), 'coffre'); const n = 2 + (Math.random() * 4 | 0); forme().coffre = 1; save.coins += n; play('piece'); penser(T.pensee(save, 'coffre'), 'coffre'); toast(`+${n} pièces`, 'bien'); } },
   // La grotte et le spa
-  { k: 'source', y: 1.4, icone: () => 'bain', nom: () => 'Entrer dans l\'eau chaude', async agir() { const p = maison.P.source; if (maison.niv === 'grotte' && (forme().bain || 0) < 3) { forme().bain = 3; toast('Bien détendu : clients plus patients', 'bien'); } play('plouf'); asseoir([p.x, 0, p.z + .15], 0, p.ou, 'source'); } },
+  { k: 'source', y: 1.4, icone: () => 'bain', nom: () => 'Entrer dans l\'eau chaude', async agir() { const p = maison.P.source; if (maison.niv === 'grotte' && (forme().bain || 0) < 3) { forme().bain = 3; toast('Bien détendu : clients plus patients', 'bien'); } play('plouf'); await asseoir([p.x, 0, p.z + .15], 0, p.ou, 'source'); } },
   { k: 'cristaux', y: 1.9, icone: () => 'cristal', nom: () => 'Cueillir un cristal', async agir() {
     if (forme().cristal) return penser(T.pensee(save, 'cristal2'), 'cristal'); await geste('piocher', 1.6, T.pensee(save, 'cristal'), 'cristal', 'pioche'); forme().cristal = 1; save.cristaux = (save.cristaux || 0) + 1; if (save.cristaux < 4) return toast(`Cristaux : ${save.cristaux} sur 4`); save.cristaux = 0; save.deco.stock.cristal = (save.deco.stock.cristal || 0) + 1; play('bravo'); toast('Une lampe de cristal pour ton salon !', 'bien'); } },
   { k: 'lac', y: 1.3, icone: () => 'poisson', nom: () => 'Pêcher', async agir() {
     await geste('pecher', 2.6, T.pensee(save, 'peche'), 'poisson', 'plouf'); let r = Math.random() * PECHE.reduce((t, p) => t + p[2], 0); const [nom] = PECHE.find(p => (r -= p[2]) < 0) || PECHE[0], P = save.peche ||= {}, neuf = !P[nom]; P[nom] = (P[nom] || 0) + 1; play(neuf ? 'bravo' : 'plouf'); toast(neuf ? `Nouvelle prise : ${nom} ! ${Object.keys(P).length} sur ${PECHE.length}` : `${nom}. Hop, on le remet à l'eau.`, neuf ? 'bien' : ''); } },
-  { k: 'banc', y: 1.4, icone: () => 'assis', nom: () => 'S\'asseoir au hammam', async agir() { const p = maison.P.banc; asseoir([p.x + .1, .16, p.z + .2], Math.PI / 2, p.ou, 'vapeur'); } }, { k: 'bols', y: 2.1, icone: () => 'note', nom: () => 'Faire sonner le gong', agir: () => geste('sentir', 2.6, T.pensee(save, 'gong'), 'note', 'gong') },
+  { k: 'banc', y: 1.4, icone: () => 'assis', nom: () => 'S\'asseoir au hammam', async agir() { const p = maison.P.banc; await asseoir([p.x + .1, .16, p.z + .2], Math.PI / 2, p.ou, 'vapeur'); } }, { k: 'bols', y: 2.1, icone: () => 'note', nom: () => 'Faire sonner le gong', agir: () => geste('sentir', 2.6, T.pensee(save, 'gong'), 'note', 'gong') },
   // Le salon privé et le toit
   { k: 'vip', y: 2.2, icone: () => vip ? 'ciseaux' : 'fleur', nom: () => vip ? `Coiffer ${vip.c.name}` : 'Regarder le fauteuil', agir: () => coifferVip() },
-  { k: 'samovar', y: 1.7, icone: () => 'tasse', nom: () => 'Préparer du thé', async agir() { await geste('boire', 2.2, T.pensee(save, 'the'), 'tasse', 'goutte'); if (!balade().the) toast('Thé pour tout le monde : clients plus patients', 'bien'); balade().the = 1; } }, { k: 'sofa', y: 1.4, icone: () => 'assis', nom: () => 'S\'asseoir sur le canapé', async agir() { const p = maison.P.sofa; asseoir([p.x + .08, .13, p.z], Math.PI / 2, p.ou, 'repos'); } },
+  { k: 'samovar', y: 1.7, icone: () => 'tasse', nom: () => 'Préparer du thé', async agir() { await geste('boire', 2.2, T.pensee(save, 'the'), 'tasse', 'goutte'); if (!balade().the) toast('Thé pour tout le monde : clients plus patients', 'bien'); balade().the = 1; } }, { k: 'sofa', y: 1.4, icone: () => 'assis', nom: () => 'S\'asseoir sur le canapé', async agir() { const p = maison.P.sofa; await asseoir([p.x + .08, .13, p.z], Math.PI / 2, p.ou, 'repos'); } },
   { k: 'palmier', y: 1.6, icone: () => 'fleur', nom: () => 'Sentir le palmier', agir: () => sentir() }, { k: 'bouquet', y: 1.2, icone: () => 'fleur', nom: () => 'Sentir les fleurs', agir: () => sentir() },
-  { k: 'transat', y: 1.5, icone: () => 'soleil', nom: () => 'S\'allonger sur le transat', async agir() { const p = maison.P.transat; asseoir([p.x, .15, p.z + .1], 0, p.ou, 'transat'); } },
+  { k: 'transat', y: 1.5, icone: () => 'soleil', nom: () => 'S\'allonger sur le transat', async agir() { const p = maison.P.transat; await asseoir([p.x, .15, p.z + .1], 0, p.ou, 'transat'); } },
   { k: 'lavande', y: 1.4, icone: () => 'fleur', nom: () => 'Cueillir de la lavande', async agir() { if (balade().lavande) return sentir(); await geste('cueillir', 1.3, T.pensee(save, 'lavande'), 'fleur', 'tire'); balade().lavande = 1; save.fleurs = (save.fleurs || 0) + 1; bouquet(); } },
   { k: 'ruche', y: 2, icone: () => 'pot', nom: () => 'Récolter du miel', async agir() { if (balade().miel) return penser(T.pensee(save, 'miel2'), 'pot'); await geste('cuire', 2, T.pensee(save, 'miel'), 'pot', 'bulle'); balade().miel = 1; toast(`Du miel sur le comptoir : pourboires +5 % ${quand()}`, 'bien'); } },
   // Le laboratoire
   { k: 'paillasse', y: 2.1, icone: () => 'fiole', nom: () => 'Mélanger une lotion', agir: () => melanger() }, { k: 'grimoire', y: 2.3, icone: () => 'livre', nom: () => 'Lire le carnet de recettes', agir: () => carnet() },
   { k: 'deformant', y: 2.4, icone: () => 'etoile', nom: () => 'Se regarder', agir: () => geste('admirer', 2.2, T.pensee(save, 'deformant'), 'etoile') }, { k: 'perruque', y: 1.6, icone: () => 'ciseaux', nom: () => 'Coiffer le buste', agir: () => geste('cuire', 1.8, T.pensee(save, 'perruque'), 'ciseaux', 'snip') },
   { k: 'biblio', y: 2, icone: () => 'livre', nom: () => 'Lire un livre', agir: () => geste('lire', 2.4, T.pensee(save, 'lecture'), 'livre') }, { k: 'vase', y: 1.7, icone: () => 'fleur', nom: () => 'Sentir tes fleurs', agir: sentir },
-  { k: 'bain', y: 1.6, icone: () => 'bain', nom: () => 'Prendre un bain', async agir() { const p = maison.plan().bain; forme().bain = save.maison.bain; asseoir([p.x, p.n > 1 ? .3 : .16, p.z - .4], 0, p.ou, 'bain'); play('bulle'); } },
+  { k: 'bain', y: 1.6, icone: () => 'bain', nom: () => 'Prendre un bain', async agir() { const p = maison.plan().bain; forme().bain = save.maison.bain; await asseoir([p.x, p.n > 1 ? .3 : .16, p.z - .4], 0, p.ou, 'bain'); play('bulle'); } },
 ].map(l => ({ petit: 1, pos: () => { const p = maison.P[l.k]; return [p.x, p.z]; }, ou: () => maison.P[l.k].ou, ...l }));
 const quand = () => fini ? 'demain' : 'aujourd\'hui';
 // ---- Le salon privé : une réservation par jour, avec tous ses soins et un tarif d'exception.
@@ -526,23 +599,23 @@ let suivreHote = 0, attendu = null; // `attendu` : l'île du lien avec lequel on
 const nommerIle = () => village.quai.nommer(`L'île ${de(save.perso?.nom || 'du village')}`.replace('de du', 'du'));
 function changer(a) { // remplace toute la partie affichée par une autre, sans rien écrire
   for (const k of Object.keys(save)) delete save[k]; Object.assign(save, a); save.equipe ||= {}; save.etages ||= {}; save.maison ||= MAISON0();
-  maison.niv = 'rdc'; equipe.vider(); village.maison(save.maison.n, save.etages); W.setEtages(save.etages); room.deco = save.deco; room.rebuild(); equipe.accorder(); nommerIle();
+  maison.niv = 'rdc'; equipe.vider(); village.maison(save.maison.n, save.etages); W.setEtages(save.etages); room.deco = save.deco; room.rebuild(); equipe.accorder(); village.terrain(save.ile); W.setSize(room.hx); room.style(); nommerIle();
 }
-const quaiX = PLAGE - 4.4, bord = [quaiX, QUAI];
+const quaiX = I.PLAGE - 4.4, bord = [quaiX, QUAI];
 // La traversée : on s'assoit dans le bateau, et le ponton s'éloigne (ou se rapproche).
 async function voguer(k0, k1) {
   const q = village.quai, g = me.group; lever(); me.pose = 'assis'; me.walk = 0; g.rotation.y = k0 < k1 ? -Math.PI / 2 : Math.PI / 2; if (k0 < k1) play('plouf');
   await animer(2.2, k => { const e = k * k * (3 - 2 * k), x = q.x - 7 * lerp(k0, k1, e); q.g.position.x = x; g.position.set(x + .3, .42 + q.g.position.y, QUAI); }); if (k1 === 0) { me.pose = 'debout'; g.position.set(quaiX, 0, QUAI); }
 }
-function deposer() { mode = 'salon'; scene.add(me.group); me.group.rotation.set(0, 0, 0); dehors = false; village.ouvrir(false); village.quai.g.position.x = village.quai.x - 7; me.group.position.set(village.quai.x - 6.7, .4, QUAI); seuil(); look.set(PLAGE - 3.6, look.y, 3.4); camO = 1; hud(false); }
+function deposer() { mode = 'salon'; scene.add(me.group); me.group.rotation.set(0, 0, 0); dehors = false; village.ouvrir(false); village.quai.g.position.x = village.quai.x - 7; me.group.position.set(village.quai.x - 6.7, .4, QUAI); seuil(); look.set(I.PLAGE - 3.6, look.y, 3.4); camO = 1; hud(false); }
 async function embarquer(data, code) {
   busy = true; goal = target = null; const jeu = mode === 'salon'; if (jeu && dehors) await voguer(0, 1);
   await iris(() => {
     $('titre').hidden = true; attendu = null; lever(); const a = { ...save }, v = { a, code, jeu, clients, queue, total, results, rue: jeu ? village.ranger() : null, tod, fini }; clients.forEach(c => { c.mark.hidden = true; c.actor.group.visible = false; });
-    visite = v; clients = []; queue = []; results = []; total = 0; changer(data); save.courir = a.courir; village.jour(save.day, []); v.hote = new Hote(data.perso, { SC, face, trajet }); tickets(); deposer(); v.hote.placer(scene, PLAGE + 1.1, QUAI, -Math.PI / 2); W.setTime(tod, 0, me.group.position);
+    visite = v; clients = []; queue = []; results = []; total = 0; changer(data); save.courir = a.courir; village.jour(save.day, []); v.hote = new Hote(data.perso, { SC, face, trajet, sol: (x, z) => mode === 'salon' && !dansSalon(x, z) ? I.sol(x, z) : 0 }); tickets(); deposer(); v.hote.placer(scene, I.PLAGE + 1.1, QUAI, -Math.PI / 2); W.setTime(tod, 0, me.group.position);
   });
   visite.a.vuBateau = 1; const L = visite.a.amis ||= [], h = visite.hote; let ami = L.find(x => x.id === data.ile); const neuf = !ami; if (neuf) L.unshift(ami = { id: data.ile }); Object.assign(ami, { nom: h.nom, salon: data.deco.nom, code }); L.length = Math.min(L.length, 16);
-  await voguer(1, 0); const g = me.group.position; me.group.rotation.y = Math.PI / 2; me.walk = 1; await animer(.8, k => { g.x = lerp(quaiX, PLAGE - .5, k); }); me.walk = 0;
+  await voguer(1, 0); const g = me.group.position; me.group.rotation.y = Math.PI / 2; me.walk = 1; await animer(.8, k => { g.x = lerp(quaiX, I.PLAGE - .5, k); }); me.walk = 0;
   play('bravo'); await say(h.who, T.hote(save, 'accueil')); if (ami.jour !== visite.a.day) { ami.jour = visite.a.day; await offrir(neuf, data); } garder(); busy = false; hud(true); toast(`Bienvenue sur l'île ${de(h.nom)}`, 'bien');
 }
 // Un petit cadeau : un objet la première fois, puis une fleur par jour de visite.
@@ -552,7 +625,7 @@ async function offrir(neuf, data) {
 }
 const garder = () => { const a = visite.a; try { localStorage.setItem(KEY, JSON.stringify(a)); } catch {} };
 async function rentrer() {
-  if (busy || !visite || dialogOpen()) return; busy = true; goal = target = null; hud(false); manette.lacher(); const v = visite; if (v.hote.actor.group.parent === me.group.parent) await say(v.hote.who, T.hote(save, 'adieu')); if (mode === 'salon' && me.group.position.x < PLAGE) await voguer(0, 1);
+  if (busy || !visite || dialogOpen()) return; busy = true; goal = target = null; hud(false); manette.lacher(); const v = visite; if (v.hote.actor.group.parent === me.group.parent) await say(v.hote.who, T.hote(save, 'adieu')); if (mode === 'salon' && me.group.position.x < I.PLAGE) await voguer(0, 1);
   await iris(() => {
     lever(); const courir = save.courir; v.hote.partir(); visite = null; village.passants.slice().forEach(p => village.retirer(p)); changer(v.a); save.courir = courir; tod = v.tod; fini = v.fini;
     if (v.jeu) { clients = v.clients; queue = v.queue; total = v.total; results = v.results; clients.forEach(c => { c.actor.group.visible = true; }); village.rendre(v.rue); } else village.jour(save.day, []); store(); tickets(); deposer();
@@ -577,7 +650,7 @@ const admirer = () => geste('sentir', 1.5, T.pensee(save, 'visite', { hote: visi
 const INVITE = {
   chezmoi: [() => `Entrer chez ${visite.hote.nom}`], sentirF: ['Sentir les fleurs', () => sentir()], colette: [null, () => parler('colette', 'coletteV')], basile: [null, () => parler('basile', 'basileV')], fontaine: ['Regarder la fontaine', admirer], kiosque: ['Lire le panneau', admirer],
   cuisine: ['Goûter un petit plat', gouter], samovar: ['Prendre un thé', gouter], vase: ['Sentir les fleurs', () => sentir()], lavande: ['Sentir la lavande', () => sentir()], telescope: ['Regarder dans le télescope', () => geste('sentir', 2, T.pensee(save, 'visite', { hote: visite.hote.nom }), 'lunette')], lac: ['Pêcher', () => geste('pecher', 2.6, T.pensee(save, 'peche'), 'poisson', 'plouf')],
-  source: [null, async () => { const p = maison.P.source; play('plouf'); asseoir([p.x, 0, p.z + .15], 0, p.ou, 'source'); }], ...Object.fromEntries(['lit', 'bain', 'chevalet', 'coiffeuse', 'mystere', 'etabli', 'coffre', 'cristaux', 'ruche', 'paillasse', 'grimoire', 'vip'].map(k => [k, ['Regarder', admirer]])),
+  source: [null, async () => { const p = maison.P.source; play('plouf'); await asseoir([p.x, 0, p.z + .15], 0, p.ou, 'source'); }], ...Object.fromEntries(['lit', 'bain', 'chevalet', 'coiffeuse', 'mystere', 'etabli', 'coffre', 'cristaux', 'ruche', 'paillasse', 'grimoire', 'vip'].map(k => [k, ['Regarder', admirer]])),
 };
 const invites = new WeakMap();
 function adapter(l, cle = l.id || l.k) { // le même lieu, vu par un visiteur
@@ -600,10 +673,10 @@ async function embarcadere(depuis) {
     const fermer = modal('L\'embarcadère', d, async () => { fin(); if (choix) { await 0; await new Promise(r => setTimeout(r)); embarquer(choix.data, choix.code); } }); if (depuis === 'titre') champ.focus({ preventScroll: true });
   });
 }
-lieux.push({ id: 'bateau', y: 1.7, icone: () => 'bateau', nom: () => visite ? 'Reprendre le bateau' : 'Prendre le bateau', pos: () => [PLAGE - 5.4, QUAI], ou: () => bord, async agir() { if (!visite) return embarcadere(); if (await say(visite.hote.who, 'Tu repars déjà ?', { choices: [['Rentrer chez moi', true], ['Rester encore', false]] })) setTimeout(rentrer); } });
+lieux.push({ id: 'bateau', y: 1.7, icone: () => 'bateau', nom: () => visite ? 'Reprendre le bateau' : 'Prendre le bateau', pos: () => [I.PLAGE - 5.4, QUAI], ou: () => bord, async agir() { if (!visite) return embarcadere(); if (await say(visite.hote.who, 'Tu repars déjà ?', { choices: [['Rentrer chez moi', true], ['Rester encore', false]] })) setTimeout(rentrer); } });
 $('b-retour').onclick = () => { unlock(); rentrer(); };
 
-const autour = () => visite ? [lieuHote, ...(mode === 'maison' ? dedans.filter(l => l.k === 'sortie' ? maison.niv === 'rdc' : maison.meubles[l.k]).map(l => adapter(l)) : [...lieux.map(l => adapter(l)), ...(dehors ? [...village.passants.map(touriste), ...village.fleurs.map(f => adapter(fleurie(f), 'sentirF')), ...rue] : save.deco.items.map(usage).filter(Boolean))])] : mode === 'maison' ? dedans.filter(l => l.k === 'sortie' ? maison.niv === 'rdc' : maison.meubles[l.k]) : [...lieux, ...(dehors ? [...village.passants.map(passant), ...village.fleurs.filter(f => !f.prise).map(fleurie), ...rue] : save.deco.items.map(usage).filter(Boolean))];
+const autour = () => visite ? [lieuHote, ...(mode === 'maison' ? dedans.filter(l => l.k === 'sortie' ? maison.niv === 'rdc' : maison.meubles[l.k]).map(l => adapter(l)) : [...lieux.map(l => adapter(l)), ...(dehors ? [...village.passants.map(touriste), ...village.fleurs.map(f => adapter(fleurie(f), 'sentirF')), ...village.nature.fruitiers.map(fruitier), ...rue] : save.deco.items.map(usage).filter(Boolean))])] : mode === 'maison' ? dedans.filter(l => l.k === 'sortie' ? maison.niv === 'rdc' : maison.meubles[l.k]) : [...lieux, ...(dehors ? [...village.passants.map(passant), ...village.fleurs.filter(f => !f.prise).map(fleurie), ...village.coquilles.filter(f => !f.prise).map(ramassable), ...village.nature.fruitiers.map(fruitier), ...rue] : save.deco.items.map(usage).filter(Boolean))];
 function allerVoir(l) { if (busy || dialogOpen()) return; manette.lacher(); unlock(); play('tap'); target = l.agir ? l : null; if (l.p) { l.p.but = null; l.p.pause = 12; } goal = chemin(...l.ou()); }
 async function visiter(l) {
   goal = target = null; if (busy) return; const p = me.group.position, [x, z] = l.pos(); if (l.p && Math.hypot(x - p.x, z - p.z) > 2.4) return allerVoir(l); busy = true; me.walk = 0; me.group.rotation.y = Math.atan2(x - p.x, z - p.z); if (l.p) { l.p.actor.walk = 0; l.p.actor.group.rotation.y = Math.atan2(p.x - x, p.z - z); }
@@ -621,21 +694,21 @@ function reperesDehors() {
   const objets = on && !siege ? l.filter(o => o.objet).map(o => [ecart(o), o]).sort((a, b) => a[0] - b[0]) : [], sous = objets[0]?.[0] < 1.9 ? objets[0][1] : null; // un seul objet du salon à la fois
   for (const o of l) {
     if (o.objet && o !== sous && !o.vu) { if (o.mark) o.mark.hidden = true; continue; }
-    if (!o.mark) { o.mark = el('button', 'repere petit' + (o.petit ? ' mini' : '')); o.mark.onclick = e => { e.stopPropagation(); allerVoir(o); }; markers.append(o.mark); } const [x, z] = o.pos(), m = o.mark, vu = on && (o.vu?.() || dehors || chez || o === sous) && Math.abs(x - G.x) < 13 && !(o.loin && ecart(o) > o.loin) && !(siege && ecart(o) < 1.3); m.hidden = !vu; if (!vu) continue;
-    const k = o.icone(); if (m.dataset.k !== k) { m.dataset.k = k; m.innerHTML = ICON[k]; m.setAttribute('aria-label', o.nom()); } const p = V.set(x, o.y, z).project(C); m.style.translate = `${(p.x * .5 + .5) * innerWidth}px ${(.5 - p.y * .5) * innerHeight}px`;
+    if (!o.mark) { o.mark = el('button', 'repere petit' + (o.petit ? ' mini' : '')); o.mark.onclick = e => { e.stopPropagation(); allerVoir(o); }; markers.append(o.mark); } const [x, z] = o.pos(), m = o.mark, vu = on && (o.vu?.() || dehors || chez || o === sous) && Math.abs(x - G.x) < 13 && Math.abs(z - G.z) < 15 && !(o.loin && ecart(o) > o.loin) && !(siege && ecart(o) < 1.3); m.hidden = !vu; if (!vu) continue;
+    const k = o.icone(); if (m.dataset.k !== k) { m.dataset.k = k; m.innerHTML = ICON[k]; m.setAttribute('aria-label', o.nom()); } const p = V.set(x, o.y + (dehors && !chez ? I.sol(x, z) : 0), z).project(C); m.style.translate = `${(p.x * .5 + .5) * innerWidth}px ${(.5 - p.y * .5) * innerHeight}px`;
   }
   for (const m of markers.querySelectorAll('.petit')) if (!l.some(o => o.mark === m)) m.hidden = true;
 }
-function seuil() { const o = mode === 'salon' && me.group.position.z > 4.2; if (o === dehors || (mode !== 'salon' && !dehors)) return; if (mode !== 'salon') return; dehors = o; village.ouvrir(o); if (o) { play('porte'); if (!save.vuMaison) { save.vuMaison = 1; toast('Ta maison t\'attend au bout de la rue, à droite'); } else if (!save.vuBateau) { save.vuBateau = 1; toast('Un bateau est arrivé au bout de la rue, à gauche'); } } }
+function seuil() { const g = me.group.position, o = mode === 'salon' && !dansSalon(g.x, g.z); if (o === dehors || (mode !== 'salon' && !dehors)) return; if (mode !== 'salon') return; dehors = o; village.ouvrir(o); if (o) { play('porte'); if (!save.vuMaison) { save.vuMaison = 1; toast('Ta maison t\'attend à l\'est. L\'île est à toi, explore !'); } else if (!save.vuBateau) { save.vuBateau = 1; toast('Un bateau est arrivé au ponton, à l\'ouest'); } } }
 
-const look = new THREE.Vector3(0, 1.2, 0); let camO = 0, camK = 0, camE = 0, camS = 0, camD = 0, panS = 0, tod = 0;
+const look = new THREE.Vector3(0, 1.2, 0); let camA = 0, camY = 0, camH = 0, camO = 0, camK = 0, camE = 0, camS = 0, camD = 0, panS = 0, tod = 0;
 function camera(dt) {
   const a = innerWidth / innerHeight, tall = a < 1.05, bas_ = couche(); cam.aspect = a; const intro = mode === 'titre' ? 1 : 0, edit = mode === 'deco' ? 1 : 0; camE = reduceMotion ? edit : lerp(camE, edit, 1 - Math.exp(-dt * 5)); camK = reduceMotion ? intro : lerp(camK, intro, 1 - Math.exp(-dt * 2.2));
   const wideNeed = tall ? 7.4 : room.hx * 2 + 1.6, bord = edit && bas_ ? $('deco-bas').offsetWidth : 0, libre = innerWidth / (innerWidth - bord), vue = deco.vue = (tall ? 12.8 : room.hx * 2 + 1.2) * libre, dist = bas_ ? 16 : clamp(Math.max(wideNeed / 2 / Math.tan(13 * Math.PI / 180) / a, 21), 21, 42), pan = edit && !bas_ ? $('deco-bas').offsetHeight : 0, out = dehors && !edit && !intro ? 1 : 0, room_ = Math.max(.35, 1 - (pan + 70) / innerHeight), far = clamp(Math.max(vue / 2 / Math.tan(13 * Math.PI / 180) / a, 8.6 / 2 / Math.tan(13 * Math.PI / 180) / room_), 21, 70); let z = lerp(lerp(lerp(dist, bas_ ? 17 : tall ? 25 : 23, camO = reduceMotion ? out : lerp(camO, out, 1 - Math.exp(-dt * 3))), dist * 1.25, camK), far, camE);
   const st = edit && deco.stand ? 1 : 0; camS = reduceMotion ? st : lerp(camS, st, 1 - Math.exp(-dt * 5)); z = lerp(z, tall ? 17 : 14, camS); // on s'approche du poste qu'on personnalise
-  scene.fog.near = Math.max(38, z + 18); scene.fog.far = scene.fog.near + 40; cam.far = 160;
-  const mx = bas_ ? Math.max(0, room.hx + .7 - dist * Math.tan(13 * Math.PI / 180) * a) : room.hx - 2.9, suit = (tall || bas_) && !intro, fx = st ? deco.sel?.x ?? 0 : edit ? deco.panX : out ? clamp(me.group.position.x, PLAGE - 3.6, EST - 4.5) : suit ? clamp(me.group.position.x, -mx, mx) : 0, fz = st ? deco.sel?.z ?? 0 : out ? me.group.position.z - (bas_ ? 2.6 : 4) : suit && !edit ? me.group.position.z * (bas_ ? .42 : .25) : 0; look.x = lerp(look.x, fx, 1 - Math.exp(-dt * 4)); look.z = lerp(look.z, fz, 1 - Math.exp(-dt * 4)); look.y = lerp(lerp(tall ? .3 : 1.0, tall ? 2.2 : 2.7, camK), 1.3, camS);
-  const sway = reduceMotion ? 0 : Math.sin(performance.now() / 5200) * .9 * camK, el_ = lerp(lerp(.52, .3, camK), lerp(.68, .3, camS), camE); W.suivre(camO > .02 ? look.x : 0); cam.position.set(look.x + sway, look.y + Math.sin(el_) * z, look.z + Math.cos(el_) * z); cam.lookAt(look); panS = lerp(panS, pan / 2 - (edit && !bas_ ? 28 : 0), reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); camD = lerp(camD, bord / 2, reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); if (panS > .5 || camD > .5) cam.setViewOffset(innerWidth, innerHeight, camD, Math.max(0, panS), innerWidth, innerHeight); else cam.clearViewOffset(); cam.updateProjectionMatrix();
+  scene.fog.near = Math.max(38, z + 18); scene.fog.far = scene.fog.near + 40; cam.far = 180;
+  const mx = bas_ ? Math.max(0, room.hx + .7 - dist * Math.tan(13 * Math.PI / 180) * a) : room.hx - 2.9, suit = (tall || bas_) && !intro, fx = st ? deco.sel?.x ?? 0 : edit ? deco.panX : survol ? survol.x : out ? me.group.position.x : suit ? clamp(me.group.position.x, -mx, mx) : 0, fz = st ? deco.sel?.z ?? 0 : survol ? survol.z : out ? me.group.position.z - (bas_ ? 1.8 : 2.9) : suit && !edit ? me.group.position.z * (bas_ ? .42 : .25) : 0; look.x = lerp(look.x, fx, 1 - Math.exp(-dt * 4)); look.z = lerp(look.z, fz, 1 - Math.exp(-dt * 4)); camA = lerp(camA, siege || saute ? 1 : 0, 1 - Math.exp(-dt * 3)); camY = lerp(camY, survol ? survol.y : out ? me.group.position.y - (siege ? .2 : 0) : 0, 1 - Math.exp(-dt * 4)); if (survol) z = survol.d; else z *= 1 - camA * .2; look.y = lerp(lerp(tall ? .3 : 1.0, tall ? 2.2 : 2.7, camK), 1.3, camS) + camY;
+  const cache = out && !survol && Math.abs(me.group.position.x) < room.hx + 1.5 && me.group.position.z < -4 ? save.etages.prive ? 2.1 : 1 : 0; camH = lerp(camH, cache, 1 - Math.exp(-dt * 2.5)); const sway = reduceMotion ? 0 : Math.sin(performance.now() / 5200) * .9 * camK, el_ = lerp(lerp(lerp(.52, .3, camK), lerp(.68, .3, camS), camE), .6 + camH * .22, camO * (1 - camK)); W.suivre(camO > .02 ? look.x : 0, camO > .02 ? look.z + 1.6 * camO : 0); cam.position.set(look.x + sway, look.y + Math.sin(el_) * z, look.z + Math.cos(el_) * z); cam.lookAt(look); panS = lerp(panS, pan / 2 - (edit && !bas_ ? 28 : 0), reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); camD = lerp(camD, bord / 2, reduceMotion ? 1 : 1 - Math.exp(-dt * 6)); if (panS > .5 || camD > .5) cam.setViewOffset(innerWidth, innerHeight, camD, Math.max(0, panS), innerWidth, innerHeight); else cam.clearViewOffset(); cam.updateProjectionMatrix();
 }
 
 // La vie du salon continue pendant qu'on coiffe : l'équipe travaille.
@@ -650,19 +723,19 @@ function loop(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now;
   if ((mode === 'atelier' || mode === 'perso') && atelier.active) { createur.update(); atelier.update(dt); if (mode === 'atelier') for (let k = 0; k < speed; k++) vivre(dt); }
   else if (mode === 'maison') { // le temps s'arrête au salon pendant qu'on est chez soi
-    maison.batir(); for (let k = 0; k < speed; k++) { movePlayer(dt); gestes(dt); me.update(dt); accompagner(dt); if (vip) vip.actor.update(dt); } maison.update(dt, now / 1000, me.group.position, tod > .72 ? clamp((tod - .72) / .28) : 0, siege?.place === 'feu', me.dort); moment(); reperesDehors(); renderer.render(maison.scene, maison.cam);
+    maison.batir(); for (let k = 0; k < speed; k++) { movePlayer(dt); gestes(dt); me.update(dt); accompagner(dt); poserPieds(dt); if (vip) vip.actor.update(dt); } maison.update(dt, now / 1000, me.group.position, tod > .72 ? clamp((tod - .72) / .28) : 0, siege?.place === 'feu', me.dort, !!siege || !!saute); moment(); reperesDehors(); renderer.render(maison.scene, maison.cam);
   } else {
     if (mode === 'salon' && $('modale').hidden && !busy) {
       spawnIn -= dt * speed; if (!clients.some(c => c.state !== 'part')) spawnIn = Math.min(spawnIn, 1.5); if (queue.length && spawnIn <= 0 && clients.filter(c => c.seat !== undefined).length < 3) { clients.push(new Client(queue.shift())); spawnIn = rand(14, 22) * (1 - .12 * equipe.gens.length); }
-      const c = clients.find(c => !c.before && c.state === 'attend'); if (c) c.before = portrait(c);
+      const c = clients.find(c => !c.before && !c.vol && c.state === 'attend'); if (c) c.before = portrait(c);
       const s = clients.find(c => c.auto && c.state === 'pret' && !c.pris); if (s && !dehors && !dialogOpen()) interact(s);
     }
-    if (mode === 'deco') deco.update(dt); else for (let k = 0; k < speed; k++) { movePlayer(dt); gestes(dt); me.update(dt); accompagner(dt); vivre(dt); village.update(dt, look.x, busy || !$('modale').hidden); } seuil(); W.anim.forEach(f => f(dt, now / 1000)); if (total) { tod = lerp(tod, heure(), Math.min(1, dt * .5)); W.setTime(tod, camE, me.group.position); moment(); } else if (visite) { W.setTime(tod, 0, me.group.position); moment(); }
+    if (mode === 'deco') deco.update(dt); else for (let k = 0; k < speed; k++) { movePlayer(dt); gestes(dt); me.update(dt); accompagner(dt); vivre(dt); poserPieds(dt); village.update(dt, survol ? [survol.x, survol.z] : [me.group.position.x, me.group.position.z], !survol && (busy || !$('modale').hidden)); } seuil(); suivreQui(me.group.position); explorer(); $('b-carte').hidden = !dehors || $('hud').hidden || mode !== 'salon'; W.anim.forEach(f => f(dt, now / 1000)); if (total) { tod = lerp(tod, heure(), Math.min(1, dt * .5)); W.setTime(tod, camE, me.group.position); moment(); } else if (visite) { W.setTime(tod, 0, me.group.position); moment(); }
     camera(dt); reperesDehors(); renderer.render(scene, cam);
   }
   clavier.update(); requestAnimationFrame(loop);
 }
-const clavier = new Clavier(atelier, { mode: () => mode === 'maison' ? 'salon' : mode, occupe: () => busy, deco, libelle, agir() { unlock(); const c = cible(); if (c && !busy) c.nom ? allerVoir(c) : goTo(c); }, raccourcis: ['b-perso', 'b-deco', 'b-boutique', 'b-album', 'b-son', 'b-soir', 'b-maison', 'b-retour'].map($) });
+const clavier = new Clavier(atelier, { mode: () => mode === 'maison' ? 'salon' : mode, occupe: () => busy, deco, libelle, agir() { unlock(); const c = cible(); if (c && !busy) c.nom ? allerVoir(c) : goTo(c); }, raccourcis: ['b-perso', 'b-deco', 'b-boutique', 'b-album', 'b-son', 'b-soir', 'b-maison', 'b-retour', 'b-carte'].map($) });
 // Un lien d'invitation : on propose la visite dès l'écran titre, ou tout de suite si on joue déjà.
 async function invitation() {
   const t = location.hash; if (!t.includes('visite=')) return; history.replaceState(null, '', location.pathname + location.search);
@@ -674,4 +747,4 @@ $('visiter').hidden = !save.perso; $('visiter').onclick = () => { unlock(); play
 addEventListener('hashchange', invitation); invitation();
 requestAnimationFrame(loop);
 // Accès pour les tests automatiques.
-window.__studio = { manette, set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, get me() { return me; }, createur, openPerso, openShop, equipe, room, deco, openDeco, village, clavier, get dehors() { return dehors; }, set heure(v) { tod = v; }, get heure() { return tod; }, finir() { queue.length = 0; clients.slice().forEach(c => c.remove()); results = Array.from({ length: total }, () => ({ n: 5, gain: 20 })); endDay(); }, allerVoir, lieux, maison, dedans, chezMoi, travaux, prendreEscalier, choisirEtage, embarcadere, embarquer, rentrer, get visite() { return visite; }, lieuHote, ecrire, relire, extraire, autour, photographier, get vip() { return vip; }, melanger, carnet, compte, tarif, patience, usage, rue, forme, get siege() { return siege; }, get anims() { return anims; }, fleurie };
+window.__studio = { manette, set speed(v) { speed = v; }, get queue() { return queue; }, get busy() { return busy; }, atelier, save, get clients() { return clients; }, get mode() { return mode; }, set mode(v) { mode = v; }, goTo, interact, W, get me() { return me; }, createur, openPerso, openShop, equipe, room, deco, openDeco, village, clavier, get dehors() { return dehors; }, set heure(v) { tod = v; }, get heure() { return tod; }, finir() { queue.length = 0; clients.slice().forEach(c => c.remove()); results = Array.from({ length: total }, () => ({ n: 5, gain: 20 })); endDay(); }, allerVoir, lieux, maison, dedans, chezMoi, travaux, prendreEscalier, choisirEtage, embarcadere, embarquer, rentrer, get visite() { return visite; }, lieuHote, ecrire, relire, extraire, autour, photographier, get vip() { return vip; }, melanger, carnet, compte, tarif, patience, usage, rue, forme, get siege() { return siege; }, get anims() { return anims; }, fleurie, ramassable, soiree() { fini = true; tod = 1; entrer('rdc'); }, carte, ile: I, panorama };

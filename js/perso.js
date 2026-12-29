@@ -1,10 +1,10 @@
 // Création du personnage : réglages, aperçu en 3D et conversion vers un Character.
-import { Character, drawFace } from './character.js?v=15';
-import { CUTS } from './data.js?v=15';
-import { $, el } from './ui.js?v=15';
-import { ICON } from './icons.js?v=15';
-import { play, babble } from './audio.js?v=15';
-import { pick } from './util.js?v=15';
+import { Character, drawFace } from './character.js?v=16';
+import { CUTS } from './data.js?v=16';
+import { $, el } from './ui.js?v=16';
+import { ICON } from './icons.js?v=16';
+import { play, babble } from './audio.js?v=16';
+import { pick } from './util.js?v=16';
 
 const PEAUX = ['#fde3d3', '#f9d3b8', '#f3c39d', '#e8b48e', '#d69c70', '#bd7f54', '#9c6440', '#7d4c30', '#5f3823', '#472a1c'];
 const CHEVEUX = ['#17141a', '#2c1a14', '#4a2c1c', '#6b3f26', '#a4552c', '#c98a3c', '#e3c07a', '#f3e2b8', '#dcd8d2', '#e2604f', '#f08fb0', '#8d6bc4', '#3f7fc4', '#3fa08f'];

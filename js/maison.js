@@ -1,16 +1,16 @@
 // Les intérieurs à part : la maison du joueur, ses étages, et ceux du salon. Une seule petite scène,
 // qu'on rebâtit selon le niveau où l'on se trouve.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph } from './world.js?v=15';
-import { build } from './piece.js?v=15';
-import { MURS, SOLS, tile } from './meubles.js?v=15';
-import { ETAGES, colimacon } from './etages.js?v=15';
-import { clamp, couche, lerp, reduceMotion } from './util.js?v=15';
+import { mesh, rbox, cyl, sph } from './world.js?v=16';
+import { build } from './piece.js?v=16';
+import { MURS, SOLS, tile } from './meubles.js?v=16';
+import { ETAGES, colimacon } from './etages.js?v=16';
+import { clamp, couche, lerp, reduceMotion } from './util.js?v=16';
 
 export const MAISON0 = () => ({ n: 1, lit: 1, feu: 1, cuisine: 1, biblio: 0, bain: 0, mur: 'creme', sol: 'clair' });
 // Ce qui s'améliore : prix pour passer au niveau suivant (à partir du niveau 0 ou 1).
 export const TRAVAUX = [
-  { k: 'n', de: 1, prix: [160, 380], nom: ['', 'Cabane', 'Cottage', 'Grande maison'], effet: 'Plus de place, et une plus belle façade sur la rue.' },
+  { k: 'n', de: 1, prix: [160, 380], nom: ['', 'Cabane', 'Cottage', 'Grande maison'], effet: 'Plus de place, et une plus belle façade.' },
   { k: 'lit', de: 1, prix: [60, 140], nom: ['', 'Petit lit', 'Lit douillet', 'Lit à baldaquin'], effet: 'Bien dormir : pourboires du lendemain +5 % par niveau.' },
   { k: 'feu', de: 1, prix: [70, 160], nom: ['', 'Poêle à bois', 'Cheminée', 'Grande cheminée'], effet: 'Se recueillir au coin du feu : clients plus patients, +10 % par niveau.' },
   { k: 'cuisine', de: 1, prix: [60, 150], nom: ['', 'Coin cuisine', 'Cuisine', 'Cuisine de chef'], effet: 'Un bon repas : pourboires +4 % par niveau.' },
@@ -110,10 +110,10 @@ export class Maison {
   pres(x, z) { x = clamp(x, .35 - this.hx, this.hx - .35); z = clamp(z, -2.75, 2.85); for (let r = 0; r < 3; r += .15) for (let a = 0; a < 12; a++) { const u = x + Math.cos(a * .5236) * r, v = z + Math.sin(a * .5236) * r; if (this.libre(u, v)) return [u, v]; } return [0, 1.5]; }
   chemin(x0, z0, x1, z1) { const b = this.pres(x1, z1), a = this.pres(x0, z0), tete = this.libre(x0, z0) ? [] : [a]; if (this.direct(a, b)) return [...tete, b]; const v = [[0, .6], [0, -.9], [this.hx - 2.1, -.4], [-this.hx + 2.4, .3], [-1, 1.8], [1, 1.8]].filter(p => this.direct(a, p) && this.direct(p, b)).sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) + Math.hypot(p[0] - b[0], p[1] - b[1]) - Math.hypot(q[0] - a[0], q[1] - a[1]) - Math.hypot(q[0] - b[0], q[1] - b[1]))[0]; return v ? [...tete, v, b] : [...tete, [0, .6], b]; }
   // Caméra, lumière du feu, jour ou nuit. `pres` : on se rapproche du feu pour se recueillir.
-  update(dt, t, qui, nuit, proche, dort) {
+  update(dt, t, qui, nuit, proche, dort, assis) {
     const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 2.4), a = innerWidth / innerHeight, cam = this.cam, tall = a < 1.05, large = this.hx * 2 + 1; this.noir = lerp(this.noir, dort ? 1 : 0, Math.min(1, dt * 1.6)); const n = nuit, o = 1 - this.noir * .72;
-    let z = clamp(large / 2 / Math.tan(13 * Math.PI / 180) / a, couche() ? 14 : 15.5, tall ? 25 : 30); if (proche) z *= tall ? .62 : .6; this.dist = this.dist ? lerp(this.dist, z, k) : z;
-    const demi = this.dist * Math.tan(13 * Math.PI / 180) * a, mx = Math.max(0, this.hx + .5 - demi); this.look.x = lerp(this.look.x, proche ? 1 : clamp(qui.x, -mx, mx), k * 1.4 > 1 ? 1 : k * 1.4); this.look.y = lerp(this.look.y, tall && !proche ? .7 : .95, k); this.look.z = lerp(this.look.z, proche ? -1.6 : qui.z * (couche() ? .3 : .12), k);
+    let z = clamp(large / 2 / Math.tan(13 * Math.PI / 180) / a, couche() ? 14 : 15.5, tall ? 25 : 30); const C = this.cine; if (C) z *= C.d * (tall ? .9 : 1); else if (proche) z *= tall ? .62 : .6; else if (assis) z *= .82; this.dist = this.dist ? lerp(this.dist, z, k) : z;
+    const demi = this.dist * Math.tan(13 * Math.PI / 180) * a, mx = Math.max(0, this.hx + .5 - demi); this.look.x = lerp(this.look.x, C ? C.x : proche ? 1 : clamp(qui.x, -mx, mx), k * 1.4 > 1 ? 1 : k * 1.4); this.look.y = lerp(this.look.y, C ? C.y : tall && !proche ? .7 : .95, k); this.look.z = lerp(this.look.z, C ? C.z : proche ? -1.6 : qui.z * (couche() ? .3 : .12), k);
     cam.aspect = a; cam.position.set(this.look.x, this.look.y + Math.sin(.46) * this.dist, this.look.z + Math.cos(.46) * this.dist); cam.lookAt(this.look); cam.updateProjectionMatrix();
     const v = .85 + Math.sin(t * 11) * .08 + Math.sin(t * 17.3) * .07; const E = this.E, bas = E?.rang < 0, h = bas ? .35 : n, cave = 1 - (E?.sombre || 0); this.anime?.(t, dt, n); this.feu.intensity = E ? (bas ? E.lum[1] : E.lum[1] * (.4 + 2 * n)) * (1 + Math.sin(t * 2.1) * .05) : (3 + 7 * n) * v * (1 - this.noir * .5); this.hemi.intensity = lerp(2.15, 1.45, h) * o * cave; this.sun.intensity = lerp(1.9, .95, h) * o * cave; this.hemi.color.set(this.niv === 'grotte' ? '#d9ccff' : !bas && n > .5 ? '#e6d6ff' : '#fff1dc'); this.vitre.color.copy(this.jourC).lerp(this.nuitC, n); this.scene.background.copy(this.fonds[0]).lerp(this.fonds[1], bas ? 0 : Math.max(n, this.noir));
     this.flammes.forEach((f, i) => { const s = (this.m.feu > 1 ? 1 : .6); f.scale.set(s * (1 + Math.sin(t * 9 + i * 2) * .12), s * (1 + Math.sin(t * 13 + i) * .2), s); f.rotation.z = Math.sin(t * 7 + i) * .12; });

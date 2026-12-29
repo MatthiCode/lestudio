@@ -1,11 +1,11 @@
 // Mode décoration : poser, déplacer, tourner, recolorer ; murs, sols et enseigne.
 import * as THREE from '../vendor/three.module.min.js';
-import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, STAND, CADRES, BOIS_POSTE, morceau, tile } from './meubles.js?v=15';
-import { build } from './piece.js?v=15';
-import { $, el, icon, toast } from './ui.js?v=15';
-import { ICON } from './icons.js?v=15';
-import { play } from './audio.js?v=15';
-import { clamp } from './util.js?v=15';
+import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, STAND, CADRES, BOIS_POSTE, morceau, tile } from './meubles.js?v=16';
+import { build } from './piece.js?v=16';
+import { $, el, icon, toast } from './ui.js?v=16';
+import { ICON } from './icons.js?v=16';
+import { play } from './audio.js?v=16';
+import { clamp } from './util.js?v=16';
 
 const PIECES = [['m', 'Miroir'], ['f', 'Meuble'], ['s', 'Siège'], ['a', 'Tablette']], estPoste = it => !!it?.t.startsWith('poste');
 const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Murs'], ['sol', 'Sol'], ['enseigne', 'Façade']];
@@ -76,7 +76,7 @@ export class DecoMode {
       const n = el('div', 'reglage'), l = el('label', '', 'Nom du salon'), i = el('input'); i.id = 'nom-salon'; l.htmlFor = 'nom-salon'; i.maxLength = 22; i.value = D.nom; i.autocomplete = 'off'; i.enterKeyHint = 'done'; i.oninput = () => { D.nom = i.value.trim() || 'Le Studio'; this.room.style(); this.store(); }; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; n.append(l, i);
       box.replaceChildren(n, sw('Toit et enseigne', TOITS, 'toit'), sw('Boiseries', BOISERIES, 'bois'));
     } else {
-      box.replaceChildren(...MEUBLES.filter(m => m.cat === k || (k === 'meuble' && m.cat === 'poste' && D.stock[m.id])).map(m => { const s = D.stock[m.id] || 0, i = el('img', 'vignette'); i.src = this.thumb(m); i.alt = ''; return card(m.name, s ? `En stock : ${s}` : m.price, i, false, () => this.buy(m)); }));
+      box.replaceChildren(...MEUBLES.filter(m => (m.cat === k && (!m.trouve || D.stock[m.id])) || (k === 'meuble' && m.cat === 'poste' && D.stock[m.id])).map(m => { const s = D.stock[m.id] || 0, i = el('img', 'vignette'); i.src = this.thumb(m); i.alt = ''; return card(m.name, s ? `En stock : ${s}` : m.price, i, false, () => this.buy(m)); }));
     }
     box.scrollLeft = at;
   }

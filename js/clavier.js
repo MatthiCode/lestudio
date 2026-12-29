@@ -1,6 +1,6 @@
 // Tout le jeu au clavier : menus, déplacements, soins. L'aide des touches n'apparaît que si
 // on se sert du clavier, et disparaît dès qu'on touche l'écran ou qu'on clique.
-import { $, el, dialogOpen, nextDialog } from './ui.js?v=15';
+import { $, el, dialogOpen, nextDialog } from './ui.js?v=16';
 
 const NOMS = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas', ' ': 'action', Enter: 'entree', Escape: 'retour', Backspace: 'retour' };
 const LIBRE = { q: 'x1', a: 'x1', d: 'x2', z: 'y1', w: 'y1', s: 'y2' };
@@ -53,7 +53,7 @@ export class Clavier {
     }
     if (bouton) foc.blur();
     if (!$('deco').hidden) { const D = this.jeu.deco, k = e.key.toLowerCase(); if (t === 'entree' || t === 'action') { e.preventDefault(); $('d-ok').click(); } else if (k === 'n') D.suivant(1); else if (k === 'v') $('d-vendre').click(); else if (k === 'e') { if (visible($('d-plus'))) $('d-plus').click(); } else if (k === 'c') D.teinte(); else if (k === 'p' && visible($('d-perso'))) $('d-perso').click(); return; }
-    if (this.jeu.mode() === 'salon') { const n = chiffre(e); if (t) e.preventDefault(); if (t === 'action' || t === 'entree') this.jeu.agir(); else if (n) { const b = this.jeu.raccourcis[n - 1]; if (b && visible(b)) b.click(); } else if (e.key.toLowerCase() === 'm' && visible($('b-maison'))) $('b-maison').click(); return; }
+    if (this.jeu.mode() === 'salon') { const n = chiffre(e); if (t) e.preventDefault(); if (t === 'action' || t === 'entree') this.jeu.agir(); else if (n) { const b = this.jeu.raccourcis[n - 1]; if (b && visible(b)) b.click(); } else if (e.key.toLowerCase() === 'm' && visible($('b-maison'))) $('b-maison').click(); else if (e.key.toLowerCase() === 'c' && visible($('b-carte'))) $('b-carte').click(); return; }
     if (this.jeu.mode() === 'atelier' && !$('atelier').hidden) this.soin(e, t);
   }
   soin(e, t) {
@@ -74,7 +74,7 @@ export class Clavier {
     if (m?.querySelector('.melange')) return [[['1', '5'], 'Ajouter un pigment'], [['Retour'], 'Retirer une dose'], F, [['Espace'], 'Valider le choix'], [['Entrée'], 'Appliquer']];
     if (m) return m.id === 'deco' ? [F, E, [['N'], 'Prendre un meuble posé'], X] : m.id === 'modale' && !$('modale-fermer').hidden || m.id === 'perso' && visible($('perso-annuler')) ? [F, E, X] : [F, E];
     if (!$('deco').hidden) return [[['← → ↑ ↓'], 'Déplacer'], [['R'], 'Tourner'], [['C'], 'Couleur'], ...(visible($('d-perso')) ? [[['P'], 'Personnaliser']] : []), [['Entrée'], 'Poser'], [['N'], 'Objet suivant'], [['V'], 'Vendre'], ...(visible($('d-plus')) ? [[['E'], 'Améliorer']] : []), [['Suppr'], 'Ranger']];
-    if (this.jeu.mode() === 'salon' && !this.jeu.occupe()) { const l = this.jeu.libelle(); return [[['← → ↑ ↓'], 'Marcher'], [['Maj'], 'Courir'], ...(l ? [[['Espace'], l]] : []), ...(visible($('b-maison')) ? [[['M'], 'Améliorer la maison']] : document.body.dataset.visite === '1' ? [] : [[['1', '5'], 'Boutons du haut']])]; }
+    if (this.jeu.mode() === 'salon' && !this.jeu.occupe()) { const l = this.jeu.libelle(); return [[['← → ↑ ↓'], 'Marcher'], [['Maj'], 'Courir'], ...(l ? [[['Espace'], l]] : []), ...(visible($('b-carte')) ? [[['C'], 'Carte']] : []), ...(visible($('b-maison')) ? [[['M'], 'Améliorer la maison']] : document.body.dataset.visite === '1' ? [] : [[['1', '5'], 'Boutons du haut']])]; }
     return !$('atelier').hidden && this.at.phase && !this.at.locked ? this.at.tech.aides() : [];
   }
   update() {

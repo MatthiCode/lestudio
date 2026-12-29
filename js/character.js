@@ -1,8 +1,8 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=15';
-import { Barbe } from './barbe.js?v=15';
-import { lerp } from './util.js?v=15';
+import { Hair, E } from './hair.js?v=16';
+import { Barbe } from './barbe.js?v=16';
+import { lerp } from './util.js?v=16';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -190,6 +190,9 @@ export class Character {
     else if (g.k === 'lire') { bras(0, -1.05, -.05); bras(1, -1.05, -.05); H.rotation.x = .2 * e; H.rotation.y = Math.sin(t * 1.6) * .1 * e; }
     else if (g.k === 'danser') { const s = Math.sin(t * 8), c = Math.sin(t * 4); B.position.y += Math.abs(s) * .16 * e; B.rotation.y = c * .45 * e; H.rotation.z = c * .14 * e; bras(0, -.3, 1.2 + s); bras(1, -.3, 1.2 - s); l0.rotation.x = s * .35 * e; l1.rotation.x = -s * .35 * e; }
     else if (g.k === 'admirer') { bras(1, -.7, 1.7); bras(0, 0, .8); H.rotation.z = Math.sin(t * 2.4) * .16 * e; }
+    else if (g.k === 'etirer') { const r = Math.min(1, t * 1.4) * (.92 + Math.sin(t * 3) * .08); bras(0, -.1, 2.7 * r); bras(1, -.1, 2.5 * r); H.rotation.x = -.26 * e * r; B.scale.y = 1 + .045 * r * e; H.rotation.z = Math.sin(t * 1.5) * .1 * e; if (t > .3 && t < 1.2) this.talk = Math.max(this.talk, .05); }
+    else if (g.k === 'secouer') { bras(0, -1.35 + Math.sin(t * 24) * .25, .05); bras(1, -1.35 - Math.sin(t * 24) * .25, .05); B.rotation.x = (.1 + Math.sin(t * 24) * .06) * e; }
+    else if (g.k === 'lancer') { const r = Math.min(1, t / .5); bras(1, 1.1 * (1 - r) - 1.5 * r * r, .5 + .4 * (1 - r)); bras(0, -.3, .6); B.rotation.x = .16 * r * e; }
     else if (g.k === 'cuire') { bras(1, -1.2 + Math.sin(t * 7) * .15, .1 + Math.cos(t * 7) * .15); bras(0, -.7, .3); H.rotation.x = .12 * e; }
     else if (g.k === 'piano') { bras(0, -1.15 + Math.sin(t * 13) * .16, .05); bras(1, -1.15 + Math.sin(t * 11 + 2) * .16, .05); H.rotation.z = Math.sin(t * 3) * .1 * e; B.rotation.z = Math.sin(t * 3) * .04 * e; }
     else if (g.k === 'pecher') { bras(0, -1.0, .1); bras(1, -1.15 + Math.sin(t * 2) * .12, .05); B.rotation.x = .06 * Math.sin(t * 2) * e; H.rotation.x = .16 * e; }

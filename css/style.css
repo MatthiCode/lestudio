@@ -226,3 +226,19 @@ body[data-visite="1"] :is(#b-perso,#b-deco,#b-boutique,#b-album,#h-jour,.pilule.
 .quai{display:grid;gap:18px}.quai section{display:grid;gap:10px}.quai h3{margin:0;font:700 19px/1.2 "Baloo 2",Nunito,sans-serif}.quai .rang{display:flex;flex-wrap:wrap;gap:10px}
 .quai .champ{display:flex;gap:10px}.quai input{flex:1;min-height:48px;padding:4px 16px;border:3px solid #e6cfa8;border-radius:24px;background:#fff;color:var(--encre);font:700 16px Nunito,sans-serif;user-select:text;-webkit-user-select:text}.quai .long{width:100%}.quai .mot{color:#a8344c}.quai .mot:empty{display:none}
 .souvenir{display:grid;gap:12px;justify-items:center;text-align:center}.souvenir img{width:min(300px,60dvh,100%);border:10px solid #fff;border-bottom-width:26px;border-radius:10px;box-shadow:0 5px 0 #dcc3a0;rotate:-2deg}
+
+/* ---- La carte et les cinématiques */
+#b-carte{position:fixed;right:var(--r);bottom:calc(var(--b) + 78px);z-index:3;width:52px;height:52px;padding:12px;background:var(--creme);color:#2f7f8f}
+.tactile:not(.clavier) #b-carte{bottom:calc(var(--b) + 82px);width:58px;height:58px}
+.plan{display:grid;gap:8px;justify-items:center}.plan .mot{margin:0;font-weight:700;min-height:1.4em}
+.feuille{position:relative;width:min(100%,calc((100dvh - 230px)*1.388));aspect-ratio:93/67;border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px #fff,0 5px 0 5px #dcc3a0;margin:6px 0 8px}.feuille canvas{width:100%;height:100%;display:block}
+.lieu{position:absolute;width:44px;height:44px;margin:-22px;padding:0;border:0;background:none;display:grid;place-items:center;color:#7a4a3a}.lieu svg,.lieu b{width:30px;height:30px;padding:5px;border-radius:50%;background:#fffaf0;box-shadow:0 2px 0 #b98d5c;box-sizing:border-box}.lieu b{display:grid;place-items:center;font-size:15px;color:#9a8670;padding:0;background:#f3e6cf}
+.lieu:hover svg,.lieu:focus-visible svg{background:#ffd166}.lieu.attend svg{background:#ff8fa3;color:#fff}.lieu:hover,.lieu:focus-visible{z-index:2}
+.ici{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#e4574c;border:3px solid #fff;box-shadow:0 0 0 0 rgba(228,87,76,.6);animation:ici 1.3s infinite;pointer-events:none;z-index:3;box-sizing:border-box}@keyframes ici{to{box-shadow:0 0 0 14px rgba(228,87,76,0)}}
+.lettre{background:#fffaf0;border-radius:18px;padding:18px 20px;box-shadow:inset 0 0 0 3px #ead7b8;font-size:19px;line-height:1.45;text-align:center;font-weight:700}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:9dvh;background:#2b1d1a;z-index:4;pointer-events:none;transition:translate .6s ease}body::before{top:0;translate:0 -101%}body::after{bottom:0;translate:0 101%}body.cine::before,body.cine::after{translate:none}
+@media(max-height:520px){.feuille{width:min(100%,calc((100dvh - 150px)*1.388))}.lieu{width:38px;height:38px;margin:-19px}.lieu svg,.lieu b{width:26px;height:26px;padding:4px}#b-carte{bottom:calc(var(--b) + 68px)}.tactile:not(.clavier) #b-carte{bottom:calc(var(--b) + 68px);width:52px;height:52px}}
+@media(max-width:620px) and (max-aspect-ratio:13/10){.tactile:not(.clavier) :is(#b-soir,#b-retour){bottom:calc(var(--b) + 152px)}}
+@media(max-width:430px){.lieu{width:34px;height:34px;margin:-17px}.lieu svg,.lieu b{width:24px;height:24px;padding:4px}.lieu b{padding:0}}
+@media(prefers-reduced-motion:reduce){.ici{animation:none}}
+body:has(#bulle:not([hidden])) #b-carte{visibility:hidden}

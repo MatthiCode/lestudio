@@ -1,10 +1,10 @@
 // La permanente : enrouler sur les bigoudis, mettre la lotion, laisser poser sous le casque,
 // rincer, puis dérouler. Ces méthodes s'ajoutent à l'atelier.
 import * as THREE from '../vendor/three.module.min.js';
-import { PERMS, BIGOUDIS } from './data.js?v=15';
-import { clamp, lerp, rand, lin, reduceMotion } from './util.js?v=15';
-import { $, el, icon } from './ui.js?v=15';
-import { play, loop } from './audio.js?v=15';
+import { PERMS, BIGOUDIS } from './data.js?v=16';
+import { clamp, lerp, rand, lin, reduceMotion } from './util.js?v=16';
+import { $, el, icon } from './ui.js?v=16';
+import { play, loop } from './audio.js?v=16';
 
 const M4 = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3();
 const COURT = .24; // en dessous, la mèche est trop courte pour un bigoudi

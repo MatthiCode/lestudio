@@ -33,15 +33,23 @@ Ils s'achètent dans la boutique, et un escalier en colimaçon apparaît (dépla
 - **Spa**, au sous-sol : shampoings payés 20 % de plus, bassin chaud, hammam et gong.
 - **Laboratoire**, encore dessous : dix lotions à découvrir en mélangeant deux ingrédients, une par jour.
 
+## L'île
+
+Dehors, on marche librement sur toute l'île : collines, rivière et ses deux ponts, étang, forêt, verger, prairie, plages. Chaque partie a sa propre côte et sa saison (printemps, été, automne ou fin d'hiver), et l'île d'un ami a la sienne.
+
+- **Treize lieux** à découvrir ; les trouver tous offre un objet pour le salon. La **carte** (bouton ou touche C) y conduit d'un toucher.
+- **Phare** : on monte voir l'île d'en haut. **Étang** : des ricochets. **Clairière** : un feu de camp. **Verger** : des fruits à faire tomber.
+- **Plages** : des coquillages chaque jour, parfois une bouteille avec un message.
+
 ## La maison
 
-Au bout de la rue, à droite, le personnage a sa **maison**. Le soir, on y rentre pour se recueillir au coin du feu, cuisiner, lire, prendre un bain et dormir. On l'agrandit et on l'améliore : ces petits moments donnent un coup de pouce le lendemain (pourboires, patience des clients).
+À l'est de l'île, le personnage a sa **maison**. Le soir, on y rentre pour se recueillir au coin du feu, cuisiner, lire, prendre un bain et dormir. On l'agrandit et on l'améliore : ces petits moments donnent un coup de pouce le lendemain (pourboires, patience des clients).
 
 Quatre niveaux s'ajoutent : l'**atelier d'artiste** (piano, une toile par jour à accrocher, coiffeuse), la **terrasse aux étoiles** (huit constellations, hamac, graine mystère), la **cave en fête** (établi pour fabriquer des meubles, piste de danse, coffre) et la **grotte aux cristaux** (source chaude, cristaux, pêche). Chaque étage a son papier peint et son sol.
 
 ## Visiter l'île d'un ami
 
-Au bout de la rue, à gauche, un **bateau** attend au ponton. On y envoie son île (un lien ou un code de quelques centaines de caractères), et on y colle le code reçu d'un ami pour se promener dans son salon, sa maison et leurs étages, avec son personnage sur place. On se prend en photo ensemble, et on repart avec un petit cadeau.
+Sur la plage de l'ouest, un **bateau** attend au ponton. On y envoie son île (un lien ou un code de quelques centaines de caractères), et on y colle le code reçu d'un ami pour se promener dans son salon, sa maison et leurs étages, avec son personnage sur place. On se prend en photo ensemble, et on repart avec un petit cadeau.
 
 Aucun serveur : tout tient dans le code, qui est une photo de l'île au moment de l'envoi. Il contient le prénom du personnage, son apparence, la décoration du salon et la maison ; ni pièces, ni album. Chez un ami, rien n'est modifié, et la partie du joueur reprend là où elle en était.
 
@@ -101,12 +109,15 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/installer.js`, `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
 | `js/manette.js` | Le joystick tactile |
 | `js/techniques.js`, `js/clavier.js` | Gestes des soins au clavier, menus et raccourcis |
-| `js/village.js` | La rue, les boutiques, les passants |
+| `js/terrain.js` | La forme de l'île : côte, relief, rivière, chemins, obstacles, trajets |
+| `js/nature.js` | Sol, eau, arbres et plantes, saisons |
+| `js/carte.js` | La carte de l'île |
+| `js/village.js` | Les lieux, les boutiques, les passants |
 | `js/maison.js` | Les intérieurs à part : la maison et tous les étages |
 | `js/etages.js` | Les huit étages : plans, meubles, lumières, constellations, lotions |
 | `js/permanente.js` | Le service de permanente, étape par étape |
 | `js/barbe.js` | Barbe et moustache : les poils et le soin, étape par étape |
-| `js/ile.js` | Visites : le code d'une île, la plage, l'hôte |
+| `js/ile.js` | Visites : le code d'une île, le ponton, l'hôte |
 | `js/equipe.js` | Personnel : recrutement et travail en salon |
 | `js/textes.js` | Dialogues des clients, sans répétition |
 | `js/perso.js` | Création du personnage du joueur |

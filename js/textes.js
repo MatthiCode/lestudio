@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS, PERMS, BARBES } from './data.js?v=15';
+import { CUTS, PERMS, BARBES } from './data.js?v=16';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {
@@ -118,7 +118,7 @@ const RUE = {
   demande: ['Passe au salon, je m\'occupe de toi !', 'J\'ai un fauteuil pour toi, si tu veux !', 'Et si on arrangeait ça tout de suite ?', 'Viens, c\'est ma tournée de ciseaux !'],
   oui: ['Vraiment ? J\'y vais tout de suite !', 'Oh oui ! Je cours. Enfin, je marche vite.', 'Tu me sauves la semaine !'],
   soir: ['Avec plaisir ! Je viens demain matin.', 'Demain, première heure. Promis !'],
-  bavarde: ['Il paraît que Basile a trouvé un juke-box dans un grenier.', 'La fontaine exauce les vœux. Les petits, surtout.', 'J\'adore cette rue. On y sent le pain et le shampoing.', 'Si tu colles une affiche au kiosque, tout le monde la lit. On n\'a que ça à faire.', 'Les fleurs du bord du chemin, tu peux les cueillir. Personne ne les compte.', 'Colette met trois œufs dans sa brioche. Ne dis pas que je te l\'ai dit.', 'Je ne fais rien. C\'est très occupant.'],
+  bavarde: ['Du haut du phare, on voit toute l\'île. Et le linge de Basile.', 'Il y a une bouteille sur la plage, chaque matin. Personne ne sait qui écrit.', 'À la clairière, assieds-toi sur une souche. Elles sont faites pour ça.', 'Mon record de ricochets ? Six. Bon, cinq.', 'Les fruits du verger sont à tout le monde. Secoue l\'arbre, il a l\'habitude.', 'Il paraît que Basile a trouvé un juke-box dans un grenier.', 'La fontaine exauce les vœux. Les petits, surtout.', 'J\'adore ce chemin. On y sent le pain et le shampoing.', 'Si tu colles une affiche au kiosque, tout le monde la lit. On n\'a que ça à faire.', 'Les fleurs du bord du chemin, tu peux les cueillir. Personne ne les compte.', 'Colette met trois œufs dans sa brioche. Ne dis pas que je te l\'ai dit.', 'Je ne fais rien. C\'est très occupant.'],
   complet: ['File, tu as déjà du monde qui t\'attend ! Une autre fois.', 'Ta journée est bien remplie, on dirait. Je passerai une autre fois.'],
   colette: ['Tout chaud, tout beau ! Des croissants pour ta banquette ? Un client qui mange est un client content.', 'Bonjour mon chou ! Je te mets un panier pour le salon ?', 'La fournée de l\'instant ! Tes clients vont t\'adorer. Et laisser plus de pourboire.', 'J\'ai fait trop de croissants. C\'est faux, on n\'en fait jamais trop. Tu en veux ?'],
   colette2: ['Tu as déjà ton panier ! Laisse-en pour les autres.', 'Encore ? Tu les manges toi-même, avoue.', 'Reviens demain, je tenterai le pain au chocolat géant.'],
@@ -136,6 +136,13 @@ export const rue = (save, cle, m = {}) => remplir(tirer(save, 'rue.' + cle, RUE[
 
 // ---- Avec les objets : de petites pensées, au-dessus de la tête du joueur
 const PENSEES = {
+  foret: ['Le bois craque. C\'est sa façon de dire bonjour.', 'Ça sent la résine et le champignon.', 'Un écureuil me regarde. Il a un meilleur brushing que moi.', 'On n\'entend plus que les feuilles.', 'Il ne manque que les guimauves.'],
+  coquillage: ['On entend la mer. Et un peu mon cœur.', 'Celui-ci a une jolie frange.', 'Personne ne le réclame ? Hop.', 'Tout nacré. On dirait un balayage.'],
+  fruit: ['Croc ! Bien sucré.', 'Le jus coule jusqu\'au coude.', 'Merci, l\'arbre. Et pardon.', 'Encore tiède de soleil.'],
+  ricochet: ['Plouf. On dira que c\'était voulu.', 'Le caillou n\'avait pas envie.', 'Il faut le poignet. C\'est comme aux ciseaux.'],
+  ricochetB: ['Oh ! Tu as vu ça ?', 'La grenouille applaudit.', 'Tout est dans le poignet !'],
+  plage: ['Trois tours et un drapeau. Du beau travail.', 'La marée lui fera une nouvelle coupe.', 'Du sable plein les chaussures, tant pis.'],
+  phare: ['Toute l\'île d\'un coup d\'œil…', 'Mon salon, vu d\'ici, on dirait un jouet.', 'Le vent me décoiffe. Je ne dirai rien.'],
   sentir: ['Mmm… ça sent le printemps.', 'Atchoum ! Pardon, les fleurs.', 'Une abeille est passée avant moi.', 'Ça sent meilleur que la laque.', 'Un parfum de miel et de pluie.', 'Il me faudrait ça en shampoing.'],
   cueillie: ['Oh, quelle merveille !', 'Celle-ci, elle m\'attendait.', 'Hop ! Dans le bouquet.', 'Pardon, la coccinelle.', 'Doucement, par la tige…'],
   repos: ['Ouf. Mes pieds me disent merci.', 'Cinq minutes. Peut-être dix.', 'On est bien, là.', 'Tiens, ce nuage a une frange.', 'J\'entends des ciseaux dans ma tête.', 'Je pourrais rester ici toute la journée.'],
@@ -176,7 +183,7 @@ const PENSEES = {
 const HOTE = {
   accueil: ['Te voilà ! J\'ai balayé tout le ponton. Bon, la moitié.', 'Oh, de la visite ! Viens, je te montre tout.', 'Bienvenue ! Attention, la troisième planche est farceuse.', 'Enfin toi ! Je guettais ta voile depuis ce matin.'],
   cadeau: ['Tiens, c\'est pour toi. Je n\'allais pas te laisser repartir les mains vides.', 'J\'ai mis ça de côté pour toi. Ne dis rien, ça me fait plaisir !'], fleur: ['Une fleur de mon jardin. Elle voyage bien.', 'Tiens, une fleur pour ton bouquet.'],
-  rue: ['Le salon est par là, et ma maison tout au bout, à droite.', 'Ici, tout le monde se connaît. Surtout par les cheveux.', 'La fontaine ? J\'y ai laissé une fortune. Trois pièces.', 'J\'aime bien marcher ici le soir, quand les lucioles sortent.'],
+  rue: ['Le salon est au milieu, et ma maison à l\'est, derrière la brocante.', 'Monte au phare, un jour. On voit tout, même ce que je devrais ranger.', 'Suis la rivière : elle va de la source à la mer. Moi aussi, ça m\'arrive.', 'Ici, tout le monde se connaît. Surtout par les cheveux.', 'La fontaine ? J\'y ai laissé une fortune. Trois pièces.', 'J\'aime bien marcher ici le soir, quand les lucioles sortent.'],
   salon: ['Alors, « {salon} » ? J\'ai déplacé ce fauteuil au moins douze fois.', 'C\'est ici que tout se passe. {jour} jours que je coupe, et toujours dix doigts.', 'Assieds-toi où tu veux, c\'est jour de visite, je ne coiffe personne.', 'Dis-moi franchement : les murs, ça va avec les chaises ?'],
   maison: ['Fais comme chez toi ! Mais laisse-moi le dernier biscuit.', 'J\'ai rangé exprès. N\'ouvre aucun placard.', 'C\'est petit… ou c\'est grand ? Je ne sais plus, je m\'y sens bien.', 'Le meilleur endroit, c\'est près du feu.'],
   etage: ['Peu de gens montent jusqu\'ici. Ou descendent. Enfin, tu vois.', 'C\'est mon coin préféré. Ne le dis pas aux autres pièces.', 'J\'ai économisé longtemps pour cet endroit !', 'Alors, qu\'est-ce que tu en penses ?'],
@@ -185,3 +192,6 @@ const HOTE = {
 };
 export const hote = (save, cle, m = {}) => remplir(tirer(save, 'hote.' + cle, HOTE[cle]), m);
 export const pensee = (save, cle, m = {}) => remplir(tirer(save, 'pense.' + cle, PENSEES[cle]), m);
+// Les messages des bouteilles, échoués sur la plage.
+const BOUTEILLES = ['« Si tu lis ceci, regarde derrière toi. Non, rien. C\'est juste que la mer est belle. »', '« Recette contre les gros chagrins : un bain chaud, une soupe, et quelqu\'un qui te coiffe. »', '« Je cherche mon peigne. Rouge, trois dents en moins. Le rendre au phare. »', '« J\'ai compté les nénuphars de l\'étang. Cinq. Je recompterai demain. »', '« Au nord de l\'île, il y a un endroit où l\'on n\'entend que le vent. »', '« Le gardien du phare avait une barbe si longue qu\'il s\'en servait d\'écharpe. »', '« Secoue les arbres du verger, mais poliment. »', '« J\'ai lancé cette bouteille pour voir où elle irait. Écris-moi si c\'est joli. »', '« Capitaine à terre depuis dix ans. Ma moustache, elle, sent encore le large. »', '« Il paraît qu\'à la clairière, le feu ne s\'éteint jamais. Quelqu\'un doit bien s\'en occuper. »', '« Bon pour une coupe gratuite. Ah non, tu es le coiffeur. Bon pour un sourire, alors. »', '« Ici, les gens disent bonjour. Même les goélands. »'];
+export const bouteille = save => tirer(save, 'bouteille', BOUTEILLES);
