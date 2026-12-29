@@ -1,14 +1,14 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=18';
-import { CUTS, PIGMENTS, manque, doses, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=18';
-import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=18';
-import { Techniques } from './techniques.js?v=18';
-import { $, el, icon, toast, wait } from './ui.js?v=18';
-import { toolSvg } from './icons.js?v=18';
-import { play, loop, stopLoops } from './audio.js?v=18';
-import { permanente } from './permanente.js?v=18';
-import { barbier } from './barbe.js?v=18';
+import { BINS, GUARDS, MAXL } from './hair.js?v=19';
+import { CUTS, PIGMENTS, manque, doses, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=19';
+import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=19';
+import { Techniques } from './techniques.js?v=19';
+import { $, el, icon, toast, wait } from './ui.js?v=19';
+import { toolSvg } from './icons.js?v=19';
+import { play, loop, stopLoops } from './audio.js?v=19';
+import { permanente } from './permanente.js?v=19';
+import { barbier } from './barbe.js?v=19';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();

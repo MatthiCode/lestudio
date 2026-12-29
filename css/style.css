@@ -251,3 +251,8 @@ body:has(#bulle:not([hidden])) #b-carte{visibility:hidden}
 .puce.grande{flex:1;min-height:56px;font-size:19px;font-weight:700}
 .legende{display:grid;gap:8px;justify-items:center;text-align:center}
 @media(max-height:520px) and (min-aspect-ratio:13/10){.plan:has(.reserve){grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px}.plan:has(.reserve) .feuille{width:calc((100dvh - 150px)*1.388);max-width:58vw}.reserve{flex-wrap:wrap}.plan .mot{min-height:4.2em}}
+
+/* ---- Les étages du salon : boutons d'ascenseur, objets spéciaux, ambiance */
+.bouton-etage{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff,#f3e3c8 70%);box-shadow:inset 0 0 0 3px #ffc94d,0 3px 0 #dcc3a0;font:800 18px/1 "Baloo 2",Nunito,sans-serif;color:#5a3d35}.bouton-etage.present{background:#ffe27a}
+.carte.large{width:148px}.carte .effet{font-size:12.5px;line-height:1.2;color:#80604f;text-align:center}.carte.large .nom{min-height:0}.puces{display:flex;gap:6px}.carte.vendu .vignette{opacity:.55}.boutique .vignette{width:64px;height:64px;flex:none;object-fit:contain}
+@media(max-height:520px){#deco-cartes .carte.large{grid-column:span 2}.reglage .puces{flex-wrap:wrap}}

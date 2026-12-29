@@ -1,21 +1,21 @@
 // Dehors : les boutiques, les maisons, les ponts, les passants et ce qu'on trouve en se promenant.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=18';
-import { build } from './piece.js?v=18';
-import { M, MEUBLES } from './meubles.js?v=18';
-import { CLIENTS, PIGMENTS } from './data.js?v=18';
-import { Character } from './character.js?v=18';
-import { creer } from './perso.js?v=18';
-import { rivage } from './ile.js?v=18';
-import { Nature, percerTout } from './nature.js?v=18';
-import { changer, chemin, dCote, dRive, dSente, joignable, libre, modeler, obstacle, oter, pente, PLACES, PONTS, sol, VOISINS } from './terrain.js?v=18';
-import { seeded, rand, pick, shuffle } from './util.js?v=18';
+import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=19';
+import { build } from './piece.js?v=19';
+import { M, MEUBLES } from './meubles.js?v=19';
+import { CLIENTS, PIGMENTS } from './data.js?v=19';
+import { Character } from './character.js?v=19';
+import { creer } from './perso.js?v=19';
+import { rivage } from './ile.js?v=19';
+import { Nature, percerTout } from './nature.js?v=19';
+import { changer, chemin, dCote, dRive, dSente, joignable, libre, modeler, obstacle, oter, pente, PLACES, PONTS, sol, VOISINS } from './terrain.js?v=19';
+import { seeded, rand, pick, shuffle } from './util.js?v=19';
 
-const P = PLACES, [BX, BZ] = P.boulangerie, [RX, RZ] = P.brocante, [MX, MZ] = P.maison, [KX, KZ] = P.kiosque, [FX, FZ] = P.fontaine, [LX, LZ] = P.phare;
+const P = PLACES, [BX, BZ] = P.boulangerie, [RX, RZ] = P.brocante, [QX, QZ] = P.mobilier, [MX, MZ] = P.maison, [KX, KZ] = P.kiosque, [FX, FZ] = P.fontaine, [LX, LZ] = P.phare;
 export const DEVANT = [MX, MZ + 4]; // devant la porte de la maison
 export const PANNEAU = [KX - 2.6, KZ + 3.3];
-const BANCS = [[-3.9, 9.6], [3.2, 18.6], [-33.6, -5.2], [-1.6, -18.5], [27.4, -19.4], [9.8, 19.8], [37, 6.3], [21.6, 11.6], [-13.2, -21.4]], BACS = [[BX + 3.6, BZ + 2.6, '#ff8fa3'], [BX - 3.5, BZ + 2.6, '#ffd84f'], [RX - 3.6, RZ + 2.6, '#b48bf0'], [RX + 3.6, RZ + 2.6, '#ff8fa3'], [-4.9, 14.6, '#ffd84f'], [4.9, 12.6, '#b48bf0']], SOUCHES = [[-19.2, -20.9], [-15.9, -20.8]];
-const LAMPES = [[-10.6, 5.7], [-17.4, 5.5], [-27.6, 6.9], [-31.6, 1.8], [-26, -8], [13.6, 5.6], [23.1, 6.3], [29.8, 7.2], [36.7, 7.6], [-5.2, 11.4], [5.4, 15], [10, -5.4], [13.6, -12.6], [-15.1, -16.6], [24, -.4], [28.8, -18.6], [25.4, 17], [-9.2, -21.6], [7.9, 19.4]];
+const BANCS = [[-3.9, 9.6], [3.2, 18.6], [-33.6, -5.2], [-1.6, -18.5], [27.4, -19.4], [9.8, 19.8], [37, 6.3], [21.6, 11.6], [-13.2, -21.4]], BACS = [[BX + 3.6, BZ + 2.6, '#ff8fa3'], [-24.2, 4.8, '#ffd84f'], [RX - 3.6, RZ + 2.6, '#b48bf0'], [RX + 3.6, RZ + 2.6, '#ff8fa3'], [-4.9, 14.6, '#ffd84f'], [4.9, 12.6, '#b48bf0']], SOUCHES = [[-19.2, -20.9], [-15.9, -20.8]];
+const LAMPES = [[-10.6, 5.7], [-17.4, 5.5], [-23.6, 6.3], [-30.3, 5.5], [-26, -8], [13.6, 5.6], [23.1, 6.3], [29.8, 7.2], [36.7, 7.6], [-5.2, 11.4], [5.4, 15], [10, -5.4], [13.6, -12.6], [-15.1, -16.6], [24, -.4], [28.8, -18.6], [25.4, 17], [-9.2, -21.6], [7.9, 19.4]];
 // Ce qu'on peut faire en route : s'asseoir, sentir les bacs fleuris.
 export const RUE = [...BANCS.map(([x, z]) => ({ k: 'banc', x, z, y: 1.3, siege: [x, .19, z + .02], ou: [x, z + 1.15] })), ...SOUCHES.map(([x, z]) => ({ k: 'souche', x, z, y: 1.1, siege: [x, .09, z + .05], ou: [x, z + 1] })), ...BACS.map(([x, z]) => ({ k: 'bac', x, z, y: 1.4, ou: [x, z + .95] }))];
 export const VENDEURS = {
@@ -47,6 +47,7 @@ function decor(tout) {
   const coin = (x, z, y = sol(x, z)) => { const g = new THREE.Group(); g.position.set(x, y, z); tout.add(g); return g; }, bloc = (x, z, w, h) => obstacle({ x, z, w, h });
   boutique(coin(BX, BZ - 1.4), 0, '', '#fff1d6', '#d98a4e', ['#e4574c', '#fff7ea'], (h, x, y, z) => { for (let i = 0; i < 4; i++) { const b = mesh(sph(.2, 10), i % 2 ? '#d99a4e' : '#e8b46a', x - 1.1 + i * .42, y + .1, z, h); b.scale.set(1, .65, .8); } for (let i = 0; i < 3; i++) { const b = mesh(cyl(.07, .07, .8, 8), '#dba055', x + .6 + i * .2, y + .32, z, h); b.rotation.z = .25; } });
   boutique(coin(RX, RZ - 1.4), 0, '', '#e3f0e6', '#4f8fa8', ['#4fb6a8', '#fff7ea'], (h, x, y, z) => { mesh(cyl(.12, .16, .5, 10), '#8d6bc4', x - 1, y + .25, z, h); mesh(cyl(.3, .4, .26, 12), '#ffe9a8', x - 1, y + .6, z, h); mesh(rbox(.5, .5, .2, .05), '#e58a55', x - .1, y + .25, z, h); mesh(sph(.24, 10), '#6fc3df', x + .8, y + .24, z, h); });
+  boutique(coin(QX, QZ - 1.4), 0, '', '#e9e4f6', '#8d6bc4', ['#8d6bc4', '#fff7ea'], (h, x, y, z) => { for (const [k, c, rond] of [[-.95, '#ff9fb8', 1], [0, '#8d4fb5', 0], [.95, '#ffb45e', 1]]) { const u = x + k; mesh(cyl(.17, .2, .05, 12), '#d8dee3', u, y, z, h); mesh(cyl(.04, .04, .2, 6), '#c3ccd4', u, y + .1, z, h); mesh(cyl(.27, .24, .12, 14), c, u, y + .25, z + .02, h); mesh(rond ? sph(.27, 12).scale(1, 1, .35) : new THREE.BoxGeometry(.5, .5, .1), c, u, y + .5, z - .2, h); mesh(sph(.09, 8).scale(1, 1, .5), '#ffd166', u, y + .5, z - .11, h); } }); bloc(QX, QZ + 1, 2.95, 2.75);
   bloc(BX, BZ + 1, 2.95, 2.75); bloc(RX, RZ + 1, 2.95, 2.75); bloc(MX, MZ + .3, 3.5, 2.2); obstacle({ x: KX, z: KZ, r: 3.05 }); bloc(...PANNEAU, 1.1, .22); obstacle({ x: FX, z: FZ, r: 2.45 }); obstacle({ x: LX, z: LZ, r: 1.85 });
   for (const [x, z, c] of BACS) { const g = coin(x, z); mesh(rbox(.8, .5, .8, .1), '#c98b58', 0, .25, 0, g); mesh(sph(.42, 12), '#6dbb55', 0, .75, 0, g); for (let k = 0; k < 5; k++) mesh(sph(.1, 8), c, Math.cos(k * 1.3) * .32, .9 + (k % 2) * .14, Math.sin(k * 1.3) * .32, g); obstacle({ x, z, r: .5 }); }
   for (const [x, z, c, t] of VOISINS) { maisonnette(coin(x, z), c, t); bloc(x, z + .25, 2.35, 2.05); }
@@ -119,7 +120,7 @@ export class Village {
   poserPlage() { let z = 27; while (dCote(6, z) < 2 && z > 16) z -= .1; P.crique[1] = z; const y = sol(6, z) + .02; if (!this.plageG) { this.plageG = build({ build: plage }); this.plageG.traverse(o => { if (o.isMesh) o.material = this.nature.decorM; }); this.scene.add(this.plageG); } this.plageG.position.set(6, y, z); oter(this.sable || []); this.sable = [obstacle({ x: 3.6, z: z - 1.45, r: .3 }), obstacle({ x: 7.8, z: z - .7, r: .55 })]; }
   // Chaque île a sa côte et sa saison, tirées de son identifiant.
   terrain(ile, force) { if (!modeler(numero(ile)) && !force) return; this.poserPlage(); this.nature.refaire(); this.pres.forEach(p => { p.m?.removeFromParent(); const [x, z, k, s] = p.a, m = p.m = this.nature.isole(k, x, z, s); this.scene.add(m); m.visible = !p.o.off; }); this.quai.replacer(); }
-  pancarter() { this.pancartes.clear(); enseigne(this.pancartes, 'Boulangerie', '#e4574c', BX, 3.4, BZ + 2.22, 3.6); enseigne(this.pancartes, 'Brocante', '#3f8f86', RX, 3.4, RZ + 2.22, 3.2); }
+  pancarter() { this.pancartes.clear(); enseigne(this.pancartes, 'Boulangerie', '#e4574c', BX, 3.4, BZ + 2.22, 3.6); enseigne(this.pancartes, 'Mobilier', '#7450ab', QX, 3.4, QZ + 2.22, 3.2); enseigne(this.pancartes, 'Brocante', '#3f8f86', RX, 3.4, RZ + 2.22, 3.2); }
   maison(n, etages) { this.maisonG?.traverse(o => o.geometry?.dispose()); this.maisonG?.removeFromParent(); this.maisonG = build({ build: g => facade(g, n, this.vitre, etages) }); this.maisonG.position.set(MX, 0, MZ - 1.4); this.scene.add(this.maisonG); this.barrieres ||= [-1, 1].map(s => obstacle({ x: MX + s * 3.85, z: MZ + 3.8, w: .8, h: .2 })); this.barrieres.forEach(b => { b.off = n < 3; }); changer(); }
 
   // Un endroit au hasard, où l'on peut vraiment aller.

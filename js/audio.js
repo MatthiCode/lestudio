@@ -44,6 +44,8 @@ const FX = {
   valse: t => [523, 659, 784, 587, 698, 880, 659, 784, 1047, 988, 784, 659, 523].forEach((f, i) => { tone(f, t + i * .26, .5, { type: 'triangle', v: .16 }); if (i % 3 === 0) tone(f / 4, t + i * .26, .7, { type: 'triangle', v: .14 }); }),
   berceuse: t => [659, 659, 784, 659, 659, 784, 659, 784, 1047, 988, 880, 880, 784].forEach((f, i) => tone(f, t + i * .27, .8, { type: 'sine', v: .17 })),
   boogie: t => [262, 330, 392, 440, 466, 440, 392, 330, 349, 440, 523, 587, 523, 440, 392, 330].forEach((f, i) => { tone(f, t + i * .19 + (i % 2) * .03, .2, { type: 'triangle', v: .18 }); if (i % 4 === 0) tone(f * 2, t + i * .19, .3, { type: 'triangle', v: .1 }); }),
+  ding: t => [1319, 1047].forEach((f, i) => tone(f, t + i * .18, .7, { v: .14 })),
+  monte: t => { tone(140, t, 1, { v: .1, to: 230, type: 'triangle' }); noise(t, .8, 300, .05); },
   gong: t => [196, 294, 415, 587].forEach((f, i) => tone(f, t + i * .02, 3 - i * .5, { type: 'sine', v: .16 / (1 + i * .6) })),
   pioche: t => [0, .5, 1].forEach(d => { noise(t + d + .3, .05, 3800, .35, 4); tone(1900, t + d + .3, .25, { type: 'triangle', v: .08 }); }),
   marteau: t => [0, .4, .8].forEach(d => { noise(t + d + .2, .06, 900, .35); tone(180, t + d + .2, .1, { v: .2 }); }),

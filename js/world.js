@@ -1,7 +1,7 @@
 // Le salon en « maison de poupée », le ciel et la lumière.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { rand } from './util.js?v=18';
+import { rand } from './util.js?v=19';
 
 // Le monde s'enroule doucement vers l'horizon.
 // La courbure part de l'endroit que la caméra regarde : elle nous suit partout sur l'île.

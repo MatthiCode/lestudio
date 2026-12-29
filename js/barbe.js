@@ -1,10 +1,10 @@
 // La barbe et la moustache : de vrais poils, avec le même moteur que les cheveux. On taille à
 // la tondeuse et aux ciseaux, on mousse, puis on rase au coupe-chou.
 import * as THREE from '../vendor/three.module.min.js';
-import { BARBES } from './data.js?v=18';
-import { E, Hair, PS, jeu } from './hair.js?v=18';
-import { clamp, lerp, smooth, seeded, lin, rand } from './util.js?v=18';
-import { play } from './audio.js?v=18';
+import { BARBES } from './data.js?v=19';
+import { E, Hair, PS, jeu } from './hair.js?v=19';
+import { clamp, lerp, smooth, seeded, lin, rand } from './util.js?v=19';
+import { play } from './audio.js?v=19';
 
 // Où pousse quoi. 0 = face, x et y sur la tête ronde ; null là où il n'y a pas de poil.
 function zone(x, y, z) {

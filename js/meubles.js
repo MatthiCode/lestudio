@@ -1,8 +1,10 @@
 // Catalogue de décoration : meubles, tapis, objets muraux, papiers peints, sols, couleurs.
 // Chaque meuble est dessiné autour de son centre, face vers +z ; w et d = place occupée au sol.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=18';
-import { seeded } from './util.js?v=18';
+import { mesh, mat, rbox, cyl, sph, tex } from './world.js?v=19';
+import { seeded } from './util.js?v=19';
+import * as S_ from './speciaux.js?v=19';
+import { BACS, CONTOURS, MATERIEL, SIEGES } from './mobilier.js?v=19';
 
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 const PASTEL = ['#ef7d8e', '#6fc3df', '#ffc46b', '#8fcf63', '#b48bf0', '#fff1dc', '#5b6785'];
@@ -12,6 +14,7 @@ const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(
 const pied = (z, g) => { mesh(cyl(.42, .48, .08), '#d8dee3', 0, .04, z, g); mesh(cyl(.08, .08, .34), '#c3ccd4', 0, .22, z, g); };
 const bras = (z, g, c = '#fff3e0') => { for (const s of [-1, 1]) { mesh(rbox(.13, .1, .7, .05), c, s * .52, .74, z + .02, g); mesh(rbox(.08, .26, .08, .03), '#c3ccd4', s * .52, .6, z - .18, g); } };
 function chair(z, c, g, forme) {
+  if (SIEGES[forme]) return SIEGES[forme](z, c, g);
   pied(z, g);
   if (forme === 'barbier') { mesh(rbox(1.0, .26, .94, .1), c, 0, .45, z, g); mesh(rbox(.94, .78, .22, .1), c, 0, .92, z + .42, g); mesh(rbox(.5, .22, .2, .09), shade(c, .8), 0, 1.4, z + .44, g); bras(z, g, '#3b3b46'); mesh(rbox(.6, .06, .26, .03), '#c3ccd4', 0, .16, z - .66, g); mesh(rbox(.08, .3, .08, .03), '#c3ccd4', 0, .28, z - .52, g); return; }
   if (forme === 'rond') { mesh(cyl(.52, .48, .2, 28), c, 0, .46, z, g); mesh(cyl(.54, .54, .05, 28), shade(c, .8), 0, .37, z, g); for (let k = -3; k <= 3; k++) { const a = k * .3; mesh(rbox(.2, .46, .12, .06), c, Math.sin(a) * .5, .78, z + Math.cos(a) * .5, g).rotation.y = a; } return; }
@@ -22,16 +25,17 @@ const OR = '#ffc94d', etoile = (g, x, y, z, s) => { for (let i = 0; i < 5; i++) 
 // Poste de coiffure sur mesure : miroir, cadre, lumières, meuble, bois, siège et tablette.
 export const CADRES = ['#fff7ea', '#ffc94d', '#c98b58', '#ef7d8e', '#6fc3df', '#b48bf0', '#3b3b46'], BOIS_POSTE = ['#c98b58', '#fff1dc', '#8a5a3c', '#a9d8c8', '#f3b3bd', '#8fb8dc', '#5b6785'];
 export const STAND = {
-  m: ['Miroir', [['carre', 'Carré'], ['rond', 'Rond'], ['arche', 'Arche'], ['ovale', 'Ovale'], ['coeur', 'Cœur'], ['fleur', 'Fleur']]],
+  m: ['Miroir', [['carre', 'Carré'], ['rond', 'Rond'], ['arche', 'Arche'], ['ovale', 'Ovale'], ['coeur', 'Cœur'], ['fleur', 'Fleur'], ['nuage', 'Nuage', 1], ['etoile', 'Étoile', 1], ['soleil', 'Soleil', 1]]],
   l: ['Lumières', [['ampoules', 'Ampoules'], ['neon', 'Néon'], ['non', 'Aucune']]],
   f: ['Meuble', [['table', 'Tablette'], ['tiroirs', 'Commode'], ['suspendu', 'Suspendu'], ['colonnes', 'Colonnes']]],
   a: ['Sur la tablette', [['flacons', 'Flacons'], ['plante', 'Plante'], ['fleurs', 'Fleurs'], ['bougies', 'Bougies']]],
-  s: ['Siège', [['classique', 'Classique'], ['barbier', 'Barbier'], ['rond', 'Rond'], ['coque', 'Coque']]],
+  s: ['Siège', [['classique', 'Classique'], ['barbier', 'Barbier'], ['rond', 'Rond'], ['coque', 'Coque'], ['chrome', '1950', 1], ['fleur', 'Marguerite', 1], ['oeuf', 'Œuf', 1], ['nuage', 'Nuage', 1], ['trone', 'Trône', 1]]],
+  v: ['Bac', [['classique', 'Classique'], ['cuivre', 'Cuivre', 1], ['marbre', 'Marbre', 1], ['coquillage', 'Coquillage', 1]]], // 1 : vendu au magasin du village
 };
 const extrude = (s, d) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 20 }).translate(0, 0, -d / 2);
 function plaque(forme, k, d) { // k : échelle ; 1 = contour du cadre
   const s = new THREE.Shape();
-  if (forme === 'rond') s.absarc(0, 0, .9 * k, 0, Math.PI * 2); else if (forme === 'ovale') s.absellipse(0, 0, .72 * k, .92 * k, 0, Math.PI * 2);
+  if (CONTOURS[forme]) CONTOURS[forme](s, k); else if (forme === 'rond') s.absarc(0, 0, .9 * k, 0, Math.PI * 2); else if (forme === 'ovale') s.absellipse(0, 0, .72 * k, .92 * k, 0, Math.PI * 2);
   else if (forme === 'arche') { const w = .78 * k, b = -.88 * k; s.moveTo(-w, b); s.lineTo(w, b); s.lineTo(w, .1); s.absarc(0, .1, w, 0, Math.PI); s.lineTo(-w, b); }
   else if (forme === 'coeur') { const q = v => v * k; s.moveTo(0, q(-.88)); s.bezierCurveTo(q(-.55), q(-.5), q(-1.02), q(-.1), q(-.96), q(.35)); s.bezierCurveTo(q(-.9), q(.88), q(-.22), q(.98), 0, q(.5)); s.bezierCurveTo(q(.22), q(.98), q(.9), q(.88), q(.96), q(.35)); s.bezierCurveTo(q(1.02), q(-.1), q(.55), q(-.5), 0, q(-.88)); }
   else for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, r = (.8 + .12 * Math.abs(Math.cos(a * 3))) * k; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
@@ -42,7 +46,7 @@ function miroir(g, S, niv, z) {
   if (niv > 1) mesh(carre ? rbox(1.86, 1.91, .1, .34) : plaque(f, 1.09, .06), OR, 0, y, z - .03, g);
   mesh(carre ? rbox(1.7, 1.75, .12, .3) : plaque(f, 1, .1), cadre, 0, y, z, g); mesh(carre ? rbox(1.42, 1.47, .06, .24) : plaque(f, .84, .03), verre, 0, y, z + .06, g, false);
   for (const [x, w, h] of [[-.24, .14, .9], [-.06, .06, .72]]) mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .5 }), x, y + .01, z + .11, g, false).rotation.z = -.5;
-  const l = S.l || 'ampoules', bord = a => { const r = { rond: [.95, .95], ovale: [.77, .97], arche: [.86, .95], coeur: [.98, .88], fleur: [.95, .95] }[f]; return [Math.sin(a) * r[0], y + Math.cos(a) * r[1]]; };
+  const l = S.l || 'ampoules', bord = a => { const r = { rond: [.95, .95], ovale: [.77, .97], arche: [.86, .95], coeur: [.98, .88], fleur: [.95, .95], nuage: [.98, .88], etoile: [.86, .92], soleil: [.98, .98] }[f]; return [Math.sin(a) * r[0], y + Math.cos(a) * r[1]]; };
   if (l === 'ampoules') for (let i = 0; i < 5; i++) { const [x, h] = carre ? [-.6 + i * .3, 2.92] : bord((i - 2) * .42); mesh(sph(.075, 12), glow('#fff0b8'), x, f === 'coeur' ? 2.94 - Math.abs(i % 2 ? 0 : i === 2 ? .3 : .12) : h, z + .1, g, false); }
   if (l === 'neon') { if (carre) for (const [w, h, x, k] of [[1.5, .05, 0, .79], [1.5, .05, 0, -.79], [.05, 1.55, .765, 0], [.05, 1.55, -.765, 0]]) mesh(rbox(w, h, .05, .02), glow('#ffd9f0'), x, y + k, z + .1, g, false); else { mesh(plaque(f, .93, .02), glow('#ffd9f0'), 0, y, z + .055, g, false); mesh(plaque(f, .85, .03), cadre, 0, y, z + .055, g, false); } }
 }
@@ -63,7 +67,7 @@ function tablette(g, S, z) {
   mesh(cyl(.1, .09, .2, 14), '#fff7ea', .55, 1.11, q, g); for (const [u, b] of [[-.03, .2], [.04, -.15]]) mesh(rbox(.04, .3, .04, .01), '#8a5a3c', .55 + u, 1.28, q, g).rotation.z = b;
 }
 // Une seule pièce du poste, pour sa vignette dans le catalogue.
-export const morceau = (k, S) => ({ cols: PASTEL, cat: 'stand', build: (g, c) => { if (k === 'm' || k === 'l') miroir(g, S, 1, 0); else if (k === 's') chair(0, c, g, S.s); else { meuble(g, S, 0); if (k === 'a') tablette(g, S, 0); } } });
+export const morceau = (k, S) => ({ cols: PASTEL, cat: 'stand', build: (g, c) => { if (k === 'm' || k === 'l') miroir(g, S, 1, 0); else if (k === 's') chair(0, c, g, S.s); else if (k === 'v') M.bac.build(g, '#6fc3df', 1, S); else { meuble(g, S, 0); if (k === 'a') tablette(g, S, 0); } } });
 function poste(g, c, niv = 1, S = {}) {
   const z = -.96;
   if (niv > 1) { mesh(rbox(.98, .07, .06, .03), OR, 0, 1.14, .8, g); for (const s of [-1, 1]) mesh(sph(.08, 14), OR, s * .52, .82, -.34, g); if (S.s !== 'barbier') mesh(rbox(.5, .24, .2, .1), shade(c, 1.1), 0, 1.2, .76, g); }
@@ -82,11 +86,12 @@ export function colimacon(g, c) {
   for (let i = 0; i < 13; i++) { const a = i * .5 + .6, y = .24 + i * .24, m = mesh(rbox(.68, .07, .36, .03), i % 2 ? c : shade(c, 1.1), Math.sin(a) * .38, y, Math.cos(a) * .38, g); m.rotation.y = a - Math.PI / 2; mesh(cyl(.018, .018, .62, 6), OR, Math.sin(a) * .7, y + .33, Math.cos(a) * .7, g); mesh(sph(.045, 8), OR, Math.sin(a) * .7, y + .66, Math.cos(a) * .7, g); }
 }
 export const MEUBLES = [
-  { id: 'escalier', name: 'Escalier en colimaçon', cat: 'poste', w: 1.5, d: 1.5, cols: ['#c98b58', ...PASTEL], build(g, c) { colimacon(g, c); } },
-  { id: 'bac', name: 'Bac à shampoing', cat: 'poste', w: 1.3, d: 2.1, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')], seats: [[0, .12, .18, 0]], spots: [[1.05, .4], [-1.05, .4], [0, 1.4]], build(g, c, niv = 1) {
+  { id: 'ascenseur', name: 'Ascenseur', cat: 'poste', w: 1.5, d: 1.5, cols: ['#4fb6a8', ...PASTEL], spots: [[0, 1.2]], ou: [[0, 1.2]], build: S_.ascenseur, vie: G => { G.userData.portes = S_.grille(G); } },
+  { id: 'bac', name: 'Bac à shampoing', cat: 'poste', w: 1.3, d: 2.1, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')], seats: [[0, .12, .18, 0]], spots: [[1.05, .4], [-1.05, .4], [0, 1.4]], build(g, c, niv = 1, s) {
     if (niv > 1) { mesh(rbox(.8, .5, .16, .08), '#fff7ea', 0, .86, -.06, g); for (const s of [-1, 1]) mesh(rbox(.14, .14, .9, .06), shade(c, 1.12), s * .54, .66, .3, g); mesh(new THREE.TorusGeometry(.53, .03, 8, 28), OR, 0, 1.25, -.62, g).rotation.x = Math.PI / 2; mesh(sph(.08, 12), OR, 0, 1.7, -1.0, g); }
     if (niv > 2) { mesh(rbox(1.3, .07, .26, .03), OR, 0, 1.98, -.9, g); for (const s of [-1, 1]) mesh(cyl(.035, .035, 1.0, 8), '#d8dee3', s * .58, 1.48, -.95, g); CADRE.concat('#8fcf63').forEach((k, i) => { mesh(cyl(.08, .09, .26, 14), k, -.42 + i * .28, 2.14, -.9, g); mesh(cyl(.04, .04, .08, 10), '#fff7ea', -.42 + i * .28, 2.3, -.9, g); }); for (const [x, y, r] of [[-.2, 1.42, .13], [.12, 1.45, .16], [.3, 1.38, .1]]) mesh(sph(r, 12), '#ffffff', x, y, -.55, g); mesh(rbox(.9, .22, .5, .1), c, 0, .3, 1.02, g); }
     mesh(rbox(1.0, .22, 1.2, .1), c, 0, .42, .35, g); mesh(rbox(.9, .36, .9, .1), shade(c, .82), 0, .18, .35, g); mesh(rbox(1.0, .75, .2, .1), c, 0, .8, -.2, g);
+    if (BACS[s?.v]) return BACS[s.v](g);
     mesh(rbox(1.25, .95, .65, .12), '#fff7ea', 0, .48, -.72, g); mesh(new THREE.SphereGeometry(.52, 24, 12, 0, 6.3, Math.PI / 2, Math.PI / 2), mat('#ffffff', { side: 2 }), 0, 1.3, -.62, g).scale.y = .8;
     mesh(new THREE.TorusGeometry(.52, .06, 10, 28), '#ffffff', 0, 1.3, -.62, g).rotation.x = Math.PI / 2; mesh(cyl(.05, .05, .4, 10), '#c3ccd4', 0, 1.45, -1.0, g); mesh(rbox(.1, .08, .35, .03), '#c3ccd4', 0, 1.64, -.88, g);
   } },
@@ -127,11 +132,36 @@ export const MEUBLES = [
   { id: 'perruque', name: 'Buste à perruque', cat: 'meuble', price: 35, w: .7, d: .7, cols: ['#ef7d8e', '#6fc3df', '#ffc94d', '#b48bf0', '#6b3f26', '#2c2228'], build(g, c) { mesh(cyl(.26, .3, .08), '#c98b58', 0, .04, 0, g); mesh(cyl(.06, .06, .75, 12), '#c98b58', 0, .42, 0, g); mesh(cyl(.1, .22, .26, 16), '#fff1dc', 0, .88, 0, g); mesh(sph(.29, 24), '#fff1dc', 0, 1.2, 0, g).scale.y = 1.1; mesh(sph(.34, 24), c, 0, 1.29, -.05, g).scale.set(1.04, .95, 1); for (let i = 0; i < 11; i++) { const a = -2.35 + i * .47 + Math.PI; mesh(new THREE.CapsuleGeometry(.09, .36, 4, 10), c, Math.sin(a) * .31, 1.05, Math.cos(a) * .3, g); } } },
   { id: 'paravent', name: 'Paravent', cat: 'meuble', price: 40, w: 1.7, d: .5, cols: PASTEL, build(g, c) { [-1, 0, 1].forEach(i => { const p = new THREE.Group(); p.position.set(i * .53, 0, 0); p.rotation.y = i ? i * -.38 : .38 * .6; g.add(p); mesh(rbox(.56, 1.75, .06, .03), '#c98b58', 0, .95, 0, p); for (const s of [-1, 1]) mesh(rbox(.46, 1.6, .02, .01), i ? c : '#fff7ea', 0, .97, s * .032, p, false); }); } },
 
+  { id: 'bambou', name: 'Bac à bambous', cat: 'meuble', price: 30, w: 1.4, d: .5, cols: ['#fff1dc', ...PASTEL.filter(c => c !== '#fff1dc')], build: S_.bambou },
+  { id: 'bougies', name: 'Bougies', cat: 'meuble', price: 15, w: .6, d: .6, cols: ['#fff1dc', ...PASTEL.filter(c => c !== '#fff1dc')], build: S_.bougies },
+  { id: 'lampions', name: 'Lampions', cat: 'meuble', price: 60, w: 5.2, d: .4, cols: BOIS, build: S_.lampions },
+  { id: 'sofa', name: 'Grand canapé', cat: 'meuble', price: 70, w: 2.3, d: 1.1, cols: ['#a585d8', ...PASTEL], build: S_.sofa },
+  { id: 'transat', name: 'Transat et parasol', cat: 'meuble', price: 60, w: 1.9, d: 1.9, cols: ['#4fb6a8', ...PASTEL], build: S_.transat },
+  { id: 'hamac', name: 'Hamac', cat: 'meuble', price: 60, w: 2.8, d: 1.1, cols: ['#ef8fa6', ...PASTEL], build: S_.hamac },
+  { id: 'piano', name: 'Piano', cat: 'meuble', price: 140, w: 2, d: 1.7, cols: ['#8a4f3a', '#fff1dc', '#3b3b46', '#f3b3bd', '#5b6785', '#a9d8c8'], build: S_.piano },
+  { id: 'tonneau', name: 'Tonneaux de sirop', cat: 'meuble', price: 80, w: 1.9, d: 1.1, cols: ['#6b7a89', '#ffc94d', ...PASTEL], build: S_.tonneau },
+  { id: 'deformant', name: 'Miroir déformant', cat: 'meuble', price: 50, w: 1.2, d: .6, cols: ['#ffc94d', ...PASTEL], build: S_.deformant },
+
+  // Les pièces maîtresses : chacune change quelque chose à la vie du salon.
+  { id: 'vip', name: 'Fauteuil privé', price: 220, etage: 1, ...POSTE, cat: 'special', effet: 'En étage : une réservation par jour, payée +30 %', cols: ['#b48bf0', ...PASTEL.filter(c => c !== '#b48bf0')], s: { m: 'arche', k: 1, f: 'colonnes', s: 'barbier' }, build: (g, c, n, s) => poste(g, c, 3, { m: 'arche', k: 1, f: 'colonnes', s: 'barbier', ...s }) },
+  { id: 'bassin', name: 'Bassin chaud', cat: 'special', price: 170, effet: 'Shampoings payés +20 %', w: 3.6, d: 2.8, cols: ['#e9dcc4', '#928bab', '#f3b3bd', '#a9d8c8', '#8fb8dc'], build: (g, c) => S_.bassin(g, c, shade(c, 1.12), 1.5), vie: S_.vieBassin },
+  { id: 'paillasse', name: 'Laboratoire', cat: 'special', price: 260, effet: 'Une lotion par jour, avec son effet', w: 2.5, d: .9, cols: ['#6f8fc9', ...PASTEL], build: S_.paillasse, vie: S_.vieLabo },
+  { id: 'grimoire', name: 'Carnet de recettes', cat: 'special', price: 40, effet: 'Tes lotions découvertes', w: 1.4, d: .6, cols: ['#8a5a3c', ...PASTEL], build: S_.grimoire },
+  { id: 'ruche', name: 'Ruche', cat: 'special', price: 130, effet: 'Du miel : pourboires +5 %', w: 1.9, d: 1, cols: ['#b98757', ...PASTEL], build: S_.ruche, vie: S_.vieRuche },
+  { id: 'lavande', name: 'Bac de lavande', cat: 'special', price: 60, effet: 'Un pigment bleu par jour', w: 1.8, d: .7, cols: ['#c98b58', ...PASTEL], build: S_.lavande },
+  { id: 'samovar', name: 'Table à thé', cat: 'special', price: 70, effet: 'Clients plus patients', w: 1.2, d: 1.2, cols: ['#6fc3df', ...PASTEL.filter(c => c !== '#6fc3df')], build: S_.samovar },
+  { id: 'hammam', name: 'Banc de hammam', cat: 'special', price: 60, effet: 'Pour souffler un peu', w: 2.1, d: 1.2, cols: ['#cfeee4', ...PASTEL], build: S_.hammam },
+  { id: 'gong', name: 'Gong', cat: 'special', price: 60, effet: 'Booong', w: 1.7, d: .9, cols: ['#7a4b2c', ...PASTEL], build: S_.gong },
+
+  { id: 'piste', name: 'Piste de danse', cat: 'tapis', price: 120, w: 2.7, d: 2.7, ou: [[0, 0]], cols: ['#4a3f6b', ...PASTEL], build: S_.piste },
   { id: 'tapisrond', name: 'Tapis marguerite', cat: 'tapis', price: 30, w: 3.4, d: 3.4, cols: ['#7fc7c0', ...PASTEL], build(g, c) { rug(g, new THREE.CircleGeometry(1.7, 48), tex(512, 512, x => { x.translate(256, 256); x.fillStyle = c; x.beginPath(); x.arc(0, 0, 256, 0, 7); x.fill(); x.fillStyle = '#fffaf0'; for (let i = 0; i < 12; i++) { x.save(); x.rotate(i * Math.PI / 6); x.beginPath(); x.ellipse(0, -145, 40, 92, 0, 0, 7); x.fill(); x.restore(); } x.fillStyle = '#ffc94d'; x.beginPath(); x.arc(0, 0, 72, 0, 7); x.fill(); })); } },
   { id: 'tapisraye', name: 'Tapis rayé', cat: 'tapis', price: 25, w: 3.2, d: 2, cols: PASTEL, build(g, c) { rug(g, new THREE.PlaneGeometry(3.2, 2), tex(512, 320, (x, w, h) => { x.fillStyle = '#fffaf0'; x.fillRect(0, 0, w, h); x.fillStyle = c; for (let i = 0; i < 8; i++) x.fillRect(i * 64 + 16, 0, 32, h); x.fillStyle = shade(c, .8); x.fillRect(0, 0, 12, h); x.fillRect(w - 12, 0, 12, h); })); } },
   { id: 'tapiscoeur', name: 'Tapis cœur', cat: 'tapis', price: 35, w: 2.4, d: 2.2, cols: PASTEL, build(g, c) { const h = (s, k, y) => { const p = new THREE.Shape(); p.moveTo(0, -1.05 * s); p.bezierCurveTo(-1.5 * s, .05 * s, -1.15 * s, 1.15 * s, -.5 * s, 1.0 * s); p.bezierCurveTo(-.2 * s, .97 * s, 0, .75 * s, 0, .6 * s); p.bezierCurveTo(0, .75 * s, .2 * s, .97 * s, .5 * s, 1.0 * s); p.bezierCurveTo(1.15 * s, 1.15 * s, 1.5 * s, .05 * s, 0, -1.05 * s); const o = mesh(new THREE.ShapeGeometry(p, 20), k, 0, y, 0, g, false); o.rotation.x = -Math.PI / 2; }; h(1, c, 0); h(.8, '#fffaf0', .004); h(.7, c, .008); } },
   { id: 'paillasson', name: 'Tapis à pompons', cat: 'tapis', price: 25, w: 2.4, d: 1.6, cols: PASTEL, build(g, c) { mesh(rbox(2.2, .03, 1.4, .015), c, 0, .012, 0, g, false); mesh(rbox(1.8, .03, 1.0, .015), '#fffaf0', 0, .018, 0, g, false); mesh(rbox(1.6, .03, .8, .015), c, 0, .024, 0, g, false); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) mesh(sph(.065, 8), '#fffaf0', -1.05 + i * .3, .03, s * .73, g, false); } },
 
+  ...MATERIEL.map(({ prix, ...m }) => ({ ...m, cat: 'meuble', price: prix, trouve: 1, cols: ['#a9d8c8', ...PASTEL] })), // au magasin du village
+
+  { id: 'photo', name: 'Photo de l\'album', cat: 'mural', price: 30, w: .95, h: .95, cols: ['#ffc94d', '#fff7ea', ...PASTEL], build(g, c) { mesh(rbox(.95, .95, .07, .05), c, 0, 0, .035, g); mesh(rbox(.78, .78, .02, .02), '#fbe6c6', 0, 0, .07, g, false); for (const s of [-1, 1]) { mesh(rbox(.05, .44, .02, .01), '#d8b98c', 0, .04, .083, g, false).rotation.z = s * .45; mesh(new THREE.TorusGeometry(.07, .02, 6, 16), '#d8b98c', s * .12, -.2, .083, g, false); } }, vie: (G, album, n) => S_.photo(G, album, n) },
   { id: 'affiche', name: 'Affiche rétro', cat: 'mural', price: 20, w: 1.1, h: 1.35, cols: ['#ffd98a', '#f7b3c6', '#a9e0ee', '#bfe5a6'], build(g, c) { mesh(rbox(1.1, 1.35, .05, .02), '#fff7ea', 0, 0, .02, g); mesh(new THREE.PlaneGeometry(1, 1.25), new THREE.MeshLambertMaterial({ map: tex(256, 320, x => { x.fillStyle = c; x.fillRect(0, 0, 256, 320); x.fillStyle = '#5b3a5e'; x.beginPath(); x.ellipse(128, 150, 88, 100, 0, 0, 7); x.fill(); x.fillRect(40, 150, 176, 90); x.fillStyle = '#f5c7a4'; x.beginPath(); x.ellipse(128, 172, 58, 66, 0, 0, 7); x.fill(); x.fillStyle = '#5b3a5e'; x.fillRect(68, 100, 120, 42); x.fillStyle = '#ef7d8e'; x.fillRect(0, 272, 256, 48); }) }), 0, 0, .05, g, false); } },
   { id: 'produits', name: 'Étagère à flacons', cat: 'mural', price: 25, w: 1.7, h: .6, cols: BOIS, build(g, c) { mesh(rbox(1.7, .1, .3, .04), c, 0, -.2, .15, g); ['#ef7d8e', '#8fcf63', '#ffd166', '#b48bf0', '#6fc3df'].forEach((k, i) => { mesh(rbox(.2, .34, .2, .06), k, -.65 + i * .32, .02, .15, g); mesh(cyl(.05, .05, .09, 8), '#fff7ea', -.65 + i * .32, .23, .15, g); }); } },
   { id: 'tubes', name: 'Étagère à teintes', cat: 'mural', price: 25, w: 1.6, h: 1.1, cols: BOIS, build(g, c) { for (let k = 0; k < 2; k++) { mesh(rbox(1.6, .09, .3, .03), c, 0, -.45 + k * .6, .15, g); (k ? ['#3b2216', '#e9c98a', '#b4512a', '#ef7d57', '#6fc3df', '#fff0d2'] : ['#d3283a', '#f3b32c', '#2f55cf', '#8d5bd0', '#46a56b', '#f58fb0']).forEach((q, i) => mesh(cyl(.09, .09, .26, 12), q, -.65 + i * .26, -.27 + k * .6, .15, g)); } } },

@@ -1,8 +1,8 @@
 // Le paysage de l'île : le sol peint d'après la forme du terrain, la mer et la rivière, les arbres et les fleurs.
 import * as THREE from '../vendor/three.module.min.js';
-import { cyl, mesh, sph, tex } from './world.js?v=18';
-import { CADRE, cote, dCote, dRive, dSente, graine, haut, heurte, MER, obstacle, oter, pente, PLACES, PONTS, rive, sente, sol } from './terrain.js?v=18';
-import { seeded } from './util.js?v=18';
+import { cyl, mesh, sph, tex } from './world.js?v=19';
+import { CADRE, cote, dCote, dRive, dSente, graine, haut, heurte, MER, obstacle, oter, pente, PLACES, PONTS, rive, sente, sol } from './terrain.js?v=19';
+import { seeded } from './util.js?v=19';
 
 // Ce qui cache le joueur s'efface en pointillé autour de lui.
 const qui = { value: new THREE.Vector3() }, heureEau = { value: 0 };
@@ -98,7 +98,7 @@ export class Nature {
     // La forêt au nord-ouest, des bosquets ailleurs, rien dans la prairie ni devant les maisons.
     for (let j = -38; j < 24; j += 2) for (let i = -42; i < 46; i += 2) {
       const x = i + r() * 1.7, z = j + r() * 1.7, bois = Math.hypot((x + 19) / 1.25, z + 20), bosquet = Math.sin(x * .31 + graine) * Math.sin(z * .29 + 1.7) + Math.sin(x * .17 - z * .13), p = bois < 11 ? .85 : bosquet > .75 ? .7 : bosquet > .2 ? .22 : .07, q = r();
-      if (q > p || !place(x, z, .35) || !loinDe(x, z, 'salon', 11.5) || !loinDe(x, z, 'prairie', 5.5) || !loinDe(x, z, 'fontaine', 6) || !loinDe(x, z, 'phare', 5) || !loinDe(x, z, 'clairiere', 4.4) || !loinDe(x, z, 'verger', 7) || !loinDe(x, z, 'maison', 5.4)) continue;
+      if (q > p || !place(x, z, .35) || !loinDe(x, z, 'salon', 11.5) || !loinDe(x, z, 'prairie', 5.5) || !loinDe(x, z, 'fontaine', 6) || !loinDe(x, z, 'phare', 5) || !loinDe(x, z, 'clairiere', 4.4) || !loinDe(x, z, 'verger', 7) || !loinDe(x, z, 'maison', 5.4) || !loinDe(x, z, 'mobilier', 7)) continue;
       const a = r(); if (a < .72) pose(bois < 11 && r() < .5 ? 'sapin' : hasard(), x, z, 1 + r() * .5, .4); else if (a < .9) pose(r() < .4 ? 'massif' : 'buisson', x, z, 1 + r() * .45, .5); else pose('rocher', x, z, .8 + r() * .6, .62);
     }
     // Le bord de mer : palmiers, bois flotté, galets.

@@ -1,8 +1,8 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { galber, Hair, E } from './hair.js?v=18';
-import { Barbe } from './barbe.js?v=18';
-import { lerp } from './util.js?v=18';
+import { galber, Hair, E } from './hair.js?v=19';
+import { Barbe } from './barbe.js?v=19';
+import { lerp } from './util.js?v=19';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;

@@ -1,11 +1,11 @@
 // La carte de l'île : dessinée d'après le terrain, avec les lieux déjà trouvés. On touche un lieu pour s'y rendre.
-import { CADRE, dCote, dRive, dSente, haut, PLACES, PLAGE, PONTS, QUAI, VOISINS } from './terrain.js?v=18';
-import { PIGMENTS } from './data.js?v=18';
-import { el, modal } from './ui.js?v=18';
-import { ICON } from './icons.js?v=18';
+import { CADRE, dCote, dRive, dSente, haut, PLACES, PLAGE, PONTS, QUAI, VOISINS } from './terrain.js?v=19';
+import { PIGMENTS } from './data.js?v=19';
+import { el, modal } from './ui.js?v=19';
+import { ICON } from './icons.js?v=19';
 
 const V = { x0: -45, x1: 48, z0: -40, z1: 27 }, L = V.x1 - V.x0, H = V.z1 - V.z0, E = 8; // la partie de l'île montrée, et les pixels par mètre
-const IC = { salon: 'ciseaux', boulangerie: 'pain', brocante: 'affaire', maison: 'maison', kiosque: 'affiche', fontaine: 'goutte', phare: 'lunette', clairiere: 'feu', source: 'bain', etang: 'nenuphar', verger: 'pomme', prairie: 'fleur', crique: 'coquillage', nord: 'etoile', ponton: 'bateau' };
+const IC = { salon: 'ciseaux', boulangerie: 'pain', brocante: 'affaire', mobilier: 'fauteuil', maison: 'maison', kiosque: 'affiche', fontaine: 'goutte', phare: 'lunette', clairiere: 'feu', source: 'bain', etang: 'nenuphar', verger: 'pomme', prairie: 'fleur', crique: 'coquillage', nord: 'etoile', ponton: 'bateau' };
 const pc = (x, z) => [(x - V.x0) / L * 100, (z - V.z0) / H * 100];
 
 export class Carte {

@@ -1,13 +1,14 @@
 // Les visites : une île tient dans un code, qu'on envoie à un ami. Ici, on écrit ce code, on le relit
 // (sans jamais lui faire confiance : il vient de l'extérieur), et on anime l'ami qui nous reçoit.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph, tex } from './world.js?v=18';
-import { build } from './piece.js?v=18';
-import { BOISERIES, BOIS_POSTE, CADRES, M, MURS, SOLS, STAND, TOITS } from './meubles.js?v=18';
-import { EQUIPE } from './equipe.js?v=18';
-import { ETAGES, TOILES } from './etages.js?v=18';
-import { creer, valide } from './perso.js?v=18';
-import { obstacle, oter, PLAGE, QUAI } from './terrain.js?v=18';
+import { mesh, rbox, cyl, sph, tex } from './world.js?v=19';
+import { build } from './piece.js?v=19';
+import { BOISERIES, BOIS_POSTE, CADRES, M, MURS, SOLS, STAND, TOITS } from './meubles.js?v=19';
+import { EQUIPE } from './equipe.js?v=19';
+import { ETAGES, TOILES } from './etages.js?v=19';
+import { accorder, BORDS, LUMIERES, nouveau } from './niveaux.js?v=19';
+import { creer, valide } from './perso.js?v=19';
+import { obstacle, oter, PLAGE, QUAI } from './terrain.js?v=19';
 
 const TETE = 'LS1', BRUT = 'LS0', LONG = 24000, SITE = 'https://matthicode.github.io/lestudio/';
 const POSTES = ['bac', 'poste1', 'banquette', 'comptoir'];
@@ -16,10 +17,10 @@ export const de = n => (/^[aeiouyhéèêàâîïôœ]/i.test(n) ? 'd\'' : 'de ')
 // ---- Du jeu vers le code
 export const identifiant = save => save.ile ||= Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join('');
 function resume(save) {
-  const D = save.deco, m = save.maison, r = v => Math.round(v * 100) / 100;
+  const D = save.deco, m = save.maison, r = v => Math.round(v * 100) / 100, objets = l => l.map(i => [i.t, r(i.x), r(i.m ? i.y : i.z), i.m || i.r || 0, i.c || 0, i.niv || 1, ...(i.s ? [i.s] : [])]), N = save.niveaux || {};
   return {
     i: identifiant(save), j: save.day, p: save.perso, e: Object.keys(save.equipe || {}).filter(k => save.equipe[k].actif),
-    d: { n: D.nom, t: D.toit, b: D.bois, m: D.mur, s: D.sol, g: D.taille || 0, o: D.items.map(i => [i.t, r(i.x), r(i.m ? i.y : i.z), i.m || i.r || 0, i.c || 0, i.niv || 1, ...(i.s ? [i.s] : [])]) },
+    d: { n: D.nom, t: D.toit, b: D.bois, m: D.mur, s: D.sol, g: D.taille || 0, o: objets(D.items) }, v: Object.fromEntries(Object.keys(N).filter(k => save.etages[k]).map(k => { const q = N[k]; return [k, { n: q.nom, m: q.mur, s: q.sol, b: q.bois, c: q.bord, l: q.lum || 0, a: q.amb || 0, g: q.taille || 0, o: objets(q.items) }]; })),
     m: [m.n, m.lit, m.feu, m.cuisine, m.biblio, m.bain, m.mur, m.sol], k: Object.keys(save.etages || {}).filter(k => save.etages[k]), w: save.murs || {}, a: save.toiles || [], q: save.graine?.n || 0, z: save.bricole || 0,
   };
 }
@@ -44,20 +45,30 @@ const texte = (t, n, defaut) => (typeof t === 'string' ? [...t.replace(/[\p{C}\p
 const nb = (v, a, b, d = a) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d, ent = (v, a, b) => Math.round(nb(v, a, b)), parmi = (v, l) => l.includes(v) ? v : l[0], liste = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
 const objet = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, a = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), idm = MURS.map(m => m.id), ids = SOLS.map(m => m.id);
 function stand(s) { const q = objet(s), o = {}; for (const k in STAND) if (STAND[k][1].some(([v]) => v === q[k])) o[k] = q[k]; if (q.k) o.k = ent(q.k, 0, CADRES.length - 1); if (q.b) o.b = ent(q.b, 0, BOIS_POSTE.length - 1); return o; }
-function propre(o) {
-  o = objet(o); const D = objet(o.d), m = liste(o.m, 8), seuls = new Set(), items = [];
-  for (const l of liste(D.o, 160)) {
-    if (!Array.isArray(l) || !a(M, l[0])) continue; const [t, x, y, r, c, niv, s] = l, mural = M[t].cat === 'mural'; if (M[t].cat === 'poste' && seuls.has(t)) continue; seuls.add(t); if (mural !== ['b', 'l', 'r'].includes(r)) continue;
+// Une liste de meubles ; `etage` : pas de poste de travail, et l'ascenseur en plus.
+function meubles(l, etage, seuls = new Set()) {
+  const items = [];
+  for (const q of liste(l, 160)) {
+    if (!Array.isArray(q)) continue; let [t, x, y, r, c, niv, s] = q; if (t === 'escalier') t = 'ascenseur'; if (!a(M, t) || M[t].cat === 'expo' || (etage ? M[t].cat === 'poste' && t !== 'ascenseur' : M[t].etage)) continue; const mural = M[t].cat === 'mural'; if (M[t].cat === 'poste' && seuls.has(t)) continue; seuls.add(t); if (mural !== ['b', 'l', 'r'].includes(r)) continue;
     items.push({ t, x: nb(x, -9, 9, 0), ...(mural ? { m: r, y: nb(y, .5, 3.5, 2) } : { z: nb(y, -3.6, 3.6, 0), r: ent(r, 0, 3) }), c: ent(c, 0, 20), niv: ent(niv, 1, 3), ...(s ? { s: stand(s) } : {}) });
   }
+  return items;
+}
+function etages(v, k) { // les étages du salon, tels que l'ami les a aménagés
+  const N = {}; for (const e of k) if (ETAGES[e].lieu === 'salon' && a(v, e)) { const q = objet(v[e]), n = N[e] = nouveau(e); Object.assign(n, { nom: texte(q.n, 22, n.nom), mur: idm.includes(q.m) ? q.m : n.mur, sol: ids.includes(q.s) ? q.s : n.sol, bois: parmi(q.b, BOISERIES), bord: BORDS.includes(q.c) ? q.c : n.bord, lum: ent(q.l, 0, LUMIERES.length - 1), amb: ent(q.a, 0, 2), taille: ent(q.g, 0, 2) }); const l = meubles(q.o, true); if (l.some(i => i.t === 'ascenseur')) n.items = l; }
+  return N;
+}
+function propre(o) {
+  o = objet(o); const D = objet(o.d), m = liste(o.m, 8), seuls = new Set(), items = meubles(D.o, false, seuls), ouverts = liste(o.k, 12).filter(k => a(ETAGES, k));
   const perso = valide(o.p); perso.nom = texte(perso.nom, 14, 'Alex'); if (!/^[a-z0-9]{4,12}$/.test(o.i) || POSTES.some(t => !seuls.has(t))) throw Error('code incomplet');
   const murs = {}; for (const k in ETAGES) { const q = objet(objet(o.w)[k]), z = {}; if (idm.includes(q.mur)) z.mur = q.mur; if (ids.includes(q.sol)) z.sol = q.sol; murs[k] = z; }
-  return {
+  const s = {
     ile: o.i, day: ent(o.j, 1, 99999), coins: 0, owned: [], album: [], marks: [], visites: {}, perso, equipe: Object.fromEntries(liste(o.e, 9).filter(k => EQUIPE.some(d => d.id === k)).map(k => [k, { n: 0, actif: true }])),
     deco: { nom: texte(D.n, 22, 'Le Studio'), toit: parmi(D.t, TOITS), bois: parmi(D.b, BOISERIES), mur: parmi(D.m, idm), sol: parmi(D.s, ids), taille: ent(D.g, 0, 2), acquis: [], stock: {}, items },
     maison: { n: ent(m[0], 1, 3), lit: ent(m[1], 1, 3), feu: ent(m[2], 1, 3), cuisine: ent(m[3], 1, 3), biblio: ent(m[4], 0, 3), bain: ent(m[5], 0, 3), mur: idm.includes(m[6]) ? m[6] : 'creme', sol: ids.includes(m[7]) ? m[7] : 'clair' }, vuMaison: 1, vuBateau: 1,
-    etages: Object.fromEntries(liste(o.k, 12).filter(k => a(ETAGES, k)).map(k => [k, 1])), murs, toiles: [...new Set(liste(o.a, 40).filter(i => Number.isInteger(i) && i >= 0 && i < TOILES.length))], graine: { n: ent(o.q, 0, 4) }, bricole: ent(o.z, 0, 2),
+    etages: Object.fromEntries(ouverts.map(k => [k, 1])), niveaux: etages(objet(o.v), ouverts), murs, toiles: [...new Set(liste(o.a, 40).filter(i => Number.isInteger(i) && i >= 0 && i < TOILES.length))], graine: { n: ent(o.q, 0, 4) }, bricole: ent(o.z, 0, 2),
   };
+  accorder(s); return s; // un code d'avant les étages libres
 }
 export async function relire(code) {
   if (code.length > LONG) throw Error('trop long'); const o = lire64(code.slice(3)), clair = code.startsWith(TETE) ? await passer(o, new DecompressionStream('deflate'), 2e5) : o;

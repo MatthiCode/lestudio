@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS, PERMS, BARBES } from './data.js?v=18';
+import { CUTS, PERMS, BARBES } from './data.js?v=19';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {
@@ -136,6 +136,10 @@ const RUE = {
   voeu: ['La pièce fait « plouf ». Tu te sens en veine.', 'Un poisson te regarde. Il a l\'air d\'accord.', 'Ton vœu est parti. Il devrait arriver avant ce soir.', 'Plouf ! L\'eau frétille. C\'est bon signe, enfin tu crois.'],
   voeu2: ['Un seul vœu par jour, c\'est la règle de la fontaine.', 'La fontaine réfléchit encore au premier.'],
   affiche: ['Tu colles ton affiche bien droite. Presque droite. Demain, il y aura du monde !', 'Ton affiche cache celle du concours de tartes. Tant pis pour les tartes.'],
+  anatole: ['Bienvenue chez Fauteuils & Cie ! Assieds-toi. Enfin non, regarde d\'abord.', 'Ah, un coiffeur ! Enfin quelqu\'un qui comprend l\'importance d\'un bon dossier.', 'Entre, entre ! Tout ce qui brille est à vendre, sauf mes lunettes.', 'Un bon fauteuil, c\'est la moitié d\'une bonne coupe. L\'autre moitié, c\'est toi.'],
+  anatole2: ['Il est déjà à toi, celui-là. Excellent goût, d\'ailleurs. Le tien, donc le mien.', 'Déjà acheté ! On le met où ?'],
+  anatoleOui: ['Vendu ! Je te le livre tout de suite, le facteur me doit un service.', 'Excellent choix ! J\'en ai la larme à la moustache.', 'Emballé, c\'est pesé ! Enfin, pesé surtout.'],
+  anatoleNon: ['Prends ton temps. Il ne va pas s\'enfuir, il est à roulettes mais poli.', 'Pas de souci ! Je le garde au chaud.'],
   touriste: ['Tu n\'es pas d\'ici, toi ! Bienvenue sur l\'île.', 'Une visite ? Ça tombe bien, il fait beau.', 'Ta coiffure a bien supporté le bateau, dis donc.', 'Chez {hote}, on ressort toujours avec le sourire. Et une frange.', 'Tu repars avant ce soir ? Le ponton grince, ne t\'inquiète pas.'],
   coletteV: ['Une tête nouvelle ! Tiens, goûte ça, c\'est pour les gens qui viennent par la mer.', 'Tu connais {hote} ? Tous les matins, un croissant et une histoire.'],
   basileV: ['Je garde mes affaires pour les gens de l\'île. Mais regarde, regarde !', '{hote} m\'a déjà pris la moitié du stock.'],

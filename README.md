@@ -26,18 +26,24 @@ Pendant un soin, on tourne autour de la tête avec les boutons, les flèches du 
 
 ## Les étages du salon
 
-Ils s'achètent dans la boutique, et un escalier en colimaçon apparaît (déplaçable en mode déco). Pendant qu'on y est, la journée attend.
+Quatre niveaux (deux au-dessus, deux au-dessous), reliés par un **ascenseur** : on touche la grille, on choisit son bouton, et l'on construit d'ici les étages qui manquent. Pendant qu'on y est, la journée attend.
 
-- **Salon privé** : chaque jour, une personne réserve tous ses soins, payés 30 % de plus.
-- **Toit-terrasse** : pourboires un peu plus généreux, du miel et de la lavande chaque jour.
-- **Spa**, au sous-sol : shampoings payés 20 % de plus, bassin chaud, hammam et gong.
-- **Laboratoire**, encore dessous : dix lotions à découvrir en mélangeant deux ingrédients, une par jour.
+Un étage neuf est **vide** : murs, sol, lumière, ambiance, nom et meubles se choisissent avec le même mode déco qu'au rez-de-chaussée, et le stock est commun. Certains objets ont un effet, où qu'on les pose :
+
+- **Fauteuil privé** (en étage) : chaque jour, une personne réserve tous ses soins, payés 30 % de plus.
+- **Bassin chaud** : shampoings payés 20 % de plus, clients plus patients. **Table à thé** : patience pour la journée.
+- **Ruche** et **lavande** : du miel et des fleurs chaque jour. **Paillasse** : une lotion par jour, dix à découvrir.
+- Un étage bien garni ajoute jusqu'à 3 % de pourboires.
+
+## Le magasin de mobilier
+
+Au village, à côté de la boulangerie, **Fauteuils & Cie** expose cinq fauteuils, trois miroirs, trois bacs et du matériel de coiffeur. On se promène entre les modèles ou on ouvre le catalogue ; un modèle acheté s'installe tout de suite sur un poste, et reste disponible dans « Personnaliser ». Un fauteuil de créateur rapporte 5 % de pourboires en plus, un bac 3 % après un shampoing.
 
 ## L'île
 
 Dehors, on marche librement sur toute l'île : collines, rivière et ses deux ponts, étang, forêt, verger, prairie, plages. Chaque partie a sa propre côte et sa saison (printemps, été, automne ou fin d'hiver), et l'île d'un ami a la sienne.
 
-- **Treize lieux** à découvrir ; les trouver tous offre un objet pour le salon. La **carte** (bouton ou touche C) y conduit d'un toucher.
+- **Quatorze lieux** à découvrir ; les trouver tous offre un objet pour le salon. La **carte** (bouton ou touche C) y conduit d'un toucher.
 - **Phare** : on monte voir l'île d'en haut. **Étang** : des ricochets. **Clairière** : un feu de camp. **Verger** : des fruits à faire tomber.
 - **Plages** : des coquillages chaque jour, parfois une bouteille avec un message.
 
@@ -72,7 +78,7 @@ Maj pour courir, Retour arrière pour annuler un geste, M pour améliorer la mai
 
 ## Dehors
 
-On sort par la porte du salon : passants à inviter, boulangerie, brocante, kiosque et fontaine. 
+On sort par la porte du salon : passants à inviter, boulangerie, magasin de mobilier, brocante, kiosque et fontaine. 
 
 ### Les fleurs font les couleurs
 
@@ -126,7 +132,10 @@ puis ouvrir http://localhost:8000. Le dossier peut aussi être publié tel quel 
 | `js/carte.js` | La carte de l'île |
 | `js/village.js` | Les lieux, les boutiques, les passants |
 | `js/maison.js` | Les intérieurs à part : la maison et tous les étages |
-| `js/etages.js` | Les huit étages : plans, meubles, lumières, constellations, lotions |
+| `js/etages.js` | Les étages : fiches, plans de ceux de la maison, constellations, lotions |
+| `js/niveaux.js` | Les étages du salon : murs, déco de départ, reprise des anciennes parties |
+| `js/speciaux.js` | Les objets spéciaux et l'ascenseur |
+| `js/mobilier.js`, `js/magasin.js` | Fauteuils, miroirs et bacs de créateur ; la salle d'exposition |
 | `js/permanente.js` | Le service de permanente, étape par étape |
 | `js/barbe.js` | Barbe et moustache : les poils et le soin, étape par étape |
 | `js/ile.js` | Visites : le code d'une île, le ponton, l'hôte |
