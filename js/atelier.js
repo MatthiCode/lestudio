@@ -1,14 +1,14 @@
 // Gros plans : shampoing, coupe, couleur, lissage, boucles et photo finale.
 import * as THREE from '../vendor/three.module.min.js';
-import { BINS, GUARDS, MAXL } from './hair.js?v=16';
-import { CUTS, PIGMENTS, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=16';
-import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=16';
-import { Techniques } from './techniques.js?v=16';
-import { $, el, icon, toast, wait } from './ui.js?v=16';
-import { toolSvg } from './icons.js?v=16';
-import { play, loop, stopLoops } from './audio.js?v=16';
-import { permanente } from './permanente.js?v=16';
-import { barbier } from './barbe.js?v=16';
+import { BINS, GUARDS, MAXL } from './hair.js?v=17';
+import { CUTS, PIGMENTS, manque, doses, mixColor, colorMatch, tonNaturel, eclaircir, fond, usesClipper, usesScissors, verdict } from './data.js?v=17';
+import { clamp, couche, lerp, lin, rand, linToHex, reduceMotion } from './util.js?v=17';
+import { Techniques } from './techniques.js?v=17';
+import { $, el, icon, toast, wait } from './ui.js?v=17';
+import { toolSvg } from './icons.js?v=17';
+import { play, loop, stopLoops } from './audio.js?v=17';
+import { permanente } from './permanente.js?v=17';
+import { barbier } from './barbe.js?v=17';
 
 const HEAD = 2.28, DIST = 9;
 const tmp = new THREE.Vector3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), EUL = new THREE.Euler();
@@ -274,16 +274,16 @@ export class Atelier {
 
   // --- Couleur : mélanger, puis appliquer
   async melanger(order, title, steps) {
-    const goal = mixColor(order.shade.mix), mix = {}; let n = 0, order_ = [];
-    this.ui({ title, tip: 'Dose les pigments pour retrouver la teinte demandée (6 doses maximum).', steps, step: 0 }); this.setTool(null); $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = $('loupe').hidden = true; this.zoomT = 1; this.panT = [0, 0]; this.cadrer(); $('jauge').hidden = true;
+    const goal = mixColor(order.shade.mix), mix = {}, stock = this.opts.stock, reste = k => stock ? (stock[k] || 0) - (mix[k] || 0) : 9; let n = 0, order_ = [];
+    this.ui({ title, tip: 'Retrouve la teinte demandée, en 6 doses maximum. Sur les tubes : ce qu\'il te reste de fleurs.', steps, step: 0 }); this.setTool(null); $('tour-g').hidden = $('tour-d').hidden = $('tour-h').hidden = $('tour-b').hidden = $('loupe').hidden = true; this.zoomT = 1; this.panT = [0, 0]; this.cadrer(); $('jauge').hidden = true;
     const box = el('div', 'melange'), a = el('div', 'pastille'), b = el('div', 'pastille bol'), txt = el('p', 'accord'), row = el('div', 'pigments'), act = el('div', 'rang'); a.append(el('span', '', 'Demandée')); b.append(el('span', '', 'Ton mélange')); a.style.setProperty('--c', linToHex(goal));
-    const duo = el('div', 'duo'); duo.append(a, b); const draw = () => { const c = mixColor(mix); b.style.setProperty('--c', n ? linToHex(c) : '#fffaf0'); txt.textContent = n ? `Ressemblance : ${Math.round(colorMatch(c, goal) * 100)} %` : 'Le bol est vide'; $('at-fin').disabled = !n; [...row.children].forEach((x, i) => { x.querySelector('.dose').textContent = mix[PIGMENTS[i].id] || ''; x.disabled = n >= 6; }); };
-    PIGMENTS.forEach(p => { const t = el('button', 'pigment'); t.style.setProperty('--c', p.hex); t.append(el('span', 'tube'), el('span', 'lib', p.name), el('span', 'dose')); t.onclick = () => { if (n >= 6) return; mix[p.id] = (mix[p.id] || 0) + 1; order_.push(p.id); n++; play('goutte'); draw(); }; row.append(t); });
+    const duo = el('div', 'duo'); duo.append(a, b); const draw = () => { const c = mixColor(mix); b.style.setProperty('--c', n ? linToHex(c) : '#fffaf0'); txt.textContent = n ? `Ressemblance : ${Math.round(colorMatch(c, goal) * 100)} %` : 'Le bol est vide'; $('at-fin').disabled = !n; [...row.children].forEach((x, i) => { x.querySelector('.dose').textContent = mix[PIGMENTS[i].id] || ''; const p = PIGMENTS[i], r = reste(p.id); if (stock) x.querySelector('.tube').dataset.n = r; x.setAttribute('aria-label', stock ? `${p.name}, ${r} en réserve` : p.name); x.disabled = n >= 6 || r <= 0; }); };
+    PIGMENTS.forEach(p => { const t = el('button', 'pigment'); t.style.setProperty('--c', p.hex); t.append(el('span', 'tube'), el('span', 'lib', p.name), el('span', 'dose')); t.onclick = () => { if (n >= 6 || reste(p.id) <= 0) return; mix[p.id] = (mix[p.id] || 0) + 1; order_.push(p.id); n++; play('goutte'); draw(); }; row.append(t); });
     const undo = el('button', 'btn doux petit', 'Retirer une dose'), empty = el('button', 'btn doux petit', 'Vider'), rec = el('button', 'btn doux petit', 'Voir la recette');
     undo.onclick = () => { const k = order_.pop(); if (k) { mix[k]--; n--; play('tap'); draw(); } }; empty.onclick = () => { for (const k in mix) mix[k] = 0; n = 0; order_ = []; play('tap'); draw(); };
-    rec.onclick = () => { play('tap'); $('at-conseil').textContent = 'Recette : ' + Object.entries(order.shade.mix).map(([k, q]) => `${q} × ${PIGMENTS.find(p => p.id === k).name.toLowerCase()}`).join(' + ') + '.'; };
+    rec.onclick = () => { play('tap'); $('at-conseil').textContent = 'Recette : ' + Object.entries(order.shade.mix).map(([k, q]) => `${q} × ${PIGMENTS.find(p => p.id === k).name.toLowerCase()}`).join(' + ') + '.' + (stock && manque(stock, order.shade.mix).length ? ` Il te manque ${doses(manque(stock, order.shade.mix))} : approche-toi avec le reste.` : ''); };
     act.append(undo, empty, rec); box.append(duo, txt, row, act); $('plateau').append(box); draw(); $('at-fin').textContent = 'Appliquer';
-    await this.run({ value: () => 1 }); const color = mixColor(mix); return { color, match: colorMatch(color, goal) };
+    await this.run({ value: () => 1 }); if (stock) for (const k in mix) stock[k] -= mix[k]; const color = mixColor(mix); return { color, match: colorMatch(color, goal) };
   }
   // Le pinceau : la couleur prend dès qu'il touche la mèche, sur un bon morceau d'un coup, et sur
   // toute la mèche si elle est bouclée ou crépue (sinon, le dessous resterait hors d'atteinte).
@@ -311,7 +311,7 @@ export class Atelier {
     H.dyeColor = color; H.dye.fill(0); H.setDyeTarget(order.dye); H.dyeGuide = true; H.touchAll();
     this.ui({ title, tip: tips ? 'Passe le pinceau sur les pointes blanchies. Laisse les racines tranquilles !' : 'Passe le pinceau partout, des racines aux pointes. Tourne autour de la tête !', steps, step: 1 });
     const f = this.peindre(color, tips); await this.run(f); const res = f.bilan();
-    return clamp(match * .5 + clamp(res.fill / .97) * .5 - res.spill * .35);
+    return clamp(match * Math.min(1, match / .85) * .5 + clamp(res.fill / .97) * .5 - res.spill * .35);
   }
   // --- Balayage : poser le décolorant sur une mèche sur deux, laisser éclaircir (rouge, orange,
   // jaune, blanc), rincer au ton voulu, puis fondre le haut au peigne

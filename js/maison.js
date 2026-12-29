@@ -1,11 +1,11 @@
 // Les intérieurs à part : la maison du joueur, ses étages, et ceux du salon. Une seule petite scène,
 // qu'on rebâtit selon le niveau où l'on se trouve.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph } from './world.js?v=16';
-import { build } from './piece.js?v=16';
-import { MURS, SOLS, tile } from './meubles.js?v=16';
-import { ETAGES, colimacon } from './etages.js?v=16';
-import { clamp, couche, lerp, reduceMotion } from './util.js?v=16';
+import { mesh, rbox, cyl, sph } from './world.js?v=17';
+import { build } from './piece.js?v=17';
+import { MURS, SOLS, tile } from './meubles.js?v=17';
+import { ETAGES, colimacon } from './etages.js?v=17';
+import { clamp, couche, lerp, reduceMotion } from './util.js?v=17';
 
 export const MAISON0 = () => ({ n: 1, lit: 1, feu: 1, cuisine: 1, biblio: 0, bain: 0, mur: 'creme', sol: 'clair' });
 // Ce qui s'améliore : prix pour passer au niveau suivant (à partir du niveau 0 ou 1).

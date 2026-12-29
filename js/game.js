@@ -1,35 +1,37 @@
 // Boucle du salon : arrivées, déplacements, services, paiement, boutique, sauvegarde.
 import * as THREE from '../vendor/three.module.min.js';
 const { PLACES, QUAI } = I;
-import { preparerBarbe } from './barbe.js?v=16';
-import { Character } from './character.js?v=16';
-import { buildWorld } from './world.js?v=16';
-import { Room, PORTE } from './piece.js?v=16';
-import { DecoMode } from './deco.js?v=16';
-import { Createur, creer } from './perso.js?v=16';
-import { installation } from './installer.js?v=16';
-import { EQUIPE, Equipe, places } from './equipe.js?v=16';
-import { AMELIO, DEPART, M, MURS, SOLS, tile } from './meubles.js?v=16';
-import { Atelier } from './atelier.js?v=16';
-import { Village, VENDEURS, DEVANT, PANNEAU, RUE } from './village.js?v=16';
-import { Carte } from './carte.js?v=16';
-import { suivreQui } from './nature.js?v=16';
-import * as I from './terrain.js?v=16';
-import { Maison, MAISON0, TRAVAUX } from './maison.js?v=16';
-import { ETAGES, TOILES, CIEL, dessinCiel, PECHE, INGREDIENTS, POTIONS, EFFETS, melange, niveaux } from './etages.js?v=16';
-import { de, ecrire, extraire, Hote, identifiant, lien, relire } from './ile.js?v=16';
-import { Manette } from './manette.js?v=16';
-import { Clavier } from './clavier.js?v=16';
-import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict, BARBES } from './data.js?v=16';
-import * as T from './textes.js?v=16';
-import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=16';
-import { ICON } from './icons.js?v=16';
-import { unlock, play, toggleMute, isMuted } from './audio.js?v=16';
-import { clamp, couche, lerp, rand, reduceMotion } from './util.js?v=16';
+import { preparerBarbe } from './barbe.js?v=17';
+import { Character } from './character.js?v=17';
+import { buildWorld } from './world.js?v=17';
+import { Room, PORTE } from './piece.js?v=17';
+import { DecoMode } from './deco.js?v=17';
+import { Createur, creer } from './perso.js?v=17';
+import { installation } from './installer.js?v=17';
+import { EQUIPE, Equipe, places } from './equipe.js?v=17';
+import { AMELIO, DEPART, M, MURS, SOLS, tile } from './meubles.js?v=17';
+import { Atelier } from './atelier.js?v=17';
+import { Village, VENDEURS, DEVANT, PANNEAU, RUE } from './village.js?v=17';
+import { Carte } from './carte.js?v=17';
+import { suivreQui } from './nature.js?v=17';
+import * as I from './terrain.js?v=17';
+import { Maison, MAISON0, TRAVAUX } from './maison.js?v=17';
+import { ETAGES, TOILES, CIEL, dessinCiel, PECHE, INGREDIENTS, POTIONS, EFFETS, melange, niveaux } from './etages.js?v=17';
+import { de, ecrire, extraire, Hote, identifiant, lien, relire } from './ile.js?v=17';
+import { Manette } from './manette.js?v=17';
+import { Clavier } from './clavier.js?v=17';
+import { AGRANDIR, CLIENTS, CUTS, SERVICES, SHOP, commande, makeDay, verdict, BARBES, PIGMENTS, RESERVE, DOSES, manque, doses } from './data.js?v=17';
+import * as T from './textes.js?v=17';
+import { $, el, say, dialogOpen, nextDialog, toast, iris, modal, icon, stars, wait } from './ui.js?v=17';
+import { ICON } from './icons.js?v=17';
+import { unlock, play, toggleMute, isMuted } from './audio.js?v=17';
+import { clamp, couche, lerp, rand, reduceMotion } from './util.js?v=17';
 
 const KEY = 'lestudio.partie.v1', save = Object.assign({ day: 1, coins: 0, owned: [], album: [], marks: [] }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 // Anciennes parties : l'album dit qui est déjà venu.
 if (!save.visites) { save.visites = {}; save.album.slice().reverse().forEach(p => { const c = CLIENTS.find(x => x.name === p.nom); if (c) T.noter(save, c.id, p.n); }); }
+// Les pigments, faits avec les fleurs de l'île. Les parties d'avant reçoivent de quoi commencer.
+if (!save.pigments) { save.pigments = RESERVE(); if (save.day > 1) for (const k in save.pigments) save.pigments[k] = 3; }
 let visite = null; // en visite chez un ami, `save` contient sa partie : la nôtre attend dans `visite.a`
 const store = () => { if (visite) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { try { save.album.length = Math.min(4, save.album.length); localStorage.setItem(KEY, JSON.stringify(save)); } catch {} } };
 
@@ -116,6 +118,7 @@ class Client {
       if (this.state === 'arrive' && !this.bell && dansSalon(g.position.x, g.position.z)) { this.bell = 1; play('porte'); }
     }
     if (this.state === 'attend' || this.state === 'bloque') { if (mode === 'salon') this.wait += dt; if (this.state === 'bloque') { this.retry = (this.retry || 0) + dt; if (this.retry > .5) { this.retry = 0; this.toStation(); } } }
+    if (this.cueille && this.state === 'pret' && mode === 'salon') this.wait += dt; // il attend ses fleurs
     const show = !busy && mode === 'salon' && ['attend', 'pret', 'fini'].includes(this.state), m = this.mark; m.hidden = !show;
     if (show) {
       const k = this.state === 'attend' ? 'parler' : this.state === 'fini' ? 'piece' : SERVICES[this.o.services[this.step]].icon, pris = !!this.pris && this.pris.t >= 0; m.classList.toggle('occupe', pris); if (pris) m.style.setProperty('--k', this.avance || 0);
@@ -138,7 +141,7 @@ async function interact(c) {
   try {
     if (c.state === 'attend') {
       const deja = c.commande; await say(c.who, deja ? T.relance(save) : T.bonjour(save, c.c)); await say(c.who, c.commande ||= T.demande(save, c.o));
-      if (await say(moi(), T.reponse(save, c.o), { choices: T.choix(save) })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
+      const l = aCueillir(c); if (await say(moi(), l.length ? T.manque(save, 'dire', c.o, { doses: doses(l), ou: coins(l) }) : T.reponse(save, c.o), { choices: T.choix(save) })) { if (!c.toStation()) toast('La place est prise, ton client patiente.'); }
       tickets();
     } else if (c.state === 'pret') await serve(c); else if (c.state === 'fini') await regler(c);
   } finally { busy = false; c.enSoin = false; }
@@ -146,12 +149,24 @@ async function interact(c) {
 // Photo « avant » ou « après » : prise dans l'atelier, sans que l'écran ne change.
 function decorAtelier() { const nuit = tod > .84, k = room.paper.id + nuit; if (atelier.papier !== k) { atelier.papier = k; atelier.setDecor(tile(room.paper), room.paper.n, nuit); } }
 function portrait(c) { decorAtelier(); const v = c.actor.mood; atelier.enter(c.actor); const u = atelier.photo().toDataURL('image/jpeg', .8); atelier.leave(); c.actor.setMood(v); return u; }
+// ---- Les couleurs viennent des fleurs : on regarde sa réserve avant de commencer.
+const aCueillir = c => c.o.services.includes('couleur', c.step) ? manque(save.pigments, c.o.shade.mix) : [], coins = l => l.map(([p]) => p.ou).join(', puis ');
+// Vrai si on peut commencer les soins ; sinon, le client attend ses fleurs, ou s'en va.
+async function teindre(c) {
+  const l = aCueillir(c); c.cueille = false; if (!l.length) return true; const reste = PIGMENTS.some(p => save.pigments[p.id] > 0);
+  const k = await say(moi(), T.manque(save, 'choix', c.o, { doses: doses(l) }), { choices: [['Je vais cueillir', 'fleurs'], ...(reste ? [['Avec ce que j\'ai', 'tant pis']] : []), ['Sans la couleur', 'sans']] });
+  if (k === 'tant pis') return true;
+  if (k === 'fleurs') { c.cueille = true; await say(c.who, T.manque(save, 'attend', c.o)); toast(l.map(([p]) => `${p.fleur} : ${p.ou}`).join('. ')); return false; }
+  c.o.services = c.o.services.filter((s, i) => i < c.step || s !== 'couleur'); c.decu = true; tickets(); if (c.step < c.o.services.length) { await say(c.who, T.manque(save, 'sans', c.o)); return true; }
+  if (c.step) { await finish(c); return false; }
+  await say(c.who, T.manque(save, 'part', c.o)); T.noter(save, c.c.id, 2); results.push({ n: 2, gain: 0 }); store(); const p = room.spot(c.station), g = c.actor.group; g.position.set(p[0], 0, p[1]); auRevoir(c); return false;
+}
 // Tous les soins demandés s'enchaînent, sans repasser par le salon.
 async function serve(c) {
-  hud(false); const n = c.o.services.length;
+  if (!await teindre(c)) return; bulle.hidden = true; hud(false); const n = c.o.services.length;
   for (let k = c.station; ;) {
     const key = c.o.services[c.step], niv = room.niveau(k); let soin;
-    await iris(() => { atelier.leave(); if (k !== c.station) c.installer(k); mode = 'atelier'; decorAtelier(); c.before ||= portrait(c); soin = atelier.service(c.actor, c.o, key, { golden: save.owned.includes('or'), niv, suite: c.step < n - 1 }); });
+    await iris(() => { atelier.leave(); if (k !== c.station) c.installer(k); mode = 'atelier'; decorAtelier(); c.before ||= portrait(c); soin = atelier.service(c.actor, c.o, key, { golden: save.owned.includes('or'), stock: save.pigments, niv, suite: c.step < n - 1 }); });
     c.scores.push(await soin); c.tarifs.push(tarif(key, niv)); c.step++; if (c.step >= n) break;
     k = c.poste(); if (k) { toast(`On enchaîne : ${SERVICES[c.o.services[c.step]].name}`); continue; }
     c.auto = true; await iris(() => { atelier.leave(); mode = 'salon'; hud(true); }); c.toStation(); tickets(); return; // poste occupé : on reprendra dès qu'il se libère
@@ -160,7 +175,7 @@ async function serve(c) {
 }
 function compte(c) {
   const avg = Math.round(c.scores.reduce((a, b) => a + b, 0) / c.scores.length), n = avg >= 93 ? 5 : avg >= 80 ? 4 : avg >= 62 ? 3 : avg >= 40 ? 2 : 1, price = c.tarifs.reduce((a, b) => a + b, 0), calm = 1 - clamp(c.wait / patience());
-  return { avg, n, pay: Math.round(price * (.35 + .65 * avg / 100)), tip: Math.round(price * .22 * calm * (avg / 100) * (1 + room.charm() * .02) * (1 + .2 * caisse()) * (1 + .1 * canape()) * (1 + (balade().croissants ? .2 : 0) + (balade().voeu ? .1 : 0) + (balade().miel ? .05 : 0) + (save.etages.terrasse ? .03 : 0) + effet('pourboire') + .05 * (forme().lit || 0) + .04 * (forme().repas || 0))) };
+  return { avg, n, pay: Math.round(price * (.35 + .65 * avg / 100)), tip: Math.round(price * .22 * calm * (c.decu ? .3 : 1) * (avg / 100) * (1 + room.charm() * .02) * (1 + .2 * caisse()) * (1 + .1 * canape()) * (1 + (balade().croissants ? .2 : 0) + (balade().voeu ? .1 : 0) + (balade().miel ? .05 : 0) + (save.etages.terrasse ? .03 : 0) + effet('pourboire') + .05 * (forme().lit || 0) + .04 * (forme().repas || 0))) };
 }
 function encaisser(c, { n, pay, tip }, img) {
   save.coins += pay + tip; T.noter(save, c.c.id, n); results.push({ n, gain: pay + tip }); save.marks = [...save.marks, n].slice(-30);
@@ -197,8 +212,8 @@ async function regler(c) {
 
 // ---- Journée
 function startDay() {
-  lever();   clients.slice().forEach(c => c.remove()); queue = makeDay(save.day, (save.deco.taille || 0) + (equipe.gens.length > 1 ? 1 : 0) + (save.affiche ? 1 : 0)); fini = false; soir = null; save.affiche = 0;
-  for (const id of save.invites || []) { const c = CLIENTS.find(x => x.id === id); if (c && !queue.some(o => o.client === c)) queue.push(commande(c)); } save.invites = []; store(); village.jour(save.day, queue.map(o => o.client)); equipe.replacer(); total = queue.length; results = []; spawnIn = .3; mode = 'salon'; hud(true); tickets(); nommerIle();
+  lever();   clients.slice().forEach(c => c.remove()); queue = makeDay(save.day, (save.deco.taille || 0) + (equipe.gens.length > 1 ? 1 : 0) + (save.affiche ? 1 : 0)); fini = false; soir = null; save.affiche = 0; if (!save.vuPigments) { save.vuPigments = 1; if (save.day > 1) setTimeout(() => toast('Nouveau : tes couleurs se font avec les fleurs de l\'île', 'bien'), 3200); }
+  for (const id of save.invites || []) { const c = CLIENTS.find(x => x.id === id); if (c && !queue.some(o => o.client === c)) queue.push(commande(c)); } save.invites = []; store(); village.jour(save.day, queue.map(o => o.client), save.cueillies?.j === save.day ? save.cueillies.l : []); equipe.replacer(); total = queue.length; results = []; spawnIn = .3; mode = 'salon'; hud(true); tickets(); nommerIle();
   const [px, pz] = room.path(.4, 1.6, .4, 1.6).at(-1); me.group.position.set(px, 0, pz); me.group.rotation.y = 0; toast(`Jour ${save.day} : ${total} clients`);
 }
 // L'heure avance avec les clients : le dernier arrive au crépuscule, et la nuit tombe quand il repart.
@@ -293,7 +308,7 @@ $('b-soir').onclick = () => { if (busy || !soir) return; play('tap'); goal = tar
 
 const start = $('jouer'); start.textContent = save.day > 1 ? `Continuer, jour ${save.day}` : 'Ouvrir le salon'; start.disabled = false; $('chargement').hidden = true;
 start.onclick = async () => { unlock(); play('porte'); start.disabled = true; if (!save.perso) return openPerso(true); await iris(() => { $('titre').hidden = true; startDay(); }); };
-if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART(), perso: null, vu: {}, visites: {}, equipe: {}, balade: null, invites: [], affiche: 0, fleurs: 0, maison: MAISON0(), forme: null, vuMaison: 0, etages: {}, murs: {}, toiles: [], ciel: [], graine: null, bricole: 0, cristaux: 0, peche: {}, potions: [] }); village.maison(1, save.etages); W.setEtages(save.etages); store(); equipe.vider(); room.deco = save.deco; room.rebuild(); monPerso(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
+if (save.day > 1) { const b = $('neuf'); b.hidden = false; let sure = 0; b.onclick = () => { if (!sure++) { b.textContent = 'Effacer la partie ? Touche encore pour confirmer'; return; } Object.assign(save, { day: 1, coins: 0, owned: [], album: [], marks: [], deco: DEPART(), perso: null, vu: {}, visites: {}, equipe: {}, balade: null, invites: [], affiche: 0, fleurs: 0, pigments: RESERVE(), cueillies: null, vuPigments: 0, maison: MAISON0(), forme: null, vuMaison: 0, etages: {}, murs: {}, toiles: [], ciel: [], graine: null, bricole: 0, cristaux: 0, peche: {}, potions: [] }); village.maison(1, save.etages); W.setEtages(save.etages); store(); equipe.vider(); room.deco = save.deco; room.rebuild(); monPerso(); b.hidden = true; start.textContent = 'Ouvrir le salon'; }; }
 
 // ---- Déplacements : joystick au doigt, toucher le sol, ou flèches / ZQSD
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), keys = {}, manette = new Manette($('manette')); let hold = false, doigt = null;
@@ -405,12 +420,13 @@ async function cueillir(f) {
   if (me.geste) me.geste.tire = 1; play('tire'); await animer(.75, k => { m.rotation.z = r0 + Math.sin(k * 26) * .2; m.position.y = a.y + k * k * .07; });
   play('pop'); petales(a.clone().setY(a.y + .45), f.c, scene); me.geste = { k: 'brandir' }; const r = g.rotation.y, tour = Math.atan2(Math.sin(-r), Math.cos(-r)), b = [g.position.x + .5, g.position.y + .72, g.position.z + .12];
   await animer(.4, k => { const e = k * (2 - k); g.rotation.y = r + tour * e; m.position.set(lerp(a.x, b[0], e), lerp(a.y + .07, b[1], e), lerp(a.z, b[2], e)); m.scale.setScalar(1 - .25 * e); m.rotation.z = -.25 * e; });
-  save.fleurs = (save.fleurs || 0) + 1; penser(T.pensee(save, 'cueillie'), 'fleur'); await animer(.9, k => { m.position.y = b[1] + Math.abs(Math.sin(k * 9)) * .05; }); await animer(.25, k => m.scale.setScalar(.75 * (1 - k) + .001)); village.cueillir(f); if (me.geste) me.geste.fin = true; bouquet();
+  save.fleurs = (save.fleurs || 0) + 1; penser(T.pensee(save, 'cueillie'), 'fleur'); await animer(.9, k => { m.position.y = b[1] + Math.abs(Math.sin(k * 9)) * .05; }); await animer(.25, k => m.scale.setScalar(.75 * (1 - k) + .001)); village.cueillir(f); if (me.geste) me.geste.fin = true; if (save.cueillies?.j !== village.n) save.cueillies = { j: village.n, l: [] }; save.cueillies.l.push(f.i); bouquet(f.k);
 }
-function bouquet() {
-  if (save.fleurs < 5) toast(`Fleurs cueillies : ${save.fleurs} sur 5`); else { save.fleurs = 0; save.deco.stock.bouquet = (save.deco.stock.bouquet || 0) + 1; play('bravo'); toast('Un seau de fleurs pour ton salon !', 'bien'); }
+function bouquet(k, n = DOSES, nom) {
+  const p = PIGMENTS.find(p => p.id === k); save.pigments[k] = (save.pigments[k] || 0) + n; toast(`${nom || p.fleur} : +${n} ${p.name.toLowerCase()}`, 'bien'); store();
+  if (save.fleurs >= 5) { save.fleurs = 0; save.deco.stock.bouquet = (save.deco.stock.bouquet || 0) + 1; play('bravo'); toast('Un seau de fleurs pour ton salon !', 'bien'); }
 }
-const fleurie = f => f.lieu ||= { petit: 1, y: 1.1, loin: 6, icone: () => 'fleur', nom: () => 'Cueillir les fleurs', pos: () => [f.x, f.z], ou: () => aCote(f), agir: () => cueillir(f) };
+const fleurie = f => f.lieu ||= { petit: 1, y: 1.1, loin: 6, teinte: f.c, icone: () => 'fleur', nom: () => `Cueillir ${PIGMENTS.find(p => p.id === f.k).des}`, pos: () => [f.x, f.z], ou: () => aCote(f), agir: () => cueillir(f) };
 const aCote = f => { const s = me.group.position.x < f.x ? -.55 : .55; return [[s, -.12], [-s, -.12], [0, .6], [0, -.6]].map(([x, z]) => [f.x + x, f.z + z]).find(q => I.libre(...q)) || [f.x, f.z]; };
 // Les coquillages de la plage, et la bouteille du jour.
 const ramassable = f => f.lieu ||= { petit: 1, y: .85, loin: 6, icone: () => f.lettre ? 'livre' : 'coquillage', nom: () => f.lettre ? 'Ouvrir la bouteille' : 'Ramasser le coquillage', pos: () => [f.x, f.z], ou: () => aCote(f), agir: () => ramasser(f) };
@@ -422,13 +438,19 @@ async function ramasser(f) {
 }
 const sentir = () => geste('sentir', 1.7, T.pensee(save, 'sentir'), 'fleur', 'renifle');
 const rue = RUE.map(o => ({ petit: 1, y: o.y, loin: 4.5, icone: () => o.k === 'bac' ? 'fleur' : 'assis', nom: () => o.k === 'banc' ? 'S\'asseoir sur le banc' : o.k === 'souche' ? 'S\'asseoir sur la souche' : 'Sentir les fleurs', pos: () => [o.x, o.z], ou: () => o.ou, async agir() { if (o.k === 'bac') return sentir(); const [x, y, z] = o.siege; await asseoir([x, y + I.sol(o.x, o.z), z], 0, o.ou, o.k === 'souche' ? 'foret' : 'repos'); } }));
+// La réserve de pigments, et le coin de l'île où pousse chaque fleur.
+function reserves() {
+  const l = el('ul', 'boutique'); PIGMENTS.forEach(p => { const li = el('li'), i = el('i', 'fiole'), d = el('div'); i.style.setProperty('--c', p.hex); d.append(el('b', '', `${p.name} : ${p.fleur.toLowerCase()}`), el('span', '', p.ou[0].toUpperCase() + p.ou.slice(1) + '.')); li.append(i, d, el('b', 'compte', String(save.pigments[p.id] || 0))); l.append(li); });
+  return new Promise(r => modal('Mes pigments', l, r));
+}
 // Ce qu'on peut faire avec les meubles du salon.
 const USAGES = {
   assis: ['assis', 'S\'asseoir'], sentir: ['fleur', 'Sentir les fleurs', sentir],
   cafe: ['tasse', 'Prendre un café', () => geste('boire', 2.4, T.pensee(save, 'cafe'), 'tasse', 'goutte')], bonbons: ['coeur', 'Prendre un bonbon', () => geste('boire', 1.6, T.pensee(save, 'bonbons'), 'coeur', 'pop')], jukebox: ['note', 'Danser', () => geste('danser', 3.4, T.pensee(save, 'jukebox'), 'note', 'musique')],
+  teintes: ['fleur', 'Voir mes pigments', () => reserves()],
   escalier: ['escalier', 'Prendre l\'escalier', () => choisirEtage()], aquarium: ['poisson', 'Regarder les poissons', () => geste('sentir', 2.2, T.pensee(save, 'aquarium'), 'poisson', 'bulle')], table: ['livre', 'Lire un magazine', () => geste('lire', 2.4, T.pensee(save, 'table'), 'livre')], perruque: ['ciseaux', 'Coiffer le buste', () => geste('cuire', 1.8, T.pensee(save, 'perruque'), 'ciseaux', 'snip')], miroir: ['etoile', 'Se regarder', () => geste('admirer', 2, T.pensee(save, 'miroir'), 'etoile')],
 };
-const SERT = { escalier: 'escalier', cristal: 'miroir', pouf: 'assis', banquette: 'assis', poste1: 'assis', poste2: 'assis', poste3: 'assis', plante: 'sentir', palmier: 'sentir', bouquet: 'sentir', cafe: 'cafe', bonbons: 'bonbons', jukebox: 'jukebox', aquarium: 'aquarium', table: 'table', perruque: 'perruque', miroir: 'miroir' };
+const SERT = { teintes: 'teintes', escalier: 'escalier', cristal: 'miroir', pouf: 'assis', banquette: 'assis', poste1: 'assis', poste2: 'assis', poste3: 'assis', plante: 'sentir', palmier: 'sentir', bouquet: 'sentir', cafe: 'cafe', bonbons: 'bonbons', jukebox: 'jukebox', aquarium: 'aquarium', table: 'table', perruque: 'perruque', miroir: 'miroir' };
 const usages = new WeakMap(), libreSur = () => [2, 1, 0].find(i => !clients.some(c => c.seat === i));
 function usage(it) {
   if (!it || !SERT[it.t] || (it.t.startsWith('poste') && clients.some(c => c.station === it.t)) || (it.t === 'banquette' && libreSur() === undefined)) return; let l = usages.get(it); if (l) return l; const d = M[it.t], [ic, nom, f] = USAGES[SERT[it.t]], proche = l => { const g = me.group.position, ok = l.filter(room.reach).sort((a, b) => Math.hypot(a[0] - g.x, a[1] - g.z) - Math.hypot(b[0] - g.x, b[1] - g.z))[0]; return ok || room.path(g.x, g.z, ...l[0]).at(-1); };
@@ -479,7 +501,7 @@ function explorer() {
   if (!dehors || busy || visite || mode !== 'salon') return; const g = me.group.position, L = save.lieux ||= []; for (const k in TROUVER) if (!L.includes(k) && Math.hypot(PLACES[k][0] - g.x, PLACES[k][1] - g.z) < 6.4) {
     L.push(k); const t = Object.keys(TROUVER).length; play('etape'); toast(`${TROUVER[k]} : ${L.length} lieux sur ${t}`, 'bien'); if (L.length === t) { save.deco.stock.pharo = (save.deco.stock.pharo || 0) + 1; setTimeout(() => { play('bravo'); toast('Toute l\'île explorée ! Un petit phare pour ton salon', 'bien'); }, 2600); } store(); return; }
 }
-const carte = new Carte({ libre: () => mode === 'salon' && dehors && !busy, lieux: TROUVER, moi: () => me.group.position, connu: k => !!visite || (save.lieux || []).includes(k), titre: () => $('h-salon').textContent, ile: () => `L'île ${de(save.perso?.nom || 'du village')}`.replace('de du', 'du'), clients: () => clients.filter(c => ['attend', 'pret', 'fini'].includes(c.state)).length,
+const carte = new Carte({ reserve: () => visite ? null : save.pigments, libre: () => mode === 'salon' && dehors && !busy, lieux: TROUVER, moi: () => me.group.position, connu: k => !!visite || (save.lieux || []).includes(k), titre: () => $('h-salon').textContent, ile: () => `L'île ${de(save.perso?.nom || 'du village')}`.replace('de du', 'du'), clients: () => clients.filter(c => ['attend', 'pret', 'fini'].includes(c.state)).length,
   aller(k) { const p = PLACES[k]; manette.lacher(); target = null; goal = k === 'salon' ? chemin(2.6, 5.6) : chemin(...({ boulangerie: [p[0], p[1] + 5], brocante: [p[0], p[1] + 5], maison: DEVANT, kiosque: [PANNEAU[0], PANNEAU[1] + 1.2], phare: [p[0], p[1] + 2.6], fontaine: [2.6, 11.6], clairiere: [p[0], p[1] + 1.6], source: [p[0] - 3.4, p[1] + 1], etang: [1.2, -12], ponton: [I.PLAGE + 1.6, QUAI] }[k] || p)); } });
 $('b-carte').onclick = () => { if (!busy) { unlock(); play('tap'); carte.ouvrir(); } }; $('b-carte').innerHTML = ICON.carte;
 async function dormir() {
@@ -540,7 +562,7 @@ const dedans = [
   { k: 'samovar', y: 1.7, icone: () => 'tasse', nom: () => 'Préparer du thé', async agir() { await geste('boire', 2.2, T.pensee(save, 'the'), 'tasse', 'goutte'); if (!balade().the) toast('Thé pour tout le monde : clients plus patients', 'bien'); balade().the = 1; } }, { k: 'sofa', y: 1.4, icone: () => 'assis', nom: () => 'S\'asseoir sur le canapé', async agir() { const p = maison.P.sofa; await asseoir([p.x + .08, .13, p.z], Math.PI / 2, p.ou, 'repos'); } },
   { k: 'palmier', y: 1.6, icone: () => 'fleur', nom: () => 'Sentir le palmier', agir: () => sentir() }, { k: 'bouquet', y: 1.2, icone: () => 'fleur', nom: () => 'Sentir les fleurs', agir: () => sentir() },
   { k: 'transat', y: 1.5, icone: () => 'soleil', nom: () => 'S\'allonger sur le transat', async agir() { const p = maison.P.transat; await asseoir([p.x, .15, p.z + .1], 0, p.ou, 'transat'); } },
-  { k: 'lavande', y: 1.4, icone: () => 'fleur', nom: () => 'Cueillir de la lavande', async agir() { if (balade().lavande) return sentir(); await geste('cueillir', 1.3, T.pensee(save, 'lavande'), 'fleur', 'tire'); balade().lavande = 1; save.fleurs = (save.fleurs || 0) + 1; bouquet(); } },
+  { k: 'lavande', y: 1.4, icone: () => 'fleur', nom: () => 'Cueillir de la lavande', async agir() { if (balade().lavande) return sentir(); await geste('cueillir', 1.3, T.pensee(save, 'lavande'), 'fleur', 'tire'); balade().lavande = 1; save.fleurs = (save.fleurs || 0) + 1; bouquet('bleu', 1, 'Lavande'); } },
   { k: 'ruche', y: 2, icone: () => 'pot', nom: () => 'Récolter du miel', async agir() { if (balade().miel) return penser(T.pensee(save, 'miel2'), 'pot'); await geste('cuire', 2, T.pensee(save, 'miel'), 'pot', 'bulle'); balade().miel = 1; toast(`Du miel sur le comptoir : pourboires +5 % ${quand()}`, 'bien'); } },
   // Le laboratoire
   { k: 'paillasse', y: 2.1, icone: () => 'fiole', nom: () => 'Mélanger une lotion', agir: () => melanger() }, { k: 'grimoire', y: 2.3, icone: () => 'livre', nom: () => 'Lire le carnet de recettes', agir: () => carnet() },
@@ -560,8 +582,8 @@ function accueillirVip() {
 function asseoirVip() { const p = maison.P.vip, g = vip.actor.group; g.position.set(p.x, .2, p.z + .35); g.rotation.y = Math.PI; vip.actor.pose = 'assis'; }
 async function coifferVip() {
   const v = vip; if (!v) return penser(T.pensee(save, 'personne'), 'ciseaux'); if (!v.dit) { v.dit = T.demande(save, v.o); await say(v.who, T.bonjour(save, v.c)); }
-  await say(v.who, v.dit); if (!await say(moi(), T.reponse(save, v.o), { choices: T.choix(save) })) return; hud(false); const n = v.o.services.length;
-  while (v.step < n) { const k = v.o.services[v.step]; let soin; await iris(() => { atelier.leave(); mode = 'atelier'; decorAtelier(); v.before ||= portrait(v); soin = atelier.service(v.actor, v.o, k, { golden: save.owned.includes('or'), niv: 3, suite: v.step < n - 1 }); }); v.scores.push(await soin); v.tarifs.push(tarif(k, 1) * 1.3); v.step++; if (v.step < n) toast(`On enchaîne : ${SERVICES[v.o.services[v.step]].name}`); }
+  await say(v.who, v.dit); if (!await say(moi(), T.reponse(save, v.o), { choices: T.choix(save) })) return; if (!await teindre(v)) return; bulle.hidden = true; hud(false); const n = v.o.services.length;
+  while (v.step < n) { const k = v.o.services[v.step]; let soin; await iris(() => { atelier.leave(); mode = 'atelier'; decorAtelier(); v.before ||= portrait(v); soin = atelier.service(v.actor, v.o, k, { golden: save.owned.includes('or'), stock: save.pigments, niv: 3, suite: v.step < n - 1 }); }); v.scores.push(await soin); v.tarifs.push(tarif(k, 1) * 1.3); v.step++; if (v.step < n) toast(`On enchaîne : ${SERVICES[v.o.services[v.step]].name}`); }
   await finish(v, note => { mode = 'maison'; hud(true); const p = maison.P.vip, g = v.actor.group; g.position.set(p.ou[0] + .9, 0, p.ou[1]); g.rotation.y = -1.2; v.actor.pose = 'debout'; v.actor.setMood(note >= 3 ? 'joie' : 'triste'); me.group.rotation.y = 1.2; });
   balade().vip = 1; total++; await regler(v); await iris(() => { v.actor.dispose(); vip = null; }); hud(true);
 }
@@ -630,7 +652,7 @@ async function rentrer() {
     lever(); const courir = save.courir; v.hote.partir(); visite = null; village.passants.slice().forEach(p => village.retirer(p)); changer(v.a); save.courir = courir; tod = v.tod; fini = v.fini;
     if (v.jeu) { clients = v.clients; queue = v.queue; total = v.total; results = v.results; clients.forEach(c => { c.actor.group.visible = true; }); village.rendre(v.rue); } else village.jour(save.day, []); store(); tickets(); deposer();
   });
-  await voguer(1, 0); if (v.fleur) { save.fleurs = (save.fleurs || 0) + 1; bouquet(); store(); } busy = false; hud(true);
+  await voguer(1, 0); if (v.fleur) { save.fleurs = (save.fleurs || 0) + 1; bouquet(PIGMENTS[save.day % 5].id); } busy = false; hud(true);
   if (!v.jeu) await iris(() => (save.deco.nom === 'Le Studio' && save.day === 1 ? nommer(startDay) : startDay()));
 }
 // Une photo côte à côte, collée dans notre album.
@@ -694,7 +716,7 @@ function reperesDehors() {
   const objets = on && !siege ? l.filter(o => o.objet).map(o => [ecart(o), o]).sort((a, b) => a[0] - b[0]) : [], sous = objets[0]?.[0] < 1.9 ? objets[0][1] : null; // un seul objet du salon à la fois
   for (const o of l) {
     if (o.objet && o !== sous && !o.vu) { if (o.mark) o.mark.hidden = true; continue; }
-    if (!o.mark) { o.mark = el('button', 'repere petit' + (o.petit ? ' mini' : '')); o.mark.onclick = e => { e.stopPropagation(); allerVoir(o); }; markers.append(o.mark); } const [x, z] = o.pos(), m = o.mark, vu = on && (o.vu?.() || dehors || chez || o === sous) && Math.abs(x - G.x) < 13 && Math.abs(z - G.z) < 15 && !(o.loin && ecart(o) > o.loin) && !(siege && ecart(o) < 1.3); m.hidden = !vu; if (!vu) continue;
+    if (!o.mark) { o.mark = el('button', 'repere petit' + (o.petit ? ' mini' : '')); o.mark.onclick = e => { e.stopPropagation(); allerVoir(o); }; if (o.teinte) { o.mark.classList.add('teint'); o.mark.style.setProperty('--c', o.teinte); } markers.append(o.mark); } const [x, z] = o.pos(), m = o.mark, vu = on && (o.vu?.() || dehors || chez || o === sous) && Math.abs(x - G.x) < 13 && Math.abs(z - G.z) < 15 && !(o.loin && ecart(o) > o.loin) && !(siege && ecart(o) < 1.3); m.hidden = !vu; if (!vu) continue;
     const k = o.icone(); if (m.dataset.k !== k) { m.dataset.k = k; m.innerHTML = ICON[k]; m.setAttribute('aria-label', o.nom()); } const p = V.set(x, o.y + (dehors && !chez ? I.sol(x, z) : 0), z).project(C); m.style.translate = `${(p.x * .5 + .5) * innerWidth}px ${(.5 - p.y * .5) * innerHeight}px`;
   }
   for (const m of markers.querySelectorAll('.petit')) if (!l.some(o => o.mark === m)) m.hidden = true;

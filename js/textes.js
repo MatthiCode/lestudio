@@ -1,5 +1,5 @@
 // Tous les dialogues. Chaque liste est épuisée avant qu'une phrase ne revienne (voir `tirer`).
-import { CUTS, PERMS, BARBES } from './data.js?v=16';
+import { CUTS, PERMS, BARBES } from './data.js?v=17';
 
 // À partir de la deuxième visite : la suite de la petite histoire de chacun.
 const HISTOIRES = {
@@ -14,7 +14,7 @@ const HISTOIRES = {
   mei: { retour: ['Mon héroïne a changé de coupe au chapitre quatre. C\'est la tienne, bien sûr.', 'J\'ai dessiné toute la nuit. Il y a de l\'encre jusque dans ma frange.', 'Une maison d\'édition m\'a répondu ! Ils ont écrit « peut-être ». C\'est presque « oui » !', 'Je cherche une tête de méchant. Tu connais quelqu\'un de très mal coiffé ?', 'J\'ai une page blanche depuis mardi. Une nouvelle tête, ça donne des idées.'],
     bye: ['Je file dessiner avant d\'oublier !', 'Tu apparais page douze. Je t\'ai fait de grands ciseaux.', 'Fin du chapitre. À suivre !'], ravi: ['Ça mérite une double page en couleurs !', 'Bam ! Wow ! Là, il faut des étoiles tout autour.'] },
   gerard: { retour: ['Comme d\'habitude ! Cette fois, j\'ai le droit de le dire.', 'J\'ai gagné aux boules. Marcel dit que j\'ai triché. Marcel a raison.', 'Mon petit-fils m\'a offert un téléphone. Je m\'en sers pour caler la table.', 'De mon temps, on se coiffait avec de l\'eau et du courage.', 'J\'ai pêché un poisson grand comme ça. Bon, comme ça. Bon, d\'accord, une botte.'],
-    bye: ['Je vais montrer ça à Marcel. Il n\'a plus un cheveu, le pauvre.', 'Merci mon petit. Garde la monnaie, si tu en trouves.', 'Allez, c\'est l\'heure de ma sieste.'], ravi: ['Ma parole, on dirait ma photo de mariage !', 'Attention, les dames du club de cartes vont se battre.'] },
+    bye: ['Je vais montrer ça à Marcel. Il n\'a plus un cheveu, le pauvre.', 'Merci, mon petit chat. Garde la monnaie, si tu en trouves.', 'Allez, c\'est l\'heure de ma sieste.'], ravi: ['Ma parole, on dirait ma photo de mariage !', 'Attention, les dames du club de cartes vont se battre.'] },
   awa: { retour: ['Le concert ? On m\'a demandé deux rappels ! Et l\'adresse de mon salon.', 'J\'écris une chanson sur toi. Pour l\'instant, ça rime avec « peigne ».', 'J\'ai la voix fatiguée. Alors ce sont mes cheveux qui vont parler.', 'On répète dans mon garage. Les voisins chantent aussi, mais plus fort et moins contents.', 'Je passe à la radio demain ! Oui, je sais, on ne me verra pas. Et alors ?'],
     bye: ['La la la… Pardon, c\'est la joie qui sort.', 'Je t\'envoie une place au premier rang !', 'Je vais chanter tout le long du chemin.'], ravi: ['Ça, c\'est une coiffure qui chante juste !', 'Bravo, bravo ! Une autre, une autre !'] },
   bruno: { retour: ['Je t\'avais promis des croissants. Je les ai mangés en route. Pardon.', 'J\'ai inventé un pain au fromage et au miel. Je n\'en dors plus.', 'Debout à trois heures tous les matins. Mes cheveux, eux, se lèvent à midi.', 'Un client a trouvé que ma baguette était trop cuite. Je m\'en remets doucement.', 'J\'ai fait un gâteau en forme de salon de coiffure. Il s\'est un peu affaissé.'],
@@ -101,6 +101,15 @@ export function reponse(save, o) {
   const k = o.services[0]; if (o.services.includes('coupe')) { const vus = save.vu ||= {}, d = vus.conseils ||= []; if (!d.includes(o.cut)) { d.push(o.cut); return CUTS[o.cut].tip; } }
   return tirer(save, 'moi.' + k, MOI[k]);
 }
+// Quand il n'y a pas assez de fleurs pour la couleur demandée.
+const MANQUE = {
+  dire: ['Pour ce {teinte}, il me manque {doses}. Ça se cueille {ou}.', 'Mes tubes sont presque vides : {doses} à trouver. Je sais où : {ou}.', 'Il me faudrait encore {doses}. J\'irai voir {ou}.'],
+  choix: ['Avant de mélanger, il me manque {doses}…', 'Aïe, plus assez de fleurs : il manque {doses}.', 'Le tube est vide ! Il me faut {doses}.'],
+  attend: ['Va, je garde le fauteuil au chaud.', 'Des fleurs fraîches, rien que pour moi ? Prends ton temps. Enfin, pas trop.', 'Rapporte-moi aussi un peu de soleil !'],
+  sans: ['Pas de couleur aujourd\'hui ? Bon. Tant pis, continue.', 'Oh. Je me voyais déjà en {teinte}. Une autre fois.', 'Dommage. J\'avais choisi mes chaussettes exprès.'],
+  part: ['Rien d\'autre ? Alors je reviendrai quand ça aura fleuri.', 'Je venais juste pour ça… À une prochaine fois.', 'Je comprends. Les fleurs, ça ne se commande pas.'],
+};
+export const manque = (save, cle, o, m = {}) => remplir(tirer(save, 'manque.' + cle, MANQUE[cle]), { ...mots(save, o), ...m });
 export const choix = save => [[tirer(save, 'oui', OUI), true], [tirer(save, 'non', NON), false]];
 export function avis(save, c, o, score) {
   const [i, liste] = palier(AVIS, score), r = Math.random();
@@ -118,11 +127,11 @@ const RUE = {
   demande: ['Passe au salon, je m\'occupe de toi !', 'J\'ai un fauteuil pour toi, si tu veux !', 'Et si on arrangeait ça tout de suite ?', 'Viens, c\'est ma tournée de ciseaux !'],
   oui: ['Vraiment ? J\'y vais tout de suite !', 'Oh oui ! Je cours. Enfin, je marche vite.', 'Tu me sauves la semaine !'],
   soir: ['Avec plaisir ! Je viens demain matin.', 'Demain, première heure. Promis !'],
-  bavarde: ['Du haut du phare, on voit toute l\'île. Et le linge de Basile.', 'Il y a une bouteille sur la plage, chaque matin. Personne ne sait qui écrit.', 'À la clairière, assieds-toi sur une souche. Elles sont faites pour ça.', 'Mon record de ricochets ? Six. Bon, cinq.', 'Les fruits du verger sont à tout le monde. Secoue l\'arbre, il a l\'habitude.', 'Il paraît que Basile a trouvé un juke-box dans un grenier.', 'La fontaine exauce les vœux. Les petits, surtout.', 'J\'adore ce chemin. On y sent le pain et le shampoing.', 'Si tu colles une affiche au kiosque, tout le monde la lit. On n\'a que ça à faire.', 'Les fleurs du bord du chemin, tu peux les cueillir. Personne ne les compte.', 'Colette met trois œufs dans sa brioche. Ne dis pas que je te l\'ai dit.', 'Je ne fais rien. C\'est très occupant.'],
+  bavarde: ['Des coquelicots ? Il y en a plein autour de la fontaine.', 'Les bleuets ont toujours les pieds au bord de l\'eau. Suis la rivière.', 'Dans la forêt, il y a une fleur qui sent le chocolat. Je te jure !', 'Les tournesols du verger regardent tous vers la mer.', 'La prairie est blanche de marguerites, ces jours-ci.', 'Du haut du phare, on voit toute l\'île. Et le linge de Basile.', 'Il y a une bouteille sur la plage, chaque matin. Personne ne sait qui écrit.', 'À la clairière, assieds-toi sur une souche. Elles sont faites pour ça.', 'Mon record de ricochets ? Six. Bon, cinq.', 'Les fruits du verger sont à tout le monde. Secoue l\'arbre, il a l\'habitude.', 'Il paraît que Basile a trouvé un juke-box dans un grenier.', 'La fontaine exauce les vœux. Les petits, surtout.', 'J\'adore ce chemin. On y sent le pain et le shampoing.', 'Si tu colles une affiche au kiosque, tout le monde la lit. On n\'a que ça à faire.', 'Les fleurs du bord du chemin, tu peux les cueillir. Personne ne les compte.', 'Colette met trois œufs dans sa brioche. Ne dis pas que je te l\'ai dit.', 'Je ne fais rien. C\'est très occupant.'],
   complet: ['File, tu as déjà du monde qui t\'attend ! Une autre fois.', 'Ta journée est bien remplie, on dirait. Je passerai une autre fois.'],
   colette: ['Tout chaud, tout beau ! Des croissants pour ta banquette ? Un client qui mange est un client content.', 'Bonjour mon chou ! Je te mets un panier pour le salon ?', 'La fournée de l\'instant ! Tes clients vont t\'adorer. Et laisser plus de pourboire.', 'J\'ai fait trop de croissants. C\'est faux, on n\'en fait jamais trop. Tu en veux ?'],
   colette2: ['Tu as déjà ton panier ! Laisse-en pour les autres.', 'Encore ? Tu les manges toi-même, avoue.', 'Reviens demain, je tenterai le pain au chocolat géant.'],
-  basile: ['Ah, l\'œil du connaisseur ! Regarde ça : {objet}, à moitié prix.', 'Affaire du jour : {objet}. Presque jamais tombé par terre.', 'J\'ai déniché ça ce matin : {objet}. Ça t\'attendait, c\'est évident.', 'Pour toi : {objet}. Je n\'accepte pas les billets de Monopoly.'],
+  basile: ['Ah, l\'œil d\'expert ! Regarde ça : {objet}, à moitié prix.', 'Affaire du jour : {objet}. Presque jamais tombé par terre.', 'J\'ai déniché ça ce matin : {objet}. Ça t\'attendait, c\'est évident.', 'Pour toi : {objet}. Je n\'accepte pas les billets de Monopoly.'],
   basile2: ['Plus rien à cette heure-ci. Demain, j\'aurai autre chose !', 'Tu m\'as dévalisé ! Repasse demain.'],
   voeu: ['La pièce fait « plouf ». Tu te sens en veine.', 'Un poisson te regarde. Il a l\'air d\'accord.', 'Ton vœu est parti. Il devrait arriver avant ce soir.', 'Plouf ! L\'eau frétille. C\'est bon signe, enfin tu crois.'],
   voeu2: ['Un seul vœu par jour, c\'est la règle de la fontaine.', 'La fontaine réfléchit encore au premier.'],
@@ -144,7 +153,7 @@ const PENSEES = {
   plage: ['Trois tours et un drapeau. Du beau travail.', 'La marée lui fera une nouvelle coupe.', 'Du sable plein les chaussures, tant pis.'],
   phare: ['Toute l\'île d\'un coup d\'œil…', 'Mon salon, vu d\'ici, on dirait un jouet.', 'Le vent me décoiffe. Je ne dirai rien.'],
   sentir: ['Mmm… ça sent le printemps.', 'Atchoum ! Pardon, les fleurs.', 'Une abeille est passée avant moi.', 'Ça sent meilleur que la laque.', 'Un parfum de miel et de pluie.', 'Il me faudrait ça en shampoing.'],
-  cueillie: ['Oh, quelle merveille !', 'Celle-ci, elle m\'attendait.', 'Hop ! Dans le bouquet.', 'Pardon, la coccinelle.', 'Doucement, par la tige…'],
+  cueillie: ['Oh, quelle merveille !', 'Ça fera une belle couleur.', 'Cette teinte-là, je la garde pour quelqu\'un.', 'J\'ai du pollen plein le tablier.', 'Celle-ci, elle m\'attendait.', 'Hop ! Dans le bouquet.', 'Pardon, la coccinelle.', 'Doucement, par la tige…'],
   repos: ['Ouf. Mes pieds me disent merci.', 'Cinq minutes. Peut-être dix.', 'On est bien, là.', 'Tiens, ce nuage a une frange.', 'J\'entends des ciseaux dans ma tête.', 'Je pourrais rester ici toute la journée.'],
   siege: ['Alors c\'est ça que voient mes clients.', 'Ce fauteuil est drôlement confortable.', 'Et pour moi, ce sera… rien du tout.', 'Bonjour, moi. Tu as une petite mèche, là.'],
   cafe: ['Un café, et c\'est reparti !', 'Aïe, chaud !', 'Bien serré, comme mes nattes.', 'Le meilleur moment de la journée.'],

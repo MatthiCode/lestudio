@@ -1,11 +1,11 @@
 // Mode décoration : poser, déplacer, tourner, recolorer ; murs, sols et enseigne.
 import * as THREE from '../vendor/three.module.min.js';
-import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, STAND, CADRES, BOIS_POSTE, morceau, tile } from './meubles.js?v=16';
-import { build } from './piece.js?v=16';
-import { $, el, icon, toast } from './ui.js?v=16';
-import { ICON } from './icons.js?v=16';
-import { play } from './audio.js?v=16';
-import { clamp } from './util.js?v=16';
+import { AMELIO, reprise, MEUBLES, M, MURS, SOLS, TOITS, BOISERIES, STAND, CADRES, BOIS_POSTE, morceau, tile } from './meubles.js?v=17';
+import { build } from './piece.js?v=17';
+import { $, el, icon, toast } from './ui.js?v=17';
+import { ICON } from './icons.js?v=17';
+import { play } from './audio.js?v=17';
+import { clamp } from './util.js?v=17';
 
 const PIECES = [['m', 'Miroir'], ['f', 'Meuble'], ['s', 'Siège'], ['a', 'Tablette']], estPoste = it => !!it?.t.startsWith('poste');
 const TABS = [['meuble', 'Meubles'], ['tapis', 'Tapis'], ['mural', 'Au mur'], ['mur', 'Murs'], ['sol', 'Sol'], ['enseigne', 'Façade']];

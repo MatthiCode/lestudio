@@ -1,10 +1,10 @@
 // Les soins au clavier. Chaque outil a son propre geste : couper au bon moment, taper une
 // suite de flèches, relâcher la tondeuse à la bonne hauteur, garder l'eau tiède…
 // On travaille une section de la tête à la fois : il y en a huit, une tous les 45°.
-import { GUARDS, BINS, MAXL } from './hair.js?v=16';
-import { $, el } from './ui.js?v=16';
-import { play, loop } from './audio.js?v=16';
-import { clamp, lerp, rand, pick } from './util.js?v=16';
+import { GUARDS, BINS, MAXL } from './hair.js?v=17';
+import { $, el } from './ui.js?v=17';
+import { play, loop } from './audio.js?v=17';
+import { clamp, lerp, rand, pick } from './util.js?v=17';
 
 const Q = Math.PI / 4, FLECHES = { gauche: '←', droite: '→', haut: '↑', bas: '↓' }, SENS = { gauche: [-1, 0], droite: [1, 0], haut: [0, 1], bas: [0, -1] };
 const arc = k => { const a = (k - .43) * Q, b = (k + .43) * Q, p = (t, r) => `${(Math.sin(t) * r).toFixed(1)} ${(Math.cos(t) * r).toFixed(1)}`; return `M${p(a, 40)}A40 40 0 0 0 ${p(b, 40)}L${p(b, 25)}A25 25 0 0 1 ${p(a, 25)}Z`; };

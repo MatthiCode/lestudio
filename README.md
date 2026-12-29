@@ -7,14 +7,14 @@ On accueille des clients, on écoute leur demande et on les coiffe **mèche par 
 - **Shampoing** : mousser, rincer, sécher.
 - **Coupe** : ciseaux pour les lignes, tondeuse et sabots pour les dégradés. 16 coupes : carré, plongeant, frange, long, bol, dégradé américain, pixie, brosse, rase, mulet, texturé décoiffé, afro…
 - **Barbe et moustache** : tailler à la tondeuse et aux ciseaux, étaler la mousse à raser au blaireau, puis passer le rasoir. Neuf styles : courte, trois jours, dégradé, grande barbe, collier, bouc, moustache, guidon, rasage de près.
-- **Couleur** : mélanger les pigments pour retrouver la teinte, puis l'appliquer en entier ou sur les pointes.
+- **Couleur** : mélanger les pigments pour retrouver la teinte, puis l'appliquer en entier ou sur les pointes. Chaque dose vient d'une fleur cueillie sur l'île (voir plus bas).
 - **Balayage** : poser le décolorant sur une mèche sur deux, regarder la couleur monter (rouge, orange, jaune, blanc), rincer au ton voulu par la cliente, puis fondre le haut au peigne.
 - **Permanente** : choisir le bigoudi (souple, volume, serrée), enrouler, verser la lotion, arrêter la pose quand la boucle est bonne, rincer, puis dérouler. Deux coupes sont faites pour elle : dessus long côtés courts, et crinière en étages.
 - **Lissage et boucles** : passer le fer sans brûler les cheveux.
 
 Quand c'est fini, le client va **payer à la caisse**. La journée avance avec les clients : matin, fin d'après-midi dorée, puis la **nuit**.
 
-On crée son **personnage** : visage, yeux, coupe, tenue, accessoires, voix et prénom.
+On crée son **personnage** : homme ou femme, visage, yeux, coupe, tenue, accessoires, voix et prénom.
 
 Le salon se **personnalise** (bouton rouleau de peinture) : on déplace, tourne et recolore chaque meuble, on change papier peint, sol, boiseries, toit et nom de l'enseigne. Chaque **poste de coiffure** se compose pièce par pièce : miroir, cadre, lumières, meuble, bois, siège, objets. Le salon a aussi son nom, à choisir. Un bouton annule le dernier changement. Plus la déco est variée, plus les pourboires montent.
 
@@ -72,7 +72,19 @@ Maj pour courir, Retour arrière pour annuler un geste, M pour améliorer la mai
 
 ## Dehors
 
-On sort par la porte du salon : passants à inviter, boulangerie, brocante, kiosque et fontaine. Les fleurs se cueillent une par une pour en faire un bouquet.
+On sort par la porte du salon : passants à inviter, boulangerie, brocante, kiosque et fontaine. 
+
+### Les fleurs font les couleurs
+
+| Fleur | Pigment | Où |
+| --- | --- | --- |
+| Marguerite | Clair | Dans la prairie |
+| Tournesol | Doré | Autour du verger |
+| Coquelicot | Rouge | Autour de la fontaine |
+| Bleuet | Bleu | Au bord de la rivière |
+| Cosmos chocolat | Brun | Dans la forêt, près de la clairière |
+
+Un bouquet donne deux doses, et il en pousse treize par jour. La réserve se voit sur la carte de l'île et au bar à couleurs. S'il manque une dose, le client attend pendant la cueillette (son pourboire baisse), accepte un mélange approchant, ou se passe de couleur.
 
 On touche les objets pour s'en servir : s'asseoir sur les bancs, le pouf ou le canapé, sentir les fleurs, danser devant le jukebox, se regarder dans le miroir…
 

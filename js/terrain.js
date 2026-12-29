@@ -1,6 +1,6 @@
 // La forme de l'île : côte, relief, rivière, sentiers, et tout ce qui dit où l'on peut marcher.
 // Rien n'est dessiné ici : ce sont des champs de distances, lus par le sol, l'eau, la carte et les déplacements.
-import { clamp, seeded, smooth } from './util.js?v=16';
+import { clamp, seeded, smooth } from './util.js?v=17';
 
 export const QUAI = 7.3, MER = -.22; // le ponton (z) et le niveau de l'eau
 export const SEUIL = [2.6, 5];

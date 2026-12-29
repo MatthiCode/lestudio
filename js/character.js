@@ -1,8 +1,8 @@
 // Personnages humains tout ronds : grosse tête, petit corps, visage peint sur une texture.
 import * as THREE from '../vendor/three.module.min.js';
-import { Hair, E } from './hair.js?v=16';
-import { Barbe } from './barbe.js?v=16';
-import { lerp } from './util.js?v=16';
+import { Hair, E } from './hair.js?v=17';
+import { Barbe } from './barbe.js?v=17';
+import { lerp } from './util.js?v=17';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
 const HEAD_Y = 2.28;
@@ -68,11 +68,14 @@ export function drawFace(ctx, o, mood, blink, talk) {
   else { ctx.beginPath(); ctx.moveTo(cx - 26, my - 4); ctx.quadraticCurveTo(cx, my + 18, cx + 26, my - 4); ctx.stroke(); }
 }
 
+// La silhouette : hanches, taille et épaules (rayons du buste), écart des bras, cou. Sans genre, elle est neutre.
+const CORPS = { m: { buste: [[0, 0], [.44, .02], [.48, .12], [.475, .5], [.475, .8], [.38, .97], [0, 1.02]], bras: .46, gros: 1.16, cou: 1.2, robe: .06 }, f: { buste: [[0, 0], [.49, .02], [.555, .12], [.41, .52], [.39, .8], [.3, .97], [0, 1.02]], bras: .375, gros: .92, cou: .88, robe: -.05 } }, NEUTRE = { buste: [[0, 0], [.47, .02], [.52, .12], [.48, .5], [.41, .8], [.33, .97], [0, 1.02]], bras: .4, gros: 1, cou: 1, robe: 0 };
 export class Character {
   constructor(o) {
     this.o = o; this.group = new THREE.Group(); this.mood = 'normal'; this.t = Math.random() * 9; this.pose = 'debout'; this.talk = 0; this.walk = 0;
     const skin = mat(o.skin, { roughness: .7 }), top = mat(o.top), haut = o.motif && o.motif !== 'uni' ? mat('#ffffff', { map: motif(o.motif, o.top) }) : top, jambes = !o.robe && (!o.bas || o.bas === 'pantalon'), bottom = mat(o.bottom), shoes = mat(o.shoes);
     const add = (geo, m, p, parent, s) => { const x = new THREE.Mesh(geo, m); x.position.set(...p); if (s) x.scale.set(...s); x.castShadow = true; parent.add(x); return x; };
+    const S = CORPS[o.genre] || NEUTRE;
     const body = this.body = new THREE.Group(); this.group.add(body);
 
     // Jambes
@@ -84,7 +87,7 @@ export class Character {
       return g;
     });
     // Buste
-    const prof = o.robe ? [[.0, 0], [.7, .0], [.72, .06], [.56, .45], [.42, .8], [.34, .98], [.0, 1.02]] : [[0, 0], [.47, .02], [.52, .12], [.48, .5], [.41, .8], [.33, .97], [0, 1.02]];
+    const prof = o.robe ? [[.0, 0], [.7, .0], [.72, .06], [.56 + S.robe, .45], [.42 + S.robe * .8, .8], [.34 + S.robe * .6, .98], [.0, 1.02]] : S.buste;
     const curve = new THREE.CatmullRomCurve3(prof.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal').getPoints(24).map(p => new THREE.Vector2(Math.max(0, p.x), p.y));
     this.torso = new THREE.Group(); this.torso.position.y = .42; body.add(this.torso);
     add(new THREE.LatheGeometry(curve, 28), haut, [0, 0, 0], this.torso, [1, 1, .88]);
@@ -94,21 +97,21 @@ export class Character {
     if (o.apron) {
       const a = mat(o.apron);
       const ample = o.robe || o.bas === 'jupe';
-      add(new THREE.CylinderGeometry(.4, ample ? .76 : .56, .78, 24, 1, true, -1.0, 2.0), a, [0, .42, .03], this.torso, [1, 1, .95]).material.side = THREE.DoubleSide;
+      add(new THREE.CylinderGeometry(o.genre === 'm' ? .48 : .4, ample ? .76 : .56, .78, 24, 1, true, -1.0, 2.0), a, [0, .42, .03], this.torso, [1, 1, .95]).material.side = THREE.DoubleSide;
       add(new THREE.BoxGeometry(.3, .16, .04), mat('#fff6e3'), [0, .3, ample ? .66 : .55], this.torso).rotation.x = ample ? -.42 : -.18;
     }
     // Bras
     this.arms = [-1, 1].map(s => {
-      const g = new THREE.Group(); g.position.set(s * .4, 1.24, 0); g.rotation.z = s * .42; body.add(g);
-      add(new THREE.CapsuleGeometry(.125, .24, 4, 10), top, [0, -.16, 0], g);
-      add(new THREE.CapsuleGeometry(.1, .2, 4, 10), skin, [0, -.4, 0], g);
+      const g = new THREE.Group(); g.position.set(s * S.bras, 1.24, 0); g.rotation.z = s * .42; body.add(g);
+      add(new THREE.CapsuleGeometry(.125 * S.gros, .24, 4, 10), top, [0, -.16, 0], g);
+      add(new THREE.CapsuleGeometry(.1 * S.gros, .2, 4, 10), skin, [0, -.4, 0], g);
       add(new THREE.SphereGeometry(.135, 14, 10), skin, [0, -.58, 0], g);
       return g;
     });
 
     // Tête
     const head = this.head = new THREE.Group(); head.position.y = HEAD_Y; body.add(head);
-    this.neck = add(new THREE.CylinderGeometry(.19, .22, .3, 16), skin, [0, -.98, 0], head);
+    this.neck = add(new THREE.CylinderGeometry(.19 * S.cou, .22 * S.cou, .3, 16), skin, [0, -.98, 0], head);
     add(new THREE.SphereGeometry(1, 48, 32), skin, [0, 0, 0], head, E);
     for (const s of [-1, 1]) { add(new THREE.SphereGeometry(.17, 16, 12), skin, [s * 1.06, -.1, -.02], head, [.55, 1.05, .9]); }
     add(new THREE.SphereGeometry(.085, 16, 12), skin, [0, -.17, 1.0], head, { petit: [.7, .65, .75], large: [1.65, 1.05, .95], long: [.95, 1.5, 1.15] }[o.nez] || [1.1, .9, .9]);

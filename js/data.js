@@ -1,5 +1,5 @@
 // Données du jeu : coupes, couleurs, clients, boutique.
-import { lin, pick, shuffle, clamp } from './util.js?v=16';
+import { lin, pick, shuffle, clamp } from './util.js?v=17';
 
 const g = guard => ({ guard });
 export const CUTS = {
@@ -37,13 +37,18 @@ export const BARBES = {
   rase: { name: 'Rasage de près', nom: 'rasée', envie: 'un rasage de près', zones: {} },
 };
 
+// Chaque pigment vient d'une fleur, et chaque fleur a son coin de l'île.
 export const PIGMENTS = [
-  { id: 'clair', name: 'Clair', hex: '#fff0d2' },
-  { id: 'or', name: 'Doré', hex: '#f3b32c' },
-  { id: 'rouge', name: 'Rouge', hex: '#d3283a' },
-  { id: 'bleu', name: 'Bleu', hex: '#2f55cf' },
-  { id: 'brun', name: 'Brun', hex: '#3b2216' },
+  { id: 'clair', name: 'Clair', hex: '#fff0d2', fleur: 'Marguerite', des: 'des marguerites', ou: 'dans la prairie, au sud-est' },
+  { id: 'or', name: 'Doré', hex: '#f3b32c', fleur: 'Tournesol', des: 'des tournesols', ou: 'autour du verger, à l\'est' },
+  { id: 'rouge', name: 'Rouge', hex: '#d3283a', fleur: 'Coquelicot', des: 'des coquelicots', ou: 'autour de la fontaine' },
+  { id: 'bleu', name: 'Bleu', hex: '#2f55cf', fleur: 'Bleuet', des: 'des bleuets', ou: 'au bord de la rivière' },
+  { id: 'brun', name: 'Brun', hex: '#3b2216', fleur: 'Cosmos chocolat', des: 'des cosmos chocolat', ou: 'dans la forêt, près de la clairière' },
 ].map(p => ({ ...p, lin: lin(p.hex) }));
+export const RESERVE = () => ({ clair: 2, or: 2, rouge: 1, bleu: 1, brun: 1 }), DOSES = 2; // au premier jour, et par bouquet cueilli
+// Ce qu'il manque en réserve pour une recette : [[pigment, doses], …]
+export const manque = (stock, mix) => PIGMENTS.map(p => [p, (mix[p.id] || 0) - (stock[p.id] || 0)]).filter(([, n]) => n > 0);
+export const doses = l => l.map(([p, n]) => `${n} dose${n > 1 ? 's' : ''} de ${p.name.toLowerCase()}`).join(' et ');
 export const SHADES = [
   { name: 'cuivre', mix: { or: 2, rouge: 1 } },
   { name: 'blond miel', mix: { clair: 2, or: 2 } },

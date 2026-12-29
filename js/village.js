@@ -1,15 +1,15 @@
 // Dehors : les boutiques, les maisons, les ponts, les passants et ce qu'on trouve en se promenant.
 import * as THREE from '../vendor/three.module.min.js';
-import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=16';
-import { build } from './piece.js?v=16';
-import { M, MEUBLES } from './meubles.js?v=16';
-import { CLIENTS } from './data.js?v=16';
-import { Character } from './character.js?v=16';
-import { creer } from './perso.js?v=16';
-import { rivage } from './ile.js?v=16';
-import { Nature, percerTout } from './nature.js?v=16';
-import { changer, chemin, dCote, dRive, dSente, joignable, libre, modeler, obstacle, oter, pente, PLACES, PONTS, sol, VOISINS } from './terrain.js?v=16';
-import { seeded, rand, pick, shuffle } from './util.js?v=16';
+import { mesh, rbox, cyl, sph, tex, mat } from './world.js?v=17';
+import { build } from './piece.js?v=17';
+import { M, MEUBLES } from './meubles.js?v=17';
+import { CLIENTS, PIGMENTS } from './data.js?v=17';
+import { Character } from './character.js?v=17';
+import { creer } from './perso.js?v=17';
+import { rivage } from './ile.js?v=17';
+import { Nature, percerTout } from './nature.js?v=17';
+import { changer, chemin, dCote, dRive, dSente, joignable, libre, modeler, obstacle, oter, pente, PLACES, PONTS, sol, VOISINS } from './terrain.js?v=17';
+import { seeded, rand, pick, shuffle } from './util.js?v=17';
 
 const P = PLACES, [BX, BZ] = P.boulangerie, [RX, RZ] = P.brocante, [MX, MZ] = P.maison, [KX, KZ] = P.kiosque, [FX, FZ] = P.fontaine, [LX, LZ] = P.phare;
 export const DEVANT = [MX, MZ + 4]; // devant la porte de la maison
@@ -28,6 +28,13 @@ function boutique(g, x, titre, mur, toit, store, dedans) { // façade tournée v
   mesh(rbox(1.1, 2.1, .12, .1), '#a56b45', x + 1.8, 1.05, f, g); mesh(rbox(.75, .8, .08, .08), '#c8effa', x + 1.8, 1.5, f + .05, g); mesh(sph(.06, 8), '#ffd166', x + 1.42, 1, f + .1, g);
   mesh(rbox(3, 1.5, .12, .1), '#fff7ea', x - .75, 1.6, f, g); mesh(rbox(2.75, 1.25, .08, .08), '#c8effa', x - .75, 1.6, f + .05, g); mesh(rbox(3.1, .14, .5, .05), '#c98b58', x - .75, .82, f + .2, g); dedans(g, x - .75, .9, f + .25);
   for (let i = 0; i < 9; i++) { const s = mesh(rbox(.6, .08, 1.1, .03), store[i % 2], x - 2.4 + i * .6, 2.62, f + .5, g); s.rotation.x = .38; mesh(cyl(.3, .3, .07, 12), store[i % 2], x - 2.4 + i * .6, 2.42, f + 1, g).rotation.x = Math.PI / 2; }
+}
+// Les fleurs à pigments : deux ou trois bouquets de chaque par jour, toujours dans le même coin.
+const PLANTS = ['clair', 'clair', 'clair', 'or', 'or', 'or', 'rouge', 'rouge', 'rouge', 'bleu', 'bleu', 'brun', 'brun'], COINS = { clair: [P.prairie, 9], or: [P.verger, 9], rouge: [P.fontaine, 10], brun: [P.clairiere, 9] };
+const TETES = { clair: ['#ffffff', 8, .085, .15, '#ffc93c', .09, .46], or: ['#ffc02e', 10, .085, .19, '#6b4226', .15, .68], rouge: ['#e8323f', 4, .15, .1, '#2d1c1c', .08, .46], bleu: ['#3f66e8', 9, .06, .14, '#7a4fd0', .1, .5], brun: ['#8a4433', 6, .1, .13, '#f2b45c', .06, .52] }; // pétales, nombre, taille, rayon, cœur, taille, tige
+function tete(g, x, z, s, k) {
+  const [c, n, t, d, coeur, u, h] = TETES[k], q = new THREE.Group(); mesh(cyl(.028, .028, h * s, 5), '#5cab4a', x, h * s / 2, z, g, false); mesh(sph(.1 * s, 6).scale(1, .3, .5), '#5cab4a', x + .08 * s, h * s * .4, z, g, false); q.position.set(x, h * s, z); q.rotation.x = .55; g.add(q);
+  for (let i = 0; i < n; i++) { const a = i * 6.2832 / n; mesh(sph(t * s, 7).scale(1, .6, 1), c, Math.cos(a) * d * s, 0, Math.sin(a) * d * s, q, false); } mesh(sph(u * s, 8).scale(1, .7, 1), coeur, 0, .03 * s, 0, q, false);
 }
 const fleur = (g, x, z, c, s = 1) => { mesh(cyl(.03, .03, .4 * s, 5), '#5cab4a', x, .2 * s, z, g, false); for (let k = 0; k < 5; k++) mesh(sph(.1 * s, 8), c, x + Math.cos(k * 1.257) * .11 * s, .44 * s, z + Math.sin(k * 1.257) * .11 * s, g, false); mesh(sph(.08 * s, 8), '#ffd84f', x, .48 * s, z, g, false); };
 
@@ -116,18 +123,20 @@ export class Village {
   maison(n, etages) { this.maisonG?.traverse(o => o.geometry?.dispose()); this.maisonG?.removeFromParent(); this.maisonG = build({ build: g => facade(g, n, this.vitre, etages) }); this.maisonG.position.set(MX, 0, MZ - 1.4); this.scene.add(this.maisonG); this.barrieres ||= [-1, 1].map(s => obstacle({ x: MX + s * 3.85, z: MZ + 3.8, w: .8, h: .2 })); this.barrieres.forEach(b => { b.off = n < 3; }); changer(); }
 
   // Un endroit au hasard, où l'on peut vraiment aller.
-  coin(r, bon, essais = 200) { for (let i = 0; i < essais; i++) { const x = -42 + r() * 86, z = -36 + r() * 60; if (bon(x, z) && joignable(x, z) && libre(x, z)) return [x, z]; } }
+  coin(r, bon, essais = 200, [a, b, l, h] = [-42, -36, 86, 60]) { for (let i = 0; i < essais; i++) { const x = a + r() * l, z = b + r() * h; if (bon(x, z) && joignable(x, z) && libre(x, z)) return [x, z]; } }
   // Nouvelle journée : d'autres passants, d'autres fleurs, une autre affaire à la brocante.
-  jour(n, occupes) {
+  jour(n, occupes, prises = []) {
     this.passants.slice().forEach(p => this.retirer(p)); const dispo = CLIENTS.filter(c => !occupes.includes(c)); this.reserve = shuffle(dispo); for (const [x, z] of [[-9 + rand(-2, 2), 8], [16 + rand(-3, 3), 8.2], pick([[-24, 12], [-19.6, -11], [26, -3], [3, 16.8]])]) this.passer(x, z);
-    this.fleurs.forEach(f => f.g.removeFromParent()); this.coquilles.forEach(f => f.g.removeFromParent()); const r = seeded(n * 31 + 7); this.fleurs = []; this.coquilles = []; const seul = (x, z, d) => [...this.fleurs, ...this.coquilles].every(f => Math.hypot(f.x - x, f.z - z) > d);
+    this.n = n; this.fleurs.forEach(f => f.g.removeFromParent()); this.coquilles.forEach(f => f.g.removeFromParent()); const r = seeded(n * 31 + 7); this.fleurs = []; this.coquilles = []; const seul = (x, z, d) => [...this.fleurs, ...this.coquilles].every(f => Math.hypot(f.x - x, f.z - z) > d);
     const semer = (l, x, z, g, c, plus) => { g.position.set(x, sol(x, z), z); this.scene.add(g); l.push({ x, z, g, c, ...plus }); };
-    for (let i = 0; i < 13; i++) { const p = this.coin(r, (x, z) => dCote(x, z) > 3 && dSente(x, z) > .5 && dRive(x, z) > .8 && pente(x, z) < .4 && !(Math.abs(x) < 10 && z < 4.6 && z > -9) && seul(x, z, 5) && (i > 3 || (Math.abs(x) < 20 && z > 5))), c = ['#ff6f91', '#b48bf0', '#ffffff', '#ff9f4a'][r() * 4 | 0]; if (p) semer(this.fleurs, ...p, build({ build: g => { fleur(g, 0, 0, c, 1.5); fleur(g, .25, .15, c, 1.1); fleur(g, -.22, .12, c, 1.2); } }), c); }
+    const bon = (x, z) => dCote(x, z) > 2.2 && dSente(x, z) > .45 && dRive(x, z) > .8 && pente(x, z) < .45 && !(Math.abs(x) < 10 && z < 4.6 && z > -9) && seul(x, z, 2.6), rives = (x, z) => dRive(x, z) < 3 && bon(x, z) && seul(x, z, 8);
+    PLANTS.forEach((k, i) => { const c = COINS[k]; let p; if (c) for (let R = c[1]; !p && R < 30; R += 4) p = this.coin(r, bon, 160, [c[0][0] - R, c[0][1] - R, R * 2, R * 2]); else p = this.coin(r, rives, 1500) || this.coin(r, bon, 400); if (p) semer(this.fleurs, ...p, build({ build: g => { tete(g, 0, 0, 1.5, k); tete(g, .27, .15, 1.1, k); tete(g, -.24, .12, 1.2, k); } }), PIGMENTS.find(p => p.id === k).hex, { k, i }); });
+    this.fleurs = this.fleurs.filter(f => { const la = !prises.includes(f.i); if (!la) f.g.removeFromParent(); return la; }); // celles d'aujourd'hui déjà cueillies ne repoussent pas
     for (let i = 0; i < 9; i++) { const p = this.coin(r, (x, z) => dCote(x, z) > .5 && dCote(x, z) < 2.1 && dRive(x, z) > 1 && pente(x, z) < .35 && seul(x, z, 5), 600), c = COQUES[r() * 5 | 0]; if (!p) continue; const lettre = !i; semer(this.coquilles, ...p, lettre ? bouteille() : coquille(c), lettre ? '#7fd3b4' : c, { lettre }); this.coquilles.at(-1).g.rotation.y = r() * 6; }
     const l = MEUBLES.filter(m => m.price && !m.trouve && m.cat !== 'poste' && m.id !== 'comptoir'), a = l[Math.floor(seeded(n * 97 + 3)() * l.length)]; this.affaire = { id: a.id, nom: a.name, prix: Math.max(5, Math.round(a.price * .5 / 5) * 5) };
   }
   // Quand on part en visite, on met de côté l'île du jour ; on la retrouve en rentrant.
-  ranger() { const { passants, fleurs, coquilles, reserve, affaire } = this; passants.forEach(p => p.actor.group.removeFromParent()); [...fleurs, ...coquilles].forEach(f => f.g.removeFromParent()); this.passants = []; this.fleurs = []; this.coquilles = []; return { passants, fleurs, coquilles, reserve, affaire }; }
+  ranger() { const { passants, fleurs, coquilles, reserve, affaire, n } = this; passants.forEach(p => p.actor.group.removeFromParent()); [...fleurs, ...coquilles].forEach(f => f.g.removeFromParent()); this.passants = []; this.fleurs = []; this.coquilles = []; return { passants, fleurs, coquilles, reserve, affaire, n }; }
   rendre(s) { this.passants.slice().forEach(p => this.retirer(p)); [...this.fleurs, ...this.coquilles].forEach(f => f.g.removeFromParent()); Object.assign(this, s); s.passants.forEach(p => this.scene.add(p.actor.group)); [...s.fleurs, ...s.coquilles].forEach(f => this.scene.add(f.g)); }
   montrer(v) { this.passants.forEach(p => { p.actor.group.visible = v; }); }
   passer(x, z) { const c = this.reserve.shift(); if (!c) return; const a = new Character(c); a.group.scale.setScalar(this.SC); a.group.position.set(x, sol(x, z), z); this.scene.add(a.group); this.passants.push({ c, actor: a, but: null, pause: rand(1, 4) }); }

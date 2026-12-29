@@ -231,7 +231,7 @@ body[data-visite="1"] :is(#b-perso,#b-deco,#b-boutique,#b-album,#h-jour,.pilule.
 #b-carte{position:fixed;right:var(--r);bottom:calc(var(--b) + 78px);z-index:3;width:52px;height:52px;padding:12px;background:var(--creme);color:#2f7f8f}
 .tactile:not(.clavier) #b-carte{bottom:calc(var(--b) + 82px);width:58px;height:58px}
 .plan{display:grid;gap:8px;justify-items:center}.plan .mot{margin:0;font-weight:700;min-height:1.4em}
-.feuille{position:relative;width:min(100%,calc((100dvh - 230px)*1.388));aspect-ratio:93/67;border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px #fff,0 5px 0 5px #dcc3a0;margin:6px 0 8px}.feuille canvas{width:100%;height:100%;display:block}
+.feuille{position:relative;width:min(100%,calc((100dvh - 282px)*1.388));aspect-ratio:93/67;border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px #fff,0 5px 0 5px #dcc3a0;margin:6px 0 8px}.feuille canvas{width:100%;height:100%;display:block}
 .lieu{position:absolute;width:44px;height:44px;margin:-22px;padding:0;border:0;background:none;display:grid;place-items:center;color:#7a4a3a}.lieu svg,.lieu b{width:30px;height:30px;padding:5px;border-radius:50%;background:#fffaf0;box-shadow:0 2px 0 #b98d5c;box-sizing:border-box}.lieu b{display:grid;place-items:center;font-size:15px;color:#9a8670;padding:0;background:#f3e6cf}
 .lieu:hover svg,.lieu:focus-visible svg{background:#ffd166}.lieu.attend svg{background:#ff8fa3;color:#fff}.lieu:hover,.lieu:focus-visible{z-index:2}
 .ici{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#e4574c;border:3px solid #fff;box-shadow:0 0 0 0 rgba(228,87,76,.6);animation:ici 1.3s infinite;pointer-events:none;z-index:3;box-sizing:border-box}@keyframes ici{to{box-shadow:0 0 0 14px rgba(228,87,76,0)}}
@@ -242,3 +242,12 @@ body::before,body::after{content:"";position:fixed;left:0;right:0;height:9dvh;ba
 @media(max-width:430px){.lieu{width:34px;height:34px;margin:-17px}.lieu svg,.lieu b{width:24px;height:24px;padding:4px}.lieu b{padding:0}}
 @media(prefers-reduced-motion:reduce){.ici{animation:none}}
 body:has(#bulle:not([hidden])) #b-carte{visibility:hidden}
+
+/* ---- Les pigments, faits avec les fleurs */
+.tube[data-n]{position:relative}.tube[data-n]::after{content:attr(data-n);position:absolute;left:50%;top:50%;translate:-50% -50%;min-width:20px;height:20px;padding:0 3px;box-sizing:border-box;border-radius:10px;background:#fffaf0;color:var(--encre);font-size:14px;line-height:20px;font-weight:800}
+.fiole{display:block;flex:none;width:22px;height:30px;border-radius:5px 5px 9px 9px;background:var(--c);border:2px solid #5a3d35;box-sizing:border-box}.boutique .compte{font-size:22px;min-width:34px;text-align:center}
+.reserve{display:flex;gap:6px;justify-content:center}.reserve button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:54px;height:44px;padding:0 8px;border-radius:14px;background:#fbeed8;font-size:17px;color:var(--encre)}.reserve .fiole{width:17px;height:24px}.reserve button:is(:hover,:focus-visible){background:#ffd166}
+.repere.teint{border-color:color-mix(in srgb,var(--c) 82%,#5a3d35)}
+.puce.grande{flex:1;min-height:56px;font-size:19px;font-weight:700}
+.legende{display:grid;gap:8px;justify-items:center;text-align:center}
+@media(max-height:520px) and (min-aspect-ratio:13/10){.plan:has(.reserve){grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px}.plan:has(.reserve) .feuille{width:calc((100dvh - 150px)*1.388);max-width:58vw}.reserve{flex-wrap:wrap}.plan .mot{min-height:4.2em}}

@@ -1,7 +1,8 @@
 // La carte de l'île : dessinée d'après le terrain, avec les lieux déjà trouvés. On touche un lieu pour s'y rendre.
-import { CADRE, dCote, dRive, dSente, haut, PLACES, PLAGE, PONTS, QUAI, VOISINS } from './terrain.js?v=16';
-import { el, modal } from './ui.js?v=16';
-import { ICON } from './icons.js?v=16';
+import { CADRE, dCote, dRive, dSente, haut, PLACES, PLAGE, PONTS, QUAI, VOISINS } from './terrain.js?v=17';
+import { PIGMENTS } from './data.js?v=17';
+import { el, modal } from './ui.js?v=17';
+import { ICON } from './icons.js?v=17';
 
 const V = { x0: -45, x1: 48, z0: -40, z1: 27 }, L = V.x1 - V.x0, H = V.z1 - V.z0, E = 8; // la partie de l'île montrée, et les pixels par mètre
 const IC = { salon: 'ciseaux', boulangerie: 'pain', brocante: 'affaire', maison: 'maison', kiosque: 'affiche', fontaine: 'goutte', phare: 'lunette', clairiere: 'feu', source: 'bain', etang: 'nenuphar', verger: 'pomme', prairie: 'fleur', crique: 'coquillage', nord: 'etoile', ponton: 'bateau' };
@@ -23,6 +24,6 @@ export class Carte {
   ouvrir() {
     const J = this.jeu, boite = el('div', 'plan'), feuille = el('div', 'feuille'), mot = el('p', 'mot', 'Touche un lieu pour t\'y rendre.'), noms = { salon: J.titre(), ...J.lieux, ponton: 'Le ponton' }, posM = { ...PLACES, ponton: [PLAGE - 2, QUAI] }; let fermer = null, but = null; feuille.append(this.dessin());
     for (const k in noms) { const su = k === 'salon' || k === 'ponton' || k === 'maison' || J.connu(k), b = el('button', 'lieu' + (su ? '' : ' inconnu')); b.type = 'button'; const [x, y] = pc(...posM[k]); b.style.left = x + '%'; b.style.top = y + '%'; b.innerHTML = su ? ICON[IC[k]] : '<b>?</b>'; b.setAttribute('aria-label', su ? noms[k] : 'Un endroit à découvrir'); if (k === 'salon' && J.clients()) b.classList.add('attend'); b.onclick = () => { but = k; fermer(); }; b.onpointerenter = b.onfocus = () => { mot.textContent = su ? noms[k] : 'Un endroit à découvrir…'; }; feuille.append(b); }
-    const p = J.moi(), i = el('i', 'ici'), [x, y] = pc(p.x, p.z); i.style.left = x + '%'; i.style.top = y + '%'; feuille.append(i); boite.append(feuille, mot); fermer = modal(J.ile(), boite, () => { if (but) J.aller(but); });
+    const p = J.moi(), i = el('i', 'ici'), [x, y] = pc(p.x, p.z); i.style.left = x + '%'; i.style.top = y + '%'; feuille.append(i); boite.append(feuille); const cote = el('div', 'legende'), S = J.reserve(); if (S) { const l = el('div', 'reserve'); PIGMENTS.forEach(p => { const b = el('button'); b.type = 'button'; b.style.setProperty('--c', p.hex); b.append(el('i', 'fiole'), el('b', '', String(S[p.id] || 0))); const t = `${p.fleur} (${p.name.toLowerCase()}) : ${p.ou}.`; b.setAttribute('aria-label', `${p.name}, ${S[p.id] || 0} en réserve. ${t}`); b.onclick = b.onpointerenter = b.onfocus = () => { mot.textContent = t; }; l.append(b); }); cote.append(l); } cote.append(mot); boite.append(cote); fermer = modal(J.ile(), boite, () => { if (but) J.aller(but); });
   }
 }
